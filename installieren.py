@@ -2,7 +2,6 @@
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -14,9 +13,6 @@ QUELLE = PAKET / "lokalstudio"
 
 
 def standardziel():
-    bisher = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "skills" / "lokalstudio"
-    if bisher.exists():
-        return bisher
     return Path.home() / ".agents" / "skills" / "lokalstudio"
 
 

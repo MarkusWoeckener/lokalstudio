@@ -1,8 +1,8 @@
 name: Nightly
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+      timezone: Europe/Berlin
 
 concurrency:
   group: lokalstudio-nightly
@@ -23,7 +23,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Compare main with the last published nightly
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 tools/nightly.py < "$RUNNER_TEMP/releases.json"
+
       - name: Historie auf Zugangsdaten prüfen
+        if: steps.version.outputs.tag != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -34,28 +43,8 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
 
-      - name: Änderungen seit dem letzten Nightly ermitteln
-        id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="nightly-$(git show -s --format=%cs "$GITHUB_SHA")-${GITHUB_SHA:0:12}"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == false and .prerelease and (.tag_name | startswith("nightly-"))) | .tag_name')
-          if grep -Fxq "$tag" <<< "$releases"; then
-            echo "published=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          previous=$(head -n1 <<< "$releases")
-          range="$GITHUB_SHA"
-          if [[ -n "$previous" ]] && git merge-base --is-ancestor "$previous" "$GITHUB_SHA"; then
-            range="$previous..$GITHUB_SHA"
-          fi
-          { printf '# Änderungen für %s\n\n' "$tag"; git log --reverse --format='- %s (%h)' "$range"; } > "$RUNNER_TEMP/CHANGELOG.md"
-
       - name: Installationspaket bauen und aus dem ZIP prüfen
-        if: steps.version.outputs.published != 'true'
+        if: steps.version.outputs.tag != ''
         run: |
           set -euo pipefail
           python3 tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip --changelog "$RUNNER_TEMP/CHANGELOG.md"
@@ -64,10 +53,20 @@ jobs:
           cmp "$RUNNER_TEMP/CHANGELOG.md" "$RUNNER_TEMP/paket/CHANGELOG.md"
 
       - name: Nightly mit ZIP und Changelog freigeben
-        if: steps.version.outputs.published != 'true'
+        if: steps.version.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" dist/Lokalstudio-Windows.zip "$RUNNER_TEMP/CHANGELOG.md" --target "$GITHUB_SHA" --prerelease --title "Nightly ${TAG#nightly-}" --notes-file "$RUNNER_TEMP/CHANGELOG.md"
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          else
+            # Use the build date for release ordering, even when main's commit is older.
+            git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com tag -a "$TAG" "$GITHUB_SHA" -m "Nightly ${TAG#nightly-}"
+            gh auth setup-git
+            git push origin "refs/tags/$TAG"
+          fi
+          gh release create "$TAG" dist/Lokalstudio-Windows.zip "$RUNNER_TEMP/CHANGELOG.md" --verify-tag --prerelease --title "Nightly ${TAG#nightly-}" --notes-file "$RUNNER_TEMP/CHANGELOG.md"
+          first=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq 'map(select(.draft == false)) | first | .tag_name')
+          test "$first" = "$TAG"

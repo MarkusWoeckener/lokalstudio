@@ -1,16 +1,16 @@
 # Lokalstudio bedienen
 
-Öffne den Projektordner mit den Ausgangsdateien. Nenne Codex das Material, die gewünschte Arbeit und woran du das Ergebnis beurteilen willst. Die [Werkzeugübersicht](WERKZEUGE.md) führt von typischen Aufgaben zum passenden Werkzeug. Für eigene Aufträge kannst du zum Beispiel schreiben:
+Öffne den Projektordner mit den Ausgangsdateien. Nenne deinem Agenten das Material, die gewünschte Arbeit und woran du das Ergebnis beurteilen willst. Die [Werkzeugübersicht](WERKZEUGE.md) führt von typischen Aufgaben zum passenden Werkzeug. Für eigene Aufträge kannst du zum Beispiel schreiben:
 
-> Nutze $lokalstudio. Vergleiche alt.png und neu.png. Beide zeigen dieselbe Kameraeinstellung. Lege die Bilder nebeneinander und nenne mir die gemessene Bildabweichung.
+> Nutze den Skill Lokalstudio. Vergleiche alt.png und neu.png. Beide zeigen dieselbe Kameraeinstellung. Lege die Bilder nebeneinander und nenne mir die gemessene Bildabweichung.
 
 Für den Einstieg ohne eigenes Modell kannst du einen gemauerten Bogen als Beispiel erzeugen und rendern.
 
-## Auftrag an Codex
+## Auftrag an den Agenten
 
 Öffne deinen Projektordner und gib diesen Auftrag ein:
 
-> Nutze $lokalstudio. Erzeuge die mitgelieferte Bogen-Beispielszene als bogen.blend in einem neuen Unterordner meines Projekts. Rendere Bild 1 mit 25 Prozent Auflösung im Hintergrund. Prüfe, ob das PNG lesbar ist, und gib mir den Pfad zur Szene und zum Bild.
+> Nutze den Skill Lokalstudio. Erzeuge die mitgelieferte Bogen-Beispielszene als bogen.blend in einem neuen Unterordner meines Projekts. Rendere Bild 1 mit 25 Prozent Auflösung im Hintergrund. Prüfe, ob das PNG lesbar ist, und gib mir den Pfad zur Szene und zum Bild.
 
 ## Derselbe Ablauf in PowerShell
 

@@ -1,16 +1,16 @@
 # Lokalstudio installieren
 
-## Mit Codex
+## Mit einem Agenten
 
-Entpacke die ZIP über „Alle extrahieren“. Öffne den entpackten Ordner mit der Datei `installieren.py` als Arbeitsordner in Codex. Kopiere den Text aus [INSTALLATIONSPROMPT.txt](INSTALLATIONSPROMPT.txt) in den Chat.
+Entpacke die ZIP über „Alle extrahieren“. Öffne den entpackten Ordner mit der Datei `installieren.py` als Arbeitsordner in deinem Agenten. Kopiere den Text aus [INSTALLATIONSPROMPT.txt](INSTALLATIONSPROMPT.txt) in den Chat.
 
 ## Von Hand unter Windows
 
 1. Entpacke das gesamte ZIP. Für den entpackten Inhalt und die installierte Kopie zusammen sind rund 1,4 GB zusätzlich zur ZIP nötig.
 2. Öffne im Ordner mit `installieren.py` ein Terminal. Prüfe mit `py -3.11 --version`, ob Python 3.11 verfügbar ist. Falls Python fehlt, installiere Python 3.11 für dein Benutzerkonto einschließlich Windows-Launcher. Ein vorhandener neuerer Interpreter funktioniert für den Installer ebenfalls. Ersetze dann in den Befehlen `py -3.11` durch deinen Python-Aufruf. [Python für Windows](https://www.python.org/downloads/windows/)
-3. Führe `py -3.11 installieren.py` aus. Das Programm prüft alle installierten Paketdateien anhand ihrer SHA-256-Prüfsummen und gibt den vollständigen Skillpfad aus. Bei einer Neuinstallation ist das normalerweise `%USERPROFILE%\.agents\skills\lokalstudio`. Eine vorhandene Installation unter `%CODEX_HOME%\skills\lokalstudio` oder im Standardverzeichnis `%USERPROFILE%\.codex\skills\lokalstudio` wird ebenfalls erkannt. Für direkte Konsolennutzung ist ein eigenes Ziel möglich, etwa `py -3.11 installieren.py --ziel "arbeit\lokalstudio"`.
+3. Führe `py -3.11 installieren.py` aus. Das Programm prüft alle installierten Paketdateien anhand ihrer SHA-256-Prüfsummen und gibt den vollständigen Skillpfad aus. Das Standardziel ist `%USERPROFILE%\.agents\skills\lokalstudio`. Für einen Agenten mit anderem Skillverzeichnis oder für eine bestehende Installation gib den vollständigen Zielordner über `--ziel` an, etwa `py -3.11 installieren.py --ziel "arbeit\lokalstudio"`.
 4. Prüfe mit `py -3.11 -c "from PIL import Image"`, ob Pillow vorhanden ist. Erfolgreich ist der Aufruf, wenn er ohne Fehlermeldung endet. Falls das Modul fehlt, installiere es für denselben Interpreter mit `py -3.11 -m pip install Pillow`. In einer virtuellen Umgebung verwende für Installation und Aufrufe deren `python.exe`.
-5. Wechsle in den ausgegebenen Skillordner. Führe `py -3.11 scripts/studio.py --help` aus. Die Hilfe listet unter anderem `example`, `render` und `compare`. Öffne für die Nutzung mit Codex einen neuen Chat und fordere den Skill mit `$lokalstudio` an.
+5. Wechsle in den ausgegebenen Skillordner. Führe `py -3.11 scripts/studio.py --help` aus. Die Hilfe listet unter anderem `example`, `render` und `compare`. Öffne deinen Projektordner im Agenten und fordere den Skill Lokalstudio an. Falls der Agent Skills nicht automatisch erkennt, gib ihm den Pfad zur installierten `SKILL.md`. Der Agent braucht Lesezugriff und für die Ausführung Zugriff auf die lokale Konsole.
 
 ## Vorhandene Installation
 

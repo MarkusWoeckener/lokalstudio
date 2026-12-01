@@ -4,15 +4,15 @@
 
 ## English
 
-Lokalstudio is a toolkit for local 3D production. Compare a model with a reference photograph, study a material under two lighting setups, or turn a Blender scene into a film with sound. Use it as a Codex skill or run the tools directly with Python.
+Lokalstudio is a toolkit for local 3D production. Compare a model with a reference photograph, study a material under two lighting setups, or turn a Blender scene into a film with sound. Use it with any agent that can read local files and run commands, or run it directly with Python.
 
 This README is available in English and German. The detailed guides and parts of the tools are still in German. [Track the English translation](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Get started on Windows
 
-1. Open [Releases](https://github.com/MarkusWoeckener/lokalstudio/releases), choose the most recent Nightly and extract `Lokalstudio-Windows.zip`.
-2. From the extracted folder, run `py -3.11 installieren.py`. The installer verifies the files and prints the skill folder. Use Python 3.11 or later with Pillow. The example below also needs Blender. Alternatively, open the extracted folder in Codex and use the [installation prompt](INSTALLATIONSPROMPT.txt). [Installation guide](INSTALLATION.md)
-3. Open your project folder in a new Codex chat and ask: “Use $lokalstudio to create the example arch scene and render the first frame in the background. Give me the path to the PNG.” The [user guide](ANLEITUNG.md) shows the equivalent terminal commands.
+1. Open [Releases](https://github.com/MarkusWoeckener/lokalstudio/releases?q=draft%3Afalse), choose the most recent Nightly and extract `Lokalstudio-Windows.zip`.
+2. From the extracted folder, run `py -3.11 installieren.py`. The installer verifies the files and prints the skill folder. Use Python 3.11 or later with Pillow. The example below also needs Blender. Alternatively, open the extracted folder in your agent and use the [installation prompt](INSTALLATIONSPROMPT.txt). [Installation guide](INSTALLATION.md)
+3. Open your project folder in your agent and ask: “Use the Lokalstudio skill to create the example arch scene and render the first frame in the background. Give me the path to the PNG.” The [user guide](ANLEITUNG.md) shows the equivalent terminal commands.
 
 ### Choose a workflow
 
@@ -25,25 +25,25 @@ For more tasks, examples and optional dependencies, see the [tool guide](WERKZEU
 
 ### For AI agents
 
-Start in the user's project folder. Use the [skill index](lokalstudio/SKILL.md) to select the guide for the requested task. Commands in those guides start in the skill folder. Pass explicit project paths and write results to a new project subfolder. Verify the requested output, for example by reading the PNG or comparing the measured dimensions with the target. Get the desktop user's consent before opening interactive windows or running input tests.
+The entry point is `lokalstudio/SKILL.md`. For automatic discovery, install into your agent’s skill directory using `installieren.py --ziel <directory>/lokalstudio`. If your agent loads instructions by path, point it to the installed `SKILL.md`. Start in the user's project folder. Use the [skill index](lokalstudio/SKILL.md) to select the guide for the requested task. Commands in those guides start in the skill folder. Pass explicit project paths and write results to a new project subfolder. Verify the requested output, for example by reading the PNG or comparing the measured dimensions with the target. Get the desktop user's consent before opening interactive windows or running input tests.
 
 ### Development and releases
 
-The installable skill lives in `lokalstudio/`. Changes to `main` trigger a Nightly prerelease with a ZIP and a changelog. Each build identifies its source commit and includes SHA-256 checksums for the skill files. To build from the repository root, run `python tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip`. The builder packages Git-tracked files. Extract the ZIP before running its installer.
+The installable skill lives in `lokalstudio/`. At 03:17 Europe/Berlin each night, the workflow compares `main` with the last published Nightly. A new commit produces one dated prerelease with a ZIP and changelog. An unchanged commit skips the build. Each build identifies its source commit and includes SHA-256 checksums for the skill files. To build from the repository root, run `python tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip`. The builder packages Git-tracked files. Extract the ZIP before running its installer.
 
 Original code and documentation are covered by the [MIT license](lokalstudio/LICENSE.txt). Bundled third-party components retain their own license notices.
 
 ## Deutsch
 
-Lokalstudio ist ein Werkzeugkasten für lokale 3D-Produktion. Du kannst ein Modell mit einem Referenzfoto vergleichen, eine Oberfläche unter zwei Beleuchtungen beurteilen oder aus einer Blender-Szene einen Film mit Ton erstellen. Nutze den Codex-Skill oder führe die Werkzeuge direkt mit Python aus.
+Lokalstudio ist ein Werkzeugkasten für lokale 3D-Produktion. Du kannst ein Modell mit einem Referenzfoto vergleichen, eine Oberfläche unter zwei Beleuchtungen beurteilen oder aus einer Blender-Szene einen Film mit Ton erstellen. Nutze den Skill mit einem Agenten, der lokale Dateien lesen und Befehle ausführen kann, oder direkt mit Python.
 
 Diese README ist auf Deutsch und Englisch verfügbar. Die Übersetzung der Fachanleitungen und Werkzeuge läuft. [Stand der englischen Übersetzung](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Einstieg unter Windows
 
-1. Öffne die [Releases](https://github.com/MarkusWoeckener/lokalstudio/releases), wähle den jüngsten Nightly und entpacke `Lokalstudio-Windows.zip`.
-2. Führe im entpackten Ordner `py -3.11 installieren.py` aus. Der Installer prüft die Dateien und gibt den Skillordner aus. Verwende Python ab 3.11 mit Pillow. Für das folgende Beispiel brauchst du auch Blender. Alternativ kannst du den entpackten Ordner in Codex öffnen und den [Installationsprompt](INSTALLATIONSPROMPT.txt) verwenden. [Installationsanleitung](INSTALLATION.md)
-3. Öffne deinen Projektordner in einem neuen Codex-Chat und gib den Auftrag: „Nutze $lokalstudio. Erzeuge die Bogen-Beispielszene und rendere das erste Bild im Hintergrund. Nenne mir den Pfad zum PNG.“ Die [Bedienungsanleitung](ANLEITUNG.md) zeigt die entsprechenden Konsolenbefehle.
+1. Öffne die [Releases](https://github.com/MarkusWoeckener/lokalstudio/releases?q=draft%3Afalse), wähle den jüngsten Nightly und entpacke `Lokalstudio-Windows.zip`.
+2. Führe im entpackten Ordner `py -3.11 installieren.py` aus. Der Installer prüft die Dateien und gibt den Skillordner aus. Verwende Python ab 3.11 mit Pillow. Für das folgende Beispiel brauchst du auch Blender. Alternativ kannst du den entpackten Ordner mit deinem Agenten öffnen und den [Installationsprompt](INSTALLATIONSPROMPT.txt) verwenden. [Installationsanleitung](INSTALLATION.md)
+3. Öffne deinen Projektordner in deinem Agenten und gib den Auftrag: „Nutze den Skill Lokalstudio. Erzeuge die Bogen-Beispielszene und rendere das erste Bild im Hintergrund. Nenne mir den Pfad zum PNG.“ Die [Bedienungsanleitung](ANLEITUNG.md) zeigt die entsprechenden Konsolenbefehle.
 
 ### Vom Ausgangsmaterial zum Werkzeug
 
@@ -56,10 +56,10 @@ Weitere Aufgaben, Beispielaufträge und optionale Abhängigkeiten findest du in 
 
 ### Für KI-Agenten
 
-Beginne im Projektordner des Auftrags. Wähle im [Skillverzeichnis](lokalstudio/SKILL.md) die passende Fachanleitung. Ihre Beispielbefehle starten im Skillordner. Übergib eindeutige Projektpfade und schreibe Ergebnisse in einen neuen Projektunterordner. Prüfe die angeforderte Ausgabe, etwa durch Lesen des PNG oder Abgleich der gemessenen Abmessungen mit den Sollmaßen. Hole vor interaktiven Fenstern oder Eingabetests die Zustimmung der Person am Rechner ein.
+Der Einstieg ist `lokalstudio/SKILL.md`. Für automatische Erkennung installiere den Skill mit `installieren.py --ziel <Ordner>/lokalstudio` im Skillverzeichnis deines Agenten. Liest dein Agent Anleitungen über einen Pfad, gib ihm die installierte `SKILL.md` an. Beginne im Projektordner des Auftrags. Wähle im [Skillverzeichnis](lokalstudio/SKILL.md) die passende Fachanleitung. Ihre Beispielbefehle starten im Skillordner. Übergib eindeutige Projektpfade und schreibe Ergebnisse in einen neuen Projektunterordner. Prüfe die angeforderte Ausgabe, etwa durch Lesen des PNG oder Abgleich der gemessenen Abmessungen mit den Sollmaßen. Hole vor interaktiven Fenstern oder Eingabetests die Zustimmung der Person am Rechner ein.
 
 ### Entwicklung und Releases
 
-Der installierbare Skill liegt in `lokalstudio/`. Änderungen an `main` erzeugen einen Nightly-Vorabrelease mit ZIP und Changelog. Jeder Build nennt seinen Quellcommit und enthält SHA-256-Prüfsummen der Skilldateien. Für einen lokalen Paketbau führe ab Repositorywurzel `python tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip` aus. Der Paketbau übernimmt die von Git erfassten Dateien. Entpacke die ZIP vor dem Start des Installers.
+Der installierbare Skill liegt in `lokalstudio/`. Jede Nacht um 03:17 Uhr (Europe/Berlin) vergleicht der Workflow `main` mit dem letzten veröffentlichten Nightly. Bei einem neuen Commit entsteht ein datierter Vorabrelease mit ZIP und Changelog. Bei gleichem Stand entfällt der Build. Jeder Build nennt seinen Quellcommit und enthält SHA-256-Prüfsummen der Skilldateien. Für einen lokalen Paketbau führe ab Repositorywurzel `python tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip` aus. Der Paketbau übernimmt die von Git erfassten Dateien. Entpacke die ZIP vor dem Start des Installers.
 
 Für den eigenen Code und die Dokumentation gilt die [MIT-Lizenz](lokalstudio/LICENSE.txt). Mitgelieferte Fremdkomponenten behalten ihre jeweiligen Lizenzhinweise.

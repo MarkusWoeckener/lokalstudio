@@ -5,6 +5,8 @@ description: Erstelle und prüfe lokale 3D-Modelle, Blender- oder Unreal-Filme, 
 
 # Lokalstudio
 
+Lies diese Datei über die Skill-Erkennung deines Agenten oder direkt über ihren Pfad. Für die Ausführung sind Zugriff auf die lokale Konsole und die Werkzeuge des jeweiligen Arbeitsbereichs erforderlich.
+
 Alle Befehle in den Referenzen sind relativ zu diesem Skill-Ordner. Die Werkzeuge funktionieren auch direkt in der Konsole. Lege die Arbeits- und Ausgabedateien im jeweiligen Projekt ab. Die Beispiele sind frei konstruierte Übungsszenen. Für historische Rekonstruktionen kommen Maße, Materialzuordnung und Bauzustand aus den Quellen des Projekts.
 
 ## Arbeitsbereich wählen

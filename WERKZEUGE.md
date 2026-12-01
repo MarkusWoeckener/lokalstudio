@@ -1,13 +1,13 @@
 # Lokalstudio – welches Werkzeug für welche Aufgabe?
 
-Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufnahmen etwas herstellen oder überprüfen möchtest. Öffne in Codex den Ordner mit deinem Material. Beginne den Auftrag mit `$lokalstudio`, nenne die Dateien und beschreibe das gewünschte Ergebnis. Die Werkzeugnamen brauchst du nur, wenn du selbst in der Konsole arbeitest.
+Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufnahmen etwas herstellen oder überprüfen möchtest. Öffne in deinem Agenten den Ordner mit deinem Material. Nenne den Skill Lokalstudio, nenne die Dateien und beschreibe das gewünschte Ergebnis. Die Werkzeugnamen brauchst du nur, wenn du selbst in der Konsole arbeitest.
 
 ## Vier typische Aufträge
 
-- **Ich habe ein Foto und Maße.** „Nutze $lokalstudio. Erstelle aus tor.jpg und masse.csv einen Modellplan für den Torbogen. Ordne jedes Sollmaß seiner Quelle zu und liste die Maße auf, die für eine Seitenansicht fehlen.“ Ergebnis ist zunächst ein prüfbarer Bauplan. Ein Foto allein legt die Tiefe verdeckter Flächen nicht fest.
-- **Ich habe ein Modell und möchte seine Form prüfen.** „Nutze $lokalstudio. Vergleiche die linke Außenkante in figur.blend mit fundfoto.jpg. Prüfe zuerst, ob genügend gemeinsame Bild- und Modellpunkte für die Kameraausrichtung vorliegen. Zeige die überlagerte Kontur und nenne die Abweichung in Pixeln.“ Dafür muss dieselbe Kante im Foto und in der Modellansicht sichtbar sein.
-- **Ich möchte zwei Materialien beurteilen.** „Nutze $lokalstudio. Zeige die Wand aus raum.blend einmal als Kalkstein und einmal als Sandstein. Behalte Kamera und Beleuchtung bei. Liefere zwei gleich große Detailbilder.“ So kannst du Oberfläche und Farbe direkt vergleichen.
-- **Ich brauche einen Film aus vorhandenem Material.** „Nutze $lokalstudio. Schneide die PNG-Bildfolge im Ordner rundgang mit 24 Bildern pro Sekunde. Lege atmo.wav darunter und liefere eine MP4-Datei.“ Bei einer fertigen Bildfolge kannst du unmittelbar mit dem Schnitt beginnen.
+- **Ich habe ein Foto und Maße.** „Nutze den Skill Lokalstudio. Erstelle aus tor.jpg und masse.csv einen Modellplan für den Torbogen. Ordne jedes Sollmaß seiner Quelle zu und liste die Maße auf, die für eine Seitenansicht fehlen.“ Ergebnis ist zunächst ein prüfbarer Bauplan. Ein Foto allein legt die Tiefe verdeckter Flächen nicht fest.
+- **Ich habe ein Modell und möchte seine Form prüfen.** „Nutze den Skill Lokalstudio. Vergleiche die linke Außenkante in figur.blend mit fundfoto.jpg. Prüfe zuerst, ob genügend gemeinsame Bild- und Modellpunkte für die Kameraausrichtung vorliegen. Zeige die überlagerte Kontur und nenne die Abweichung in Pixeln.“ Dafür muss dieselbe Kante im Foto und in der Modellansicht sichtbar sein.
+- **Ich möchte zwei Materialien beurteilen.** „Nutze den Skill Lokalstudio. Zeige die Wand aus raum.blend einmal als Kalkstein und einmal als Sandstein. Behalte Kamera und Beleuchtung bei. Liefere zwei gleich große Detailbilder.“ So kannst du Oberfläche und Farbe direkt vergleichen.
+- **Ich brauche einen Film aus vorhandenem Material.** „Nutze den Skill Lokalstudio. Schneide die PNG-Bildfolge im Ordner rundgang mit 24 Bildern pro Sekunde. Lege atmo.wav darunter und liefere eine MP4-Datei.“ Bei einer fertigen Bildfolge kannst du unmittelbar mit dem Schnitt beginnen.
 
 ## Modellieren und mit Quellen vergleichen
 
@@ -37,7 +37,7 @@ Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufna
 
 ## Interaktive Ansicht und Spiel-Engines
 
-- **three.js-Viewer (`web/index.html`)** zeigt ein lokales GLB im Browser. Blickwinkel, Zoom und Animation lassen sich per Tastatur bedienen. Codex-Auftrag: „Bereite für fundstueck.glb eine lokale drehbare Ansicht vor und gib mir die Adresse.“
+- **three.js-Viewer (`web/index.html`)** zeigt ein lokales GLB im Browser. Blickwinkel, Zoom und Animation lassen sich per Tastatur bedienen. Beispielauftrag: „Bereite für fundstueck.glb eine lokale drehbare Ansicht vor und gib mir die Adresse.“
 - **`web/render.mjs`** exportiert aus der Webszene eine PNG-Folge. **`web/poster.mjs`** erzeugt ein Vorschaubild. **`web/budget.mjs`** prüft Modelle unter anderem auf Übertragungsgröße, Dreieckszahl und Darstellungszeiten.
 - **`unreal_render.py`** rendert eine vorhandene Unreal Level Sequence mit einer Movie-Render-Queue-Vorgabe. **`engine_unity.py`** importiert und prüft ein FBX in einem neuen Unity-Projekt. **`engine_roblox.py`** überträgt geeignete Blender-Geometrie über Rojo als Roblox-Blockteile. **`game/project.godot`** ist die mitgelieferte spielbare Beispielszene für Godot.
 
