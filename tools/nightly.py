@@ -6,6 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from changelog import changelog
 
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -36,9 +37,8 @@ if __name__ == "__main__":
     selection = plan(releases, head, datetime.now(BERLIN))
     if selection:
         tag, changes = selection
-        log = git("log", "--reverse", "--format=- %s (%h)", changes)
         (Path(os.environ["RUNNER_TEMP"]) / "CHANGELOG.md").write_text(
-            f"# {tag}\n\n{log}\n", encoding="utf-8")
+            changelog(changes, tag), encoding="utf-8")
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             print(f"tag={tag}", file=output)
         print(f"Building {tag} from {head}.")

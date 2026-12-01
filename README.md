@@ -31,6 +31,8 @@ The entry point is `lokalstudio/SKILL.md`. For automatic discovery, install into
 
 The installable skill lives in `lokalstudio/`. At 03:17 Europe/Berlin each night, the workflow compares `main` with the last published Nightly. A new commit produces one dated prerelease with a ZIP and changelog. An unchanged commit skips the build. Each build identifies its source commit and includes SHA-256 checksums for the skill files. To build from the repository root, run `python tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip`. The builder packages Git-tracked files. Extract the ZIP before running its installer.
 
+Write user-facing release notes in English. Add a `Changelog-en: …` trailer to a commit for a descriptive entry. Without one, the builder summarizes added, updated and removed files in English. The release page and ZIP use the same changelog.
+
 Original code and documentation are covered by the [MIT license](lokalstudio/LICENSE.txt). Bundled third-party components retain their own license notices.
 
 ## Deutsch
@@ -61,5 +63,7 @@ Der Einstieg ist `lokalstudio/SKILL.md`. Für automatische Erkennung installiere
 ### Entwicklung und Releases
 
 Der installierbare Skill liegt in `lokalstudio/`. Jede Nacht um 03:17 Uhr (Europe/Berlin) vergleicht der Workflow `main` mit dem letzten veröffentlichten Nightly. Bei einem neuen Commit entsteht ein datierter Vorabrelease mit ZIP und Changelog. Bei gleichem Stand entfällt der Build. Jeder Build nennt seinen Quellcommit und enthält SHA-256-Prüfsummen der Skilldateien. Für einen lokalen Paketbau führe ab Repositorywurzel `python tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip` aus. Der Paketbau übernimmt die von Git erfassten Dateien. Entpacke die ZIP vor dem Start des Installers.
+
+Verfasse Einträge für das Changelog auf Englisch. Mit einer abschließenden Commit-Zeile `Changelog-en: …` kannst du die Änderung für Anwender beschreiben. Ohne diese Zeile fasst der Paketbau hinzugefügte, geänderte und entfernte Dateien auf Englisch zusammen. Release-Seite und ZIP verwenden dasselbe Changelog.
 
 Für den eigenen Code und die Dokumentation gilt die [MIT-Lizenz](lokalstudio/LICENSE.txt). Mitgelieferte Fremdkomponenten behalten ihre jeweiligen Lizenzhinweise.

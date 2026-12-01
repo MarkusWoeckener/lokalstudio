@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
+from changelog import changelog
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = {"README.md", "WERKZEUGE.md", "ANLEITUNG.md", "INSTALLATION.md",
@@ -15,16 +16,16 @@ GUIDES = {"README.md", "WERKZEUGE.md", "ANLEITUNG.md", "INSTALLATION.md",
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ausgabe", type=Path, required=True)
-    parser.add_argument("--changelog", type=Path)
+    parser.add_argument("--changelog", type=Path, help="English release notes headed '# Changelog'")
     args = parser.parse_args()
     target = args.ausgabe.resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     if not GUIDES.issubset(paths) or "lokalstudio/SKILL.md" not in paths:
         parser.error("Paketquellen fehlen im Git-Index.")
-    changelog = (args.changelog.read_text(encoding="utf-8") if args.changelog else
-                 subprocess.check_output(["git", "log", "-1", "--format=- %s (%h)"],
-                                         cwd=ROOT).decode("utf-8"))
+    notes = args.changelog.read_text(encoding="utf-8") if args.changelog else changelog("HEAD", latest_only=True)
+    if notes.splitlines()[:1] != ["# Changelog"]:
+        parser.error("English release notes must start with '# Changelog'.")
     manifest = {}
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
@@ -37,7 +38,7 @@ def main():
                 if name.startswith("lokalstudio/"):
                     manifest[name.removeprefix("lokalstudio/")] = hashlib.sha256(content).hexdigest()
             archive.writestr("dateien.json", json.dumps(manifest, ensure_ascii=False, indent=2))
-            archive.writestr("CHANGELOG.md", changelog)
+            archive.writestr("CHANGELOG.md", notes)
         with ZipFile(staged) as archive:
             if archive.testzip() is not None:
                 raise ValueError("Fehler beim Lesen des ZIP.")
