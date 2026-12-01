@@ -1,5 +1,7 @@
 # Lokalstudio
 
+Die englische Version ist in Arbeit. An English version is in progress. [Translation progress](https://github.com/MarkusWoeckener/lokalstudio/labels/translation)
+
 Lokalstudio ist ein Werkzeugkasten für lokale 3D-Produktion. Du kannst ein Modell mit einem Fundfoto vergleichen, dieselbe Oberfläche unter zwei Beleuchtungen beurteilen oder aus einer Blender-Szene einen Film mit Ton erstellen. Du arbeitest über Codex oder direkt mit Python im Terminal.
 
 ## Einstieg
