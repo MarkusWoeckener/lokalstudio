@@ -1,0 +1,21 @@
+{
+  "ziele": [
+    {
+      "name": "Heller Hintergrund im oberen linken Viertel",
+      "region": [
+        0,
+        0,
+        0.25,
+        0.28
+      ],
+      "merkmal": "helligkeit",
+      "min": 0.49,
+      "max": 0.85
+    },
+    {
+      "name": "Rundes Motiv erkennbar",
+      "frage": "Ist im Bild ein runder Gegenstand sichtbar?",
+      "gewicht": 0.25
+    }
+  ]
+}

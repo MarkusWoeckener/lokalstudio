@@ -1,0 +1,114 @@
+{
+  "titel": "Werkstatt am Fenster",
+  "teile": [
+    {
+      "name": "Boden",
+      "typ": "boden",
+      "breite": 6,
+      "tiefe": 5,
+      "material": "basalt"
+    },
+    {
+      "name": "Sitz",
+      "typ": "hocker",
+      "position": [
+        -1.28,
+        0,
+        0.38
+      ],
+      "breite": 0.7,
+      "tiefe": 0.67,
+      "hoehe": 0.52
+    },
+    {
+      "name": "Werkbank",
+      "typ": "tisch",
+      "breite": 2.3,
+      "tiefe": 1,
+      "hoehe": 1,
+      "position": [
+        0.1,
+        0,
+        -0.5
+      ]
+    },
+    {
+      "name": "Wandstoff",
+      "typ": "stoffbahn",
+      "breite": 1.3,
+      "hoehe": 1.9,
+      "falten": 6,
+      "faltentiefe": 0.09,
+      "material": "wolle",
+      "position": [
+        -0.72,
+        0.1,
+        -1.24
+      ]
+    },
+    {
+      "name": "Farn",
+      "typ": "pflanze",
+      "hoehe": 0.56,
+      "blaetter": 16,
+      "position": [
+        -0.65,
+        1,
+        -0.58
+      ]
+    },
+    {
+      "name": "Kanne",
+      "typ": "krug",
+      "breite": 0.29,
+      "hoehe": 0.44,
+      "position": [
+        0.72,
+        1,
+        -0.38
+      ]
+    },
+    {
+      "name": "Buch",
+      "typ": "buch",
+      "breite": 0.52,
+      "tiefe": 0.34,
+      "hoehe": 0.08,
+      "winkel": 12,
+      "position": [
+        0.05,
+        1,
+        -0.3
+      ]
+    },
+    {
+      "name": "Ablage",
+      "typ": "regal",
+      "breite": 0.9,
+      "tiefe": 0.48,
+      "hoehe": 1.55,
+      "boeden": 3,
+      "position": [
+        1.68,
+        0,
+        -0.86
+      ]
+    },
+    {
+      "name": "Ranke",
+      "typ": "ranke",
+      "hoehe": 0.77,
+      "blaetter": 15,
+      "position": [
+        1.64,
+        1.55,
+        -0.8
+      ]
+    }
+  ],
+  "ao": {
+    "radius": 0.7,
+    "resolution": 64,
+    "samples": 32
+  }
+}

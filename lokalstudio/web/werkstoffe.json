@@ -1,0 +1,857 @@
+{
+  "eiche": {
+    "farbe": "A78658",
+    "muster": "holz",
+    "metall": 0,
+    "rauheit": 0.62
+  },
+  "nussbaum": {
+    "farbe": "61432F",
+    "muster": "holz",
+    "metall": 0,
+    "rauheit": 0.46
+  },
+  "messing": {
+    "farbe": "BD955B",
+    "muster": "metall",
+    "metall": 0.91,
+    "rauheit": 0.36
+  },
+  "stahl": {
+    "farbe": "AAB6BE",
+    "muster": "metall",
+    "metall": 0.95,
+    "rauheit": 0.3
+  },
+  "bronze": {
+    "farbe": "86562D",
+    "muster": "metall",
+    "metall": 0.86,
+    "rauheit": 0.52
+  },
+  "lackeisen": {
+    "farbe": "384852",
+    "muster": "lack",
+    "metall": 0.65,
+    "rauheit": 0.34,
+    "klarlack": 0.65
+  },
+  "kalkstein": {
+    "farbe": "C6B797",
+    "muster": "stein",
+    "metall": 0,
+    "rauheit": 0.87
+  },
+  "basalt": {
+    "farbe": "575B61",
+    "muster": "stein",
+    "metall": 0,
+    "rauheit": 0.78
+  },
+  "regolith": {
+    "farbe": "81766C",
+    "muster": "krater",
+    "metall": 0,
+    "rauheit": 0.96
+  },
+  "leinen": {
+    "farbe": "C5AE88",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.9
+  },
+  "wolle": {
+    "farbe": "5D8175",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.95
+  },
+  "laub": {
+    "farbe": "527342",
+    "muster": "blatt",
+    "metall": 0,
+    "rauheit": 0.62
+  },
+  "keramik": {
+    "farbe": "47717A",
+    "muster": "glasur",
+    "metall": 0,
+    "rauheit": 0.27,
+    "klarlack": 0.9
+  },
+  "glas": {
+    "farbe": "D2ECEF",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.075,
+    "transmission": 1,
+    "ior": 1.5
+  },
+  "wasser": {
+    "farbe": "7FBDC5",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.1,
+    "transmission": 0.85,
+    "ior": 1.333
+  },
+  "leuchtfuge": {
+    "farbe": "E7B073",
+    "muster": "fuge",
+    "metall": 0.42,
+    "rauheit": 0.42,
+    "emission": 2.4
+  },
+  "fensterband": {
+    "farbe": "ADBDC8",
+    "muster": "fenster",
+    "metall": 0.64,
+    "rauheit": 0.36,
+    "emission": 1.6
+  },
+  "gravur": {
+    "farbe": "B79B78",
+    "muster": "gravur",
+    "metall": 0.72,
+    "rauheit": 0.5
+  },
+  "alabaster": {
+    "farbe": "F0E9D8",
+    "muster": "alabaster",
+    "metall": 0,
+    "rauheit": 0.32,
+    "ior": 1.53,
+    "blender_asset": true
+  },
+  "rosengranit": {
+    "farbe": "91624E",
+    "muster": "rosengranit",
+    "metall": 0,
+    "rauheit": 0.647,
+    "ior": 1.54,
+    "blender_asset": true
+  },
+  "quarzit": {
+    "farbe": "B28C62",
+    "muster": "quarzit",
+    "metall": 0,
+    "rauheit": 0.393,
+    "ior": 1.54,
+    "blender_asset": true
+  },
+  "wandputz": {
+    "farbe": "C3B8A3",
+    "muster": "wandputz",
+    "metall": 0,
+    "rauheit": 0.832,
+    "ior": 1.54,
+    "blender_asset": true
+  },
+  "sandstein": {
+    "farbe": "CEA173",
+    "muster": "sandstein",
+    "metall": 0,
+    "rauheit": 1.0,
+    "ior": 1.54,
+    "blender_asset": true
+  },
+  "pigmentfassung": {
+    "farbe": "B47344",
+    "muster": "pigmentfassung",
+    "metall": 0,
+    "rauheit": 0.802,
+    "ior": 1.54,
+    "blender_asset": true
+  },
+  "obsidian": {
+    "farbe": "0E0C0D",
+    "muster": "obsidian",
+    "metall": 0,
+    "rauheit": 0.137,
+    "ior": 1.49,
+    "blender_asset": true,
+    "transmission": 0.0
+  },
+  "bergkristall": {
+    "farbe": "FBFBFE",
+    "muster": "bergkristall",
+    "metall": 0,
+    "rauheit": 0.061,
+    "ior": 1.55,
+    "blender_asset": true,
+    "transmission": 1.0
+  },
+  "gesso": {
+    "farbe": "DACEB2",
+    "muster": "gesso",
+    "metall": 0,
+    "rauheit": 0.71,
+    "ior": 1.52,
+    "blender_asset": true,
+    "transmission": 0.0
+  },
+  "haut": {
+    "farbe": "C38D6D",
+    "muster": "haut",
+    "metall": 0,
+    "rauheit": 0.49,
+    "ior": 1.42,
+    "blender_asset": true
+  },
+  "auge": {
+    "farbe": "CDBDA9",
+    "muster": "auge",
+    "metall": 0,
+    "rauheit": 0.4,
+    "ior": 1.38,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "haar": {
+    "farbe": "61452F",
+    "muster": "haar",
+    "metall": 0,
+    "rauheit": 0.42,
+    "ior": 1.55,
+    "blender_asset": true
+  },
+  "goldblatt": {
+    "farbe": "D7AB58",
+    "muster": "metall",
+    "metall": 1,
+    "rauheit": 0.4,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "schwarzharz": {
+    "farbe": "181717",
+    "muster": "lack",
+    "metall": 0,
+    "rauheit": 0.47,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "fayence": {
+    "farbe": "428E87",
+    "muster": "glasur",
+    "metall": 0,
+    "rauheit": 0.31,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.5
+  },
+  "elfenbein": {
+    "farbe": "DECAA5",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.38,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "ebenholz": {
+    "farbe": "221C18",
+    "muster": "holz",
+    "metall": 0,
+    "rauheit": 0.43,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "geflecht": {
+    "farbe": "AC8C57",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.71,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "rohleder": {
+    "farbe": "9F7751",
+    "muster": "leder",
+    "metall": 0,
+    "rauheit": 0.69,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "silber": {
+    "farbe": "BEBBB3",
+    "muster": "metall",
+    "metall": 1,
+    "rauheit": 0.37,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "kupfer": {
+    "farbe": "D39676",
+    "muster": "metall",
+    "metall": 1,
+    "rauheit": 0.43,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "siegelton": {
+    "farbe": "896F59",
+    "muster": "ton",
+    "metall": 0,
+    "rauheit": 0.84,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "gefaesston": {
+    "farbe": "AF7555",
+    "muster": "ton",
+    "metall": 0,
+    "rauheit": 0.77,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "rotpolitur": {
+    "farbe": "A34C35",
+    "muster": "ton",
+    "metall": 0,
+    "rauheit": 0.35,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "goldblech": {
+    "farbe": "E8BE73",
+    "muster": "metall",
+    "metall": 1,
+    "rauheit": 0.29,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "goldbronze": {
+    "farbe": "D9AD63",
+    "muster": "metall",
+    "metall": 1,
+    "rauheit": 0.34,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "silberkorrosion": {
+    "farbe": "464245",
+    "muster": "metall",
+    "metall": 0.68,
+    "rauheit": 0.51,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "indigoglas": {
+    "farbe": "1C3673",
+    "muster": "glas",
+    "metall": 0,
+    "rauheit": 0.17,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.51,
+    "transmission": 0.92
+  },
+  "rotglas": {
+    "farbe": "9C382C",
+    "muster": "glas",
+    "metall": 0,
+    "rauheit": 0.22,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.51,
+    "transmission": 0.77
+  },
+  "tuerkisglas": {
+    "farbe": "329C9A",
+    "muster": "glas",
+    "metall": 0,
+    "rauheit": 0.17,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.51,
+    "transmission": 0.88
+  },
+  "weissglas": {
+    "farbe": "DADFD1",
+    "muster": "glas",
+    "metall": 0,
+    "rauheit": 0.19,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.51,
+    "transmission": 0.81
+  },
+  "fayencehellblau": {
+    "farbe": "69A8C2",
+    "muster": "glasur",
+    "metall": 0,
+    "rauheit": 0.29,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "klarlack": 0.24
+  },
+  "fayencedunkelblau": {
+    "farbe": "244877",
+    "muster": "glasur",
+    "metall": 0,
+    "rauheit": 0.3,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "klarlack": 0.24
+  },
+  "faserkalzit": {
+    "farbe": "DCCDB0",
+    "muster": "stein",
+    "metall": 0,
+    "rauheit": 0.26,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.58,
+    "transmission": 0.24
+  },
+  "konservierungswachs": {
+    "farbe": "B3A17A",
+    "muster": "wachs",
+    "metall": 0,
+    "rauheit": 0.43,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "klarlack": 0.17
+  },
+  "lampenoel": {
+    "farbe": "C7A35C",
+    "muster": "oel",
+    "metall": 0,
+    "rauheit": 0.095,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.47,
+    "transmission": 0.89
+  },
+  "gefaessrueckstand": {
+    "farbe": "3D332B",
+    "muster": "belag",
+    "metall": 0,
+    "rauheit": 0.64,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "rotharz": {
+    "farbe": "8D4634",
+    "muster": "harz",
+    "metall": 0,
+    "rauheit": 0.37,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.52,
+    "transmission": 0.18
+  },
+  "raeucherwerk": {
+    "farbe": "886745",
+    "muster": "harz",
+    "metall": 0,
+    "rauheit": 0.72,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "pigmentblau": {
+    "farbe": "3A648A",
+    "muster": "farbe",
+    "metall": 0,
+    "rauheit": 0.81,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "pigmentgruen": {
+    "farbe": "4F8269",
+    "muster": "farbe",
+    "metall": 0,
+    "rauheit": 0.81,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "pigmentrot": {
+    "farbe": "A3553D",
+    "muster": "farbe",
+    "metall": 0,
+    "rauheit": 0.81,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "pigmentgelb": {
+    "farbe": "CEAC59",
+    "muster": "farbe",
+    "metall": 0,
+    "rauheit": 0.81,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "pigmentweiss": {
+    "farbe": "E0D8BB",
+    "muster": "farbe",
+    "metall": 0,
+    "rauheit": 0.81,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "pigmentschwarz": {
+    "farbe": "3B3936",
+    "muster": "farbe",
+    "metall": 0,
+    "rauheit": 0.81,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "massivgold": {
+    "farbe": "E8BF77",
+    "muster": "metall",
+    "metall": 1,
+    "rauheit": 0.21,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "goldgranulation": {
+    "farbe": "DFB665",
+    "muster": "metall",
+    "metall": 1,
+    "rauheit": 0.28,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "dunkelharz": {
+    "farbe": "54352C",
+    "muster": "harz",
+    "metall": 0,
+    "rauheit": 0.27,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "ior": 1.53,
+    "transmission": 0.12
+  },
+  "grabungssand": {
+    "farbe": "BA9F74",
+    "muster": "grabungssand",
+    "metall": 0.0,
+    "rauheit": 0.874,
+    "ior": 1.5,
+    "blender_asset": true
+  },
+  "kalksteinbruch": {
+    "farbe": "BDAC8C",
+    "muster": "kalksteinbruch",
+    "metall": 0.0,
+    "rauheit": 0.812,
+    "ior": 1.53,
+    "blender_asset": true
+  },
+  "wiederverfuellung": {
+    "farbe": "93846A",
+    "muster": "wiederverfuellung",
+    "metall": 0.0,
+    "rauheit": 0.874,
+    "ior": 1.51,
+    "blender_asset": true
+  },
+  "kalkfels": {
+    "farbe": "B9AF98",
+    "muster": "kalkfels",
+    "metall": 0.0,
+    "rauheit": 0.83,
+    "ior": 1.53,
+    "blender_asset": true
+  },
+  "grundputz": {
+    "farbe": "987C5C",
+    "muster": "grundputz",
+    "metall": 0.0,
+    "rauheit": 0.862,
+    "ior": 1.48,
+    "blender_asset": true
+  },
+  "verschlussgips": {
+    "farbe": "BFBAAE",
+    "muster": "verschlussgips",
+    "metall": 0.0,
+    "rauheit": 0.81,
+    "ior": 1.52,
+    "blender_asset": true
+  },
+  "statuengneis": {
+    "farbe": "867E77",
+    "muster": "statuengneis",
+    "metall": 0.0,
+    "rauheit": 0.4,
+    "ior": 1.55,
+    "blender_asset": true
+  },
+  "statuenschiefer": {
+    "farbe": "404744",
+    "muster": "statuenschiefer",
+    "metall": 0.0,
+    "rauheit": 0.399,
+    "ior": 1.55,
+    "blender_asset": true
+  },
+  "diorit": {
+    "farbe": "777C73",
+    "muster": "diorit",
+    "metall": 0.0,
+    "rauheit": 0.46,
+    "ior": 1.57,
+    "blender_asset": true
+  },
+  "schwarzgranit": {
+    "farbe": "353434",
+    "muster": "schwarzgranit",
+    "metall": 0.0,
+    "rauheit": 0.37,
+    "ior": 1.55,
+    "blender_asset": true
+  },
+  "serpentin": {
+    "farbe": "363F2B",
+    "muster": "serpentin",
+    "metall": 0.0,
+    "rauheit": 0.35,
+    "ior": 1.56,
+    "blender_asset": true
+  },
+  "lapislazuli": {
+    "farbe": "223D7D",
+    "muster": "lapislazuli",
+    "metall": 0.002199999988079071,
+    "rauheit": 0.302,
+    "ior": 1.5,
+    "blender_asset": true
+  },
+  "tuerkisstein": {
+    "farbe": "3AA09A",
+    "muster": "tuerkisstein",
+    "metall": 0.0,
+    "rauheit": 0.342,
+    "ior": 1.62,
+    "blender_asset": true
+  },
+  "karneol": {
+    "farbe": "AA4C24",
+    "muster": "karneol",
+    "metall": 0.0,
+    "rauheit": 0.237,
+    "ior": 1.54,
+    "blender_asset": true,
+    "transmission": 0.34
+  },
+  "amethyst": {
+    "farbe": "7C5394",
+    "muster": "amethyst",
+    "metall": 0.0,
+    "rauheit": 0.157,
+    "ior": 1.55,
+    "blender_asset": true,
+    "transmission": 0.82
+  },
+  "kristallkalk": {
+    "farbe": "C1BCAC",
+    "muster": "kristallkalk",
+    "metall": 0.0,
+    "rauheit": 0.338,
+    "ior": 1.55,
+    "blender_asset": true
+  },
+  "kieselkalk": {
+    "farbe": "5D6161",
+    "muster": "kieselkalk",
+    "metall": 0.0,
+    "rauheit": 0.349,
+    "ior": 1.54,
+    "blender_asset": true
+  },
+  "kalktuenche": {
+    "farbe": "D6CFBC",
+    "muster": "kalktuenche",
+    "metall": 0.0,
+    "rauheit": 0.86,
+    "ior": 1.5,
+    "blender_asset": true
+  },
+  "kalkfels_rosa": {
+    "farbe": "BBA38F",
+    "muster": "kalkfels_rosa",
+    "metall": 0.0,
+    "rauheit": 0.83,
+    "ior": 1.53,
+    "blender_asset": true
+  },
+  "zwirnschnur": {
+    "farbe": "B49769",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.78,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "rindenauflage": {
+    "farbe": "A06C4A",
+    "muster": "holz",
+    "metall": 0,
+    "rauheit": 0.67,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "moebelholzhell": {
+    "farbe": "C2A078",
+    "muster": "holz",
+    "metall": 0,
+    "rauheit": 0.55,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "moebelholzrot": {
+    "farbe": "985A3B",
+    "muster": "holz",
+    "metall": 0,
+    "rauheit": 0.49,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "papyrusstengel": {
+    "farbe": "AB905B",
+    "muster": "holz",
+    "metall": 0,
+    "rauheit": 0.72,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "papyrusblatt": {
+    "farbe": "B59964",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.79,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "trockenlaub": {
+    "farbe": "8C7546",
+    "muster": "blatt",
+    "metall": 0,
+    "rauheit": 0.86,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "lederbruechig": {
+    "farbe": "302B28",
+    "muster": "leder",
+    "metall": 0,
+    "rauheit": 0.56,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "straussenfeder": {
+    "farbe": "B0A18A",
+    "muster": "haar",
+    "metall": 0,
+    "rauheit": 0.65,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "leinenzerschlissen": {
+    "farbe": "B5A58A",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.85,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "leinenflor": {
+    "farbe": "B7A582",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.84,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "haarrest": {
+    "farbe": "514235",
+    "muster": "haar",
+    "metall": 0,
+    "rauheit": 0.62,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "leopardenfell": {
+    "farbe": "B58A54",
+    "muster": "haar",
+    "metall": 0,
+    "rauheit": 0.81,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "schalenschmuck": {
+    "farbe": "C9B597",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.44,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "tierhorn": {
+    "farbe": "826F54",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.49,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "trockenfrucht": {
+    "farbe": "75513C",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.63,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "samenschale": {
+    "farbe": "927754",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.6,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "kleie": {
+    "farbe": "B4915D",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.85,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "brotkrume": {
+    "farbe": "96734E",
+    "muster": "krater",
+    "metall": 0,
+    "rauheit": 0.9,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "zwiebelhaut": {
+    "farbe": "BE9768",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.68,
+    "blender_asset": true,
+    "braucht_uv": true,
+    "transmission": 0.19
+  },
+  "lampendocht": {
+    "farbe": "BAA484",
+    "muster": "gewebe",
+    "metall": 0,
+    "rauheit": 0.79,
+    "blender_asset": true,
+    "braucht_uv": true
+  },
+  "domfruchtschale": {
+    "farbe": "815931",
+    "muster": "glatt",
+    "metall": 0,
+    "rauheit": 0.68,
+    "blender_asset": true,
+    "braucht_uv": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "titel": "Steinbogen im Streiflicht",
+  "fps": 24,
+  "gestaltung": {
+    "ziel": "Form und Tiefe der Keilsteine erkennbar machen",
+    "material_und_licht": "Mattes Gestein, gerichtetes Licht von links",
+    "referenz": "Eigene Referenz mit Herkunft und Datum eintragen",
+    "prueffrage": "Trennen sich an der Innenkante auch die dunklen Fugen?"
+  },
+  "einstellungen": [
+    {
+      "id": "totale", "motiv": "Ganzer Bogen mit Bodenanschluss",
+      "kamera": "Bogenfahrt", "brennweite_mm": 43, "sensor_horizontal_mm": 36,
+      "bewegung": "Leichte seitliche Fahrt", "anschluss": "Bogenöffnung am rechten Bilddrittel",
+      "frames": "bilder", "start": 1, "end": 48
+    },
+    {
+      "id": "abschluss", "motiv": "Ende der Kamerafahrt am Bogen",
+      "kamera": "Bogenfahrt", "brennweite_mm": 43, "sensor_horizontal_mm": 36,
+      "bewegung": "Auslauf", "anschluss": "Blickrichtung der vorherigen Einstellung erhalten",
+      "frames": "bilder", "start": 49, "end": 72
+    }
+  ],
+  "audio": []
+}

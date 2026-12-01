@@ -1,0 +1,146 @@
+"""Internal Blender-side operations used by produktion.py."""
+import argparse
+import json
+from pathlib import Path
+import sys
+import time
+from statistics import median
+
+import bpy
+
+
+def variants(args):
+    scene = bpy.context.scene
+    scene.frame_set(args.frame)
+    camera = scene.camera
+    if camera is None:
+        raise ValueError("Die Szene benötigt eine aktive Kamera.")
+    if args.field == "brennweite" and camera.data.type != "PERSP":
+        raise ValueError("Brennweitenvergleich erfordert eine Perspektivkamera.")
+    if args.field == "samples" and scene.render.engine != "CYCLES":
+        raise ValueError("Samples-Vergleich erfordert Cycles.")
+    scene.render.resolution_percentage = args.scale
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.use_file_extension = True
+    runs = []
+    for index, value in enumerate(args.values, 1):
+        if args.field == "brennweite" and 1 <= value <= 5000:
+            camera.data.lens = value
+        elif args.field == "belichtung" and -10 <= value <= 10:
+            scene.view_settings.exposure = value
+        elif args.field == "samples" and 1 <= value <= 4096 and value.is_integer():
+            scene.cycles.samples = int(value)
+        else:
+            raise ValueError(f"Unzulässiger Wert für {args.field}: {value}")
+        bpy.context.view_layer.update()
+        image = args.output / f"variante-{index:02d}.png"
+        scene.render.filepath = str(image)
+        start = time.perf_counter()
+        bpy.ops.render.render(write_still=True)
+        runs.append({"wert": value, "datei": image.name, "sekunden": round(time.perf_counter()-start, 4),
+                     "kamera": camera.name, "brennweite_mm": camera.data.lens,
+                     "sensorbreite_mm": camera.data.sensor_width, "belichtung_ev": scene.view_settings.exposure,
+                     "samples": scene.cycles.samples if scene.render.engine == "CYCLES" else None})
+    return {"szene": bpy.data.filepath, "blender": bpy.app.version_string, "engine": scene.render.engine,
+            "bild": args.frame, "aufloesung_prozent": args.scale, "variiert": args.field, "laeufe": runs}
+
+
+def portable(args):
+    bpy.ops.file.pack_all()
+    if bpy.data.libraries:
+        # A packed linked .blend may itself have unresolved sidecars.
+        raise ValueError("Verknüpfte Blend-Bibliotheken vor dem Ein-Datei-Paket lokal machen.")
+    dest = args.output / "szene.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest), copy=True, compress=True)
+    bpy.ops.wm.open_mainfile(filepath=str(dest), load_ui=False, use_scripts=False)
+    external = sorted(set(bpy.utils.blend_paths(absolute=True, packed=False)))
+    if external:
+        raise ValueError("Verbleibende externe Daten (z. B. Video oder Cache): " + ", ".join(external))
+    scene = bpy.context.scene
+    cam = scene.camera
+    if cam is None:
+        raise ValueError("Keine aktive Kamera für das Renderpaket.")
+    return {"datei": dest.name, "blender": bpy.app.version_string, "engine": scene.render.engine,
+            "kamera": cam.name, "start": scene.frame_start, "ende": scene.frame_end,
+            "fps": scene.render.fps / scene.render.fps_base,
+            "eingebettete_bilder": [i.name for i in bpy.data.images if i.packed_files],
+            "externe_pfade_nach_neuladen": external}
+
+
+def benchmark(args):
+    scene = bpy.context.scene
+    if args.frame is not None:
+        scene.frame_set(args.frame)
+    if not scene.camera:
+        raise ValueError("Keine aktive Kamera für den Renderzeitentest.")
+    render = scene.render
+    render.resolution_percentage = args.scale
+    render.image_settings.file_format = "PNG"
+    settings = []
+    skipped = []
+    def add(label, owner, prop, value):
+        if owner is None or not hasattr(owner, prop) or getattr(owner,prop)==value:
+            skipped.append(label)
+        else:
+            settings.append((label,owner,prop,getattr(owner,prop),value))
+    if render.engine == "CYCLES":
+        c = scene.cycles
+        add("Samples halbiert",c,"samples",max(1,c.samples//2))
+        add("Entrauschung aus",c,"use_denoising",False)
+        add("Indirekte Lichtpfade aus",c,"max_bounces",0)
+    elif "EEVEE" in render.engine:
+        ee = getattr(scene,"eevee",None)
+        samples = getattr(ee,"taa_render_samples",0)
+        add("Samples halbiert",ee,"taa_render_samples",max(1,samples//2))
+        add("Raytracing aus",ee,"use_raytracing",False)
+        add("Schatten aus",ee,"use_shadows",False)
+    else:
+        raise ValueError(f"Renderzeitentest unterstützt Cycles und EEVEE, aktiv: {render.engine}")
+    add("Bewegungsunschärfe aus",render,"use_motion_blur",False)
+    if not settings:
+        raise ValueError("Keine der unterstützten Einstellungen ist in dieser Szene aktiv.")
+    def timed(filename):
+        render.filepath = str(args.output/filename)
+        bpy.context.view_layer.update()
+        start = time.perf_counter()
+        bpy.ops.render.render(write_still=True)
+        return time.perf_counter()-start
+    warm = timed("basis.png")
+    results = []
+    for idx,(label,owner,prop,base,change) in enumerate(settings):
+        pairs=[]
+        filename=f"pruefung-{idx+1:02d}.png"
+        try:
+            for rep in range(args.repeats):
+                order=["basis","variante"] if (idx+rep)%2==0 else ["variante","basis"]
+                pair={"reihenfolge":order}
+                for mode in order:
+                    setattr(owner,prop,base if mode=="basis" else change)
+                    pair[mode]=timed("basis.png" if mode=="basis" else filename)
+                pairs.append(pair)
+        finally:
+            setattr(owner,prop,base)
+        diffs=[p["basis"]-p["variante"] for p in pairs]
+        results.append(dict(name=label,feld=prop,basiswert=base,testwert=change,datei=filename,
+                            paare=pairs,differenz_s=median(diffs),
+                            prozent=median([100*d/p["basis"] for p,d in zip(pairs,diffs)]),
+                            richtung="in allen Paaren schneller" if min(diffs)>0 else
+                            "in allen Paaren langsamer" if max(diffs)<0 else "wechselnde Richtung"))
+    return dict(szene=bpy.data.filepath, engine=render.engine, blender=bpy.app.version_string,
+                bild=scene.frame_current,kamera=scene.camera.name,aufwaermen_s=warm,
+                aufloesung_px=[render.resolution_x*args.scale//100,render.resolution_y*args.scale//100],
+                skala=args.scale,wiederholungen=args.repeats,inaktiv_oder_nicht_verfuegbar=skipped,
+                vergleich=sorted(results,key=lambda row:-row["differenz_s"]))
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("operation", choices=["varianten", "packen", "renderzeiten"])
+parser.add_argument("output", type=Path)
+parser.add_argument("--field")
+parser.add_argument("--frame", type=int)
+parser.add_argument("--scale", type=int)
+parser.add_argument("--values", type=float, nargs="+")
+parser.add_argument("--repeats", type=int)
+args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+data = {"varianten":variants,"packen":portable,"renderzeiten":benchmark}[args.operation](args)
+(args.output / "bericht.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -1,0 +1,49 @@
+"""Build a Lokalstudio installation ZIP from version-controlled files."""
+import argparse
+import hashlib
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+GUIDES = {"README.md", "WERKZEUGE.md", "ANLEITUNG.md", "INSTALLATION.md",
+          "INSTALLATIONSPROMPT.txt", "installieren.py"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ausgabe", type=Path, required=True)
+    parser.add_argument("--changelog", type=Path)
+    args = parser.parse_args()
+    target = args.ausgabe.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    if not GUIDES.issubset(paths) or "lokalstudio/SKILL.md" not in paths:
+        parser.error("Paketquellen fehlen im Git-Index.")
+    changelog = (args.changelog.read_text(encoding="utf-8") if args.changelog else
+                 subprocess.check_output(["git", "log", "-1", "--format=- %s (%h)"],
+                                         cwd=ROOT).decode("utf-8"))
+    manifest = {}
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        staged = Path(tmp) / target.name
+        with ZipFile(staged, "w", ZIP_DEFLATED, compresslevel=1) as archive:
+            for name in sorted(paths):
+                if name not in GUIDES and not name.startswith("lokalstudio/"):
+                    continue
+                content = (ROOT / name).read_bytes()
+                archive.writestr(name, content)
+                if name.startswith("lokalstudio/"):
+                    manifest[name.removeprefix("lokalstudio/")] = hashlib.sha256(content).hexdigest()
+            archive.writestr("dateien.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+            archive.writestr("CHANGELOG.md", changelog)
+        with ZipFile(staged) as archive:
+            if archive.testzip() is not None:
+                raise ValueError("Fehler beim Lesen des ZIP.")
+        staged.replace(target)
+    print(f"{len(manifest)} Skilldateien in {target.name}")
+
+
+if __name__ == "__main__":
+    main()

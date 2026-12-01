@@ -1,0 +1,56 @@
+{
+  "skala": 55,
+  "varianten": [
+    {
+      "name": "cycles"
+    },
+    {
+      "name": "ohneGas",
+      "aus": [
+        "Gasdomäne"
+      ]
+    },
+    {
+      "name": "ohneSprossen",
+      "aus": [
+        "Fenstersprosse*"
+      ]
+    },
+    {
+      "name": "beideAus",
+      "aus": [
+        "Gasdomäne",
+        "Fenstersprosse*"
+      ]
+    },
+    {
+      "name": "fern",
+      "frame": 48
+    },
+    {
+      "name": "eevee",
+      "engine": "BLENDER_EEVEE"
+    },
+    {
+      "name": "eeveeOhne",
+      "engine": "BLENDER_EEVEE",
+      "aus": [
+        "Gasdomäne"
+      ]
+    },
+    {
+      "name": "eeveeZwei",
+      "engine": "BLENDER_EEVEE",
+      "frame": 2
+    },
+    {
+      "name": "eeveeWieder",
+      "engine": "BLENDER_EEVEE"
+    }
+  ],
+  "halbieren": [
+    "Tischbein*",
+    "Fenstersprosse*"
+  ],
+  "tiefe": 1
+}

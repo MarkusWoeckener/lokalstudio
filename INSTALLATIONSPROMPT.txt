@@ -1,0 +1,5 @@
+Installiere Lokalstudio aus diesem entpackten Windows-Paket für mein Benutzerkonto. Lies INSTALLATION.md und verwende den mitgelieferten Installer installieren.py. Prüfe Python und Pillow, verwende einen geeigneten vorhandenen Interpreter und richte fehlende Python-Bibliotheken für den Basistest bei Bedarf in einer eigenen virtuellen Umgebung ein. Falls Python fehlt, nenne mir den konkreten nächsten Schritt.
+
+Respektiere eine vorhandene Installation mit lokalen Änderungen. Prüfe nach der Installation aus dem ausgegebenen Skillordner die CLI-Hilfe. Prüfe den Bildvergleich mit dem mitgelieferten web/interior-poster.jpg als beiden Eingaben in einem neuen Arbeitsordner. Kontrolliere im erzeugten vergleich.json, dass identical den Wert true hat.
+
+Falls Blender bereits verfügbar ist, erzeuge die Bogen-Beispielszene und rendere ein kleines Einzelbild im Hintergrund. Prüfe das PNG. Melde mir kurz den Installationspfad, den verwendeten Python-Aufruf, die erfolgreichen Tests und gegebenenfalls fehlende Programme. Öffne keine Fenster und installiere zusätzliche Engines nur auf meinen ausdrücklichen Auftrag.

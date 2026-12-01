@@ -1,0 +1,78 @@
+"""Pack and verify a self-contained local production directory for another renderer."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import zipfile
+from studio import new_path
+
+INDEX = "Lokalstudio-Dateiliste.json"
+
+
+def checksum(f):
+    return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def pack(folder, target):
+    source = folder.resolve(strict=True)
+    if target.is_relative_to(source):
+        raise ValueError("Paket außerhalb des Filmordners ausgeben.")
+    files = sorted(p for p in source.rglob("*") if p.is_file())
+    if not files or (source / INDEX).exists():
+        raise ValueError("Leere Produktion oder reservierter Indexname.")
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        path = Path(tmp) / "film.zip"
+        index = {}
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in files:
+                if f.is_symlink() or not f.resolve().is_relative_to(source):
+                    raise ValueError("Externer Verweis: " + str(f))
+                key = f.relative_to(source).as_posix()
+                with f.open("rb") as src, z.open(key, "w", force_zip64=True) as dest:
+                    digest = hashlib.sha256()
+                    while buf := src.read(1024 * 1024):
+                        digest.update(buf)
+                        dest.write(buf)
+                index[key] = digest.hexdigest()
+            z.writestr(INDEX, json.dumps(index, indent=2))
+        path.rename(target)
+
+
+def unpack(path, target):
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp, zipfile.ZipFile(path) as z:
+        root = Path(tmp) / "film"
+        root.mkdir()
+        index = json.loads(z.read(INDEX))
+        names = z.namelist()
+        if len(set(n.casefold() for n in names)) != len(names) or set(names) != set(index) | {INDEX}:
+            raise ValueError("Index und Paketinhalt weichen ab.")
+        for key, h in index.items():
+            dest = (root / key).resolve()
+            if not dest.is_relative_to(root) or any(
+                not p or p in (".", "..") or ":" in p or "\\" in p for p in key.split("/")
+            ):
+                raise ValueError("Ungültiger Dateipfad.")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(key) as src, dest.open("xb") as f:
+                shutil.copyfileobj(src, f)
+            with dest.open("rb") as f:
+                if checksum(f) != h:
+                    raise ValueError("Prüfsummenfehler: " + key)
+        root.rename(target)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("aktion", choices=["packen", "auspacken"])
+    p.add_argument("quelle", type=Path)
+    p.add_argument("ziel")
+    a = p.parse_args()
+    target = new_path(a.ziel)
+    (pack if a.aktion == "packen" else unpack)(a.quelle, target)
+
+
+if __name__ == "__main__":
+    main()

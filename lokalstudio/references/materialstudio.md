@@ -1,0 +1,75 @@
+# Material- und Lichtstudio
+
+Alle Aufrufe beginnen im Skillordner. Die aufgerufenen Werkzeuge starten Blender im Hintergrund. Jede Variante erhält eine eigene Datei.
+
+## Sechs Oberflächen sehen und verändern
+
+```text
+python scripts/look.py swatches arbeit/materialstudio.blend
+python scripts/studio.py render arbeit/materialstudio.blend arbeit/weich --samples 20
+```
+
+Die sechs Kugeln besitzen dieselbe Geometrie. Oben stehen Kalkstein, Eiche und Bronze von links nach rechts. Unten stehen Glas, glasierte Keramik und lackiertes Eisen. Die weiße Linie hinter dem Glas macht die Lichtbrechung sichtbar. Die Materialien lassen sich in Blender bearbeiten oder über **Datei → Anfügen → Material** in andere Projekte übernehmen. Die englischen Blender-Menüs nennen den Befehl **File → Append**.
+
+- **Kalkstein:** Zwei mineralische Farbtöne, örtlich unterschiedliche Rauheit und feinkörniges Relief.
+- **Eiche:** In einer Achse gestreckte, prozedurale Maserung. Die Orientierung folgt dem lokalen Koordinatensystem des Objekts.
+- **Bronze:** Poliertes Metall und mattere, grünliche Patina. Eine gemeinsame Maske steuert Farbe, Metallanteil und Rauheit.
+- **Glas:** Transmission und Lichtbrechung mit Brechungsindex 1,48. Für eine belastbare Brechung ein geschlossenes Volumen modellieren.
+- **Keramik:** Farbiger Scherben mit klarer Glasurschicht. Das Glanzlicht reagiert getrennt auf die Rauheit der Glasur.
+- **Lackiertes Eisen:** Roter Lack mit freiliegendem Metall. `--wear` steuert wie bei Bronze die sichtbare Schichtverteilung zwischen 0 und 1. Das Muster ist prozedural. Historisch belegte Schäden oder Inschriften müssen anhand ihrer Quellen platziert werden.
+
+Ein Material auf vorhandene Bauteile übertragen:
+
+```text
+python scripts/look.py apply arbeit/bogen.blend arbeit/bronze.blend --object "Keil*" --material bronze --wear 0.72
+```
+
+`--object` akzeptiert einen Namen oder ein Suchmuster und kann wiederholt werden. Der Materialwechsel ersetzt alle Materialslots der passenden Meshes in der neuen Datei. Geteilte Meshdaten werden vorher eigenständig kopiert. Bei Bauteilen mit mehreren zu erhaltenden Materialzonen das Material in Blender nur dem vorgesehenen Slot zuweisen.
+
+Für seidenmatten, warmweißen **Alabaster** stehen `look.py apply … --material alabaster` und der Werkstoffschlüssel `alabaster` der gemeinsamen Materialbibliothek zur Verfügung. Das eigenständige Blender-Asset liegt unter `templates/materialien/alabaster.blend`. Seine räumliche Maserung läuft durch das Objekt. Bei angewendeter Objektskalierung entsprechen die Materialmaße Metern. Das Material nutzt 4,8 mm Streumaßstab und benötigt in Blender keine UV-Karte.
+
+## Porträt und historische Werkstoffe
+
+Die neuen Werkstoffe sind über `look.py apply` und `materialfamilien.py zuweisen` unter ihrem Katalognamen verfügbar. [Haut, Auge und Haar](materialien-portrait.md), [Bauwerkstoffe und Einlagen](materialien-bau.md) und [Werkstoffe der Fundobjekte](materialien-objekte.md) dokumentieren Maßstab, Anwendung und Herkunft. [Geprüfte Materialproben öffnen](materialproben.html).
+
+## Ergänzungen für KV62 und Sahure
+
+[Materialbedarf und Quellenabgleich](aegypten-abdeckung.md) · [Prüftafeln und unabhängige Einzelurteile](aegypten-materialproben.html) · [Keramik, Metalle und Fassungen](aegypten-fund.md) · [Bau- und Gesteinsmaterialien](aegypten-mineral.md) · [Organische Materialien](aegypten-organik.md)
+
+## Eigene Oberflächenfotos und PBR-Texturen
+
+```text
+python scripts/look.py apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
+```
+
+Für diese Route braucht das Mesh UV-Koordinaten. `--albedo` wird als sRGB gelesen; Rauheit, optionaler Metallanteil (`--metal-map`) und Normalen als Daten. Die Normalenkarte erwartet Tangentenraum mit positiver Y-Achse. `--tiling` gibt Wiederholungen pro UV-Einheit an. Die gewählten Bilder werden in die neue Blender-Datei eingebettet. Für metrisch korrekte Texturgröße UV-Abwicklung und Aufnahmemaßstab abgleichen. Ein beleuchtetes Foto kann Schatten enthalten, die sich unter einer anderen Lichtquelle optisch verdoppeln.
+
+## Licht vergleichen
+
+```text
+python scripts/look.py apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig streiflicht
+python scripts/look.py apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig gegenlicht
+python scripts/studio.py render arbeit/streif.blend arbeit/streif --samples 20
+```
+
+`weich` zeigt breite Reflexe und weiche Schatten, `streiflicht` hebt seitliche Konturen hervor und `gegenlicht` betont die äußere Kante und transparente Materialien. Die Anordnung folgt der aktiven Kamera und der Ausdehnung der ausgewählten Meshes. Die neue Datei blendet vorhandene Lichtobjekte für den Render aus und erhält eine Studiowelt. Selbstleuchtende Geometrie bleibt Teil der Szene. Bei animierten Szenen Licht und Auswahl am vorgesehenen Vergleichsbild kontrollieren.
+
+Ein eigenes equirektangulares HDR-/EXR-Panorama lässt sich als Weltlicht einbetten. Der angenommene Eingangsfarbraum ist Linear Rec.709. Für anders kodierte Quellen den vom Ersteller angegebenen OCIO-Farbraum über `--env-space` setzen. `--env-rotation` dreht das Panorama um die Z-Achse, `--env-strength` skaliert seine Helligkeit. Ohne neues Lichtsetup bleiben vorhandene Lichtobjekte aktiv.
+
+```text
+python scripts/look.py apply arbeit/materialstudio.blend arbeit/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
+```
+
+Für eine reine Belichtungsprobe dieselbe Szene mit `--exposure -4` kopieren. Die Kamera und die Lampenpositionen bleiben dabei identisch. Für den anschließenden Vergleich siehe [regionale Bildkritik](bildkritik.md).
+
+## Backen und Übergabe an Spiel-Engines
+
+```text
+python scripts/bake_asset.py arbeit/materialstudio.blend Probe-2-eiche arbeit/eiche-export --size 512
+```
+
+Das Werkzeug übernimmt das statische Mesh mit ausgewerteten Modifikatoren und erzeugt ein eigenes UV-Atlaslayout. Cycles backt Albedo, Rauheit, Metallanteil und Tangentenraum-Normalen. Das Ergebnis enthält drei PNGs sowie `modell.glb` mit eingebetteten Texturen. Die kombinierte Karte enthält Rauheit im grünen und Metallanteil im blauen Kanal. Die GLB kann direkt in die Ziel-Engine importiert werden.
+
+Der unterstützte Fall sind deckende Oberflächen mit einem direkt an den Materialausgang angeschlossenen Principled BSDF je Materialslot. Transparenz und Klarlack werden beim Prüfen der Quelle zurückgewiesen. Das Werkzeug bildet die genannten Kanäle ab. Für weitere Eigenschaften wie Emission, Subsurface oder Anisotropie einen passenden Zielshader verwenden. Schmale UV-Inseln und extreme Nahaufnahmen benötigen gegebenenfalls eine höhere Atlasauflösung.
+
+Die verwendeten Nodes und Bake-Verfahren sind in der Blender-Dokumentation beschrieben. [Principled BSDF](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html) · [Cycles Texture Baking](https://docs.blender.org/manual/en/latest/render/cycles/baking.html) · [glTF-Materialien](https://docs.blender.org/manual/en/latest/addons/import_export/scene_gltf2.html)

@@ -1,0 +1,224 @@
+"""Portable Blender frame jobs. Each worker owns a revocable frame lease."""
+
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import sqlite3
+import statistics
+import subprocess
+import tempfile
+import time
+import uuid
+from PIL import Image
+from studio import HERE, blender, new_path, run_blender
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def create(a):
+    job = new_path(a.job)
+    if a.von > a.bis or not 1 <= a.skala <= 100:
+        raise ValueError("Bildbereich oder Skala ungültig.")
+    with tempfile.TemporaryDirectory(dir=job.parent) as tmp:
+        stage = Path(tmp) / "auftrag"
+        stage.mkdir()
+        run_blender("produktion_blender.py", ["packen", stage], a.szene)
+        (stage / "bilder").mkdir()
+        info = json.loads((stage / "bericht.json").read_text("utf8"))
+        config = dict(
+            szene_sha256=sha(stage / "szene.blend"), skala=a.skala, blender=info["blender"], fps=info["fps"]
+        )
+        with sqlite3.connect(stage / "auftrag.db") as db:
+            db.execute("create table config (json text not null)")
+            db.execute("insert into config values (?)", (json.dumps(config),))
+            db.execute(
+                "create table frames (n integer primary key, token text, deadline real, hash text, sec real, worker text, attempts integer default 0, bereit real, wartezeit real, renderzeit real)"
+            )
+            ready = time.time()
+            db.executemany("insert into frames(n,bereit) values (?,?)", ((n,ready) for n in range(a.von, a.bis + 1)))
+        db.close()
+        stage.rename(job)
+
+
+def framefile(job, n):
+    return job / "bilder" / f"frame-{n:06}.png"
+
+
+def inspect(db, job):
+    bad = []
+    rows = db.execute("select n, hash, sec from frames order by n").fetchall()
+    for n, h, _ in rows:
+        if h and (not framefile(job, n).is_file() or sha(framefile(job, n)) != h):
+            bad.append(n)
+    good = [s for n, h, s in rows if h and n not in bad]
+    todo = len(rows) - len(good)
+    times = []
+    if "renderzeit" in {r[1] for r in db.execute("pragma table_info(frames)")}:
+        times = [dict(bild=n, wartezeit_s=wait, renderzeit_s=render) for n,wait,render in
+                 db.execute("select n,wartezeit,renderzeit from frames where hash is not null and renderzeit is not null order by n")
+                 if n not in bad]
+    return dict(
+        gesamt=len(rows),
+        fertig=len(good),
+        beschaedigt=bad,
+        offen=todo,
+        bildzeiten=times,
+        median_s=statistics.median(good) if good else None,
+        p95_s=sorted(good)[math.ceil(0.95 * len(good)) - 1] if good else None,
+        schaetzung_rest_arbeitersekunden=round(statistics.mean(good) * todo, 2) if good else None,
+    )
+
+
+def work(db, job, config, a):
+    if a.max is not None and a.max < 1:
+        raise ValueError("--max muss positiv sein")
+    bad = inspect(db, job)["beschaedigt"]
+    with db:
+        for n in bad:
+            row = db.execute("select hash from frames where n=?", (n,)).fetchone()
+            if row[0] and (not framefile(job, n).is_file() or sha(framefile(job, n)) != row[0]):
+                db.execute("update frames set hash=null, sec=null, bereit=?, wartezeit=null, renderzeit=null where n=?", (time.time(),n))
+    count = 0
+    while a.max is None or count < a.max:
+        token = uuid.uuid4().hex
+        with db:
+            db.execute("begin immediate")
+            row = db.execute(
+                "select n,bereit from frames where hash is null and (token is null or deadline<?) order by n limit 1",
+                (time.time(),),
+            ).fetchone()
+            if row is None:
+                return
+            n = row[0]
+            waited = max(0,time.time()-row[1]) if row[1] is not None else None
+            db.execute(
+                "update frames set token=?,deadline=?,worker=?,attempts=attempts+1 where n=?",
+                (token, time.time() + 120, a.name, n),
+            )
+        try:
+            start = time.perf_counter()
+            with tempfile.TemporaryDirectory(dir=job) as tmp:
+                cmd = [
+                    blender(),
+                    "-b",
+                    "--factory-startup",
+                    "--disable-autoexec",
+                    "-t",
+                    "4",
+                    str(job / "szene.blend"),
+                    "--python-exit-code",
+                    "1",
+                    "--python",
+                    str(HERE / "render_frames.py"),
+                    "--",
+                    tmp,
+                    "--start",
+                    str(n),
+                    "--end",
+                    str(n),
+                    "--scale",
+                    str(config["skala"]),
+                ]
+                with subprocess.Popen(cmd) as proc:
+                    while True:
+                        try:
+                            if proc.wait(timeout=20):
+                                raise RuntimeError(f"Blender scheiterte bei Frame {n}.")
+                            break
+                        except subprocess.TimeoutExpired:
+                            with db:
+                                if not db.execute(
+                                    "update frames set deadline=? where n=? and token=?",
+                                    (time.time() + 120, n, token),
+                                ).rowcount:
+                                    proc.terminate()
+                                    raise RuntimeError("Auftrag wurde neu zugeteilt.")
+                source = Path(tmp) / framefile(job, n).name
+                actual = json.loads((Path(tmp) / "frames.json").read_text("utf8"))
+                if actual["blender"] != config["blender"]:
+                    raise ValueError("Blender-Version weicht vom Renderauftrag ab.")
+                with Image.open(source) as im:
+                    im.verify()
+                fingerprint = sha(source)
+                with db:
+                    db.execute("begin immediate")
+                    if not db.execute(
+                        "update frames set hash=?, sec=?, wartezeit=?, renderzeit=?, token=null, deadline=null where n=? and token=?",
+                        (fingerprint, time.perf_counter() - start, waited, actual["total_render_seconds"], n, token),
+                    ).rowcount:
+                        raise RuntimeError("Zuteilung abgelaufen.")
+                    os.replace(source, framefile(job, n))
+                count += 1
+        finally:
+            with db:
+                db.execute("update frames set token=null,deadline=null where n=? and token=?", (n, token))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="action", required=True)
+    c = sub.add_parser("neu")
+    c.add_argument("szene", type=Path)
+    c.add_argument("job", type=Path)
+    c.add_argument("--von", type=int, required=True)
+    c.add_argument("--bis", type=int, required=True)
+    c.add_argument("--skala", type=int, default=100)
+    for k in ["arbeiter", "status", "ersetzen"]:
+        cmd = sub.add_parser(k)
+        cmd.add_argument("job", type=Path)
+        if k == "arbeiter":
+            cmd.add_argument("--max", type=int)
+            cmd.add_argument("--name", default=f"{os.getpid()}")
+        if k == "ersetzen":
+            cmd.add_argument("--von", type=int, required=True)
+            cmd.add_argument("--bis", type=int, required=True)
+    a = p.parse_args()
+    if a.action == "neu":
+        return create(a)
+    job = a.job.resolve(strict=True)
+    db = sqlite3.connect((job / "auftrag.db").as_uri() + "?mode=rw", uri=True, timeout=45)
+    config = json.loads(db.execute("select json from config").fetchone()[0])
+    if sha(job / "szene.blend") != config["szene_sha256"]:
+        raise ValueError("Szenen-Prüfsumme stimmt nicht.")
+    if a.action in ("arbeiter", "ersetzen"):
+        with db:
+            db.execute("begin immediate")
+            columns = {r[1] for r in db.execute("pragma table_info(frames)")}
+            for name in ("bereit","wartezeit","renderzeit"):
+                if name not in columns:
+                    db.execute(f"alter table frames add column {name} real")
+    if a.action == "ersetzen":
+        with db:
+            db.execute("begin immediate")
+            if (
+                a.von > a.bis
+                or db.execute(
+                    "select count(*) from frames where n between ? and ?", (a.von, a.bis)
+                ).fetchone()[0]
+                != a.bis - a.von + 1
+            ):
+                raise ValueError("Bildbereich außerhalb des Auftrags.")
+            if db.execute(
+                "select 1 from frames where n between ? and ? and deadline>?", (a.von, a.bis, time.time())
+            ).fetchone():
+                raise ValueError("Bildbereich ist in Arbeit.")
+            db.execute(
+                "update frames set hash=null, sec=null, token=null,deadline=null, bereit=?, wartezeit=null, renderzeit=null where n between ? and ?",
+                (time.time(),a.von, a.bis),
+            )
+    elif a.action == "arbeiter":
+        work(db, job, config, a)
+    result = inspect(db, job)
+    print(json.dumps(result, ensure_ascii=False))
+    if a.action == "status" and result["beschaedigt"]:
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()

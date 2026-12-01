@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wasserrad im Lokalstudio</title>
+  <style>
+    :root { color-scheme: dark; font: 125%/1.45 system-ui,sans-serif; background:#10161c; color:#fafafa }
+    body { max-width:65rem; margin:auto; padding:1rem }
+    h1 { font-size:1.65rem }
+    canvas { display:block; max-width:100%; width:100%; aspect-ratio:16/9; background:#163247; touch-action:pan-y }
+    fieldset { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin:1rem 0; padding:1rem }
+    button,select { padding:.6rem 1rem; font:inherit; background:#fff; color:#142332; border:2px solid #fff; border-radius:.3rem }
+    input { min-height:2.75rem; width:min(15rem,80vw); accent-color:#ffcb73 }
+    :focus-visible { outline:.2rem solid #ffcb73; outline-offset:.2rem }
+    [hidden]{display:none!important} #poster{width:100%;height:auto}
+    .scroll-mode{min-height:280vh}.scroll-mode main{position:sticky;top:0;background:#10161c}
+    .scroll-mode canvas{max-height:52vh;width:auto;max-width:100%;object-fit:contain}
+  </style>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <main>
+    <h1>Wasserrad</h1>
+    <canvas width="960" height="540" aria-label="Hölzernes Wasserrad mit zwölf Schaufeln zwischen zwei steinernen Lagern"></canvas>
+    <img hidden id="poster" alt="">
+    <p id="state" role="status">3D-Szene wird geladen.</p>
+    <fieldset>
+      <legend>Ansicht steuern</legend>
+      <label for="camera">Kamerawinkel</label>
+      <input id="camera" type="range" min="-80" max="80" value="22" step="1" aria-valuetext="22 Grad" disabled>
+      <output for="camera">22°</output>
+      <label for="zoom">Vergrößerung</label>
+      <input id="zoom" type="range" min=".6" max="1.6" value="1" step=".05" disabled>
+      <output for="zoom">1,00×</output>
+      <label for="shot">Einstellung</label>
+      <select id="shot" disabled><option value="wide">Totale</option><option value="detail">Nahaufnahme</option><option value="fahrt">Kamerafahrt</option><option value="sequence">Film mit drei Einstellungen</option></select>
+      <button id="motion" aria-pressed="false" disabled>Bewegung starten</button>
+      <button id="scroll" aria-pressed="false" disabled>Kamera durch Seitenscrollen steuern</button>
+    </fieldset>
+    <p>Die Regler lassen sich mit den Pfeiltasten bedienen. Ziehen in der Szene dreht die Kamera. Umschalttaste und Mausrad vergrößern die Ansicht.</p>
+  </main>
+  <script type="module" src="./scene.js"></script>
+</body>
+</html>

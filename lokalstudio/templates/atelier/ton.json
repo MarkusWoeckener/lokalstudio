@@ -1,0 +1,25 @@
+{
+  "dauer": 2,
+  "cues": [
+    {
+      "bei": 0,
+      "datei": "bank/wind-1.wav",
+      "spur": "Wind",
+      "db": -8
+    },
+    {
+      "bei": 0.35,
+      "datei": "bank/motor-1.wav",
+      "spur": "Antrieb",
+      "pan": -0.8,
+      "pan_ende": 0.8,
+      "db": -5
+    },
+    {
+      "bei": 1,
+      "datei": "bank/metall-2.wav",
+      "spur": "Kontakt",
+      "db": -4
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "getriebe": {
+    "zaehne": [
+      20,
+      40,
+      24
+    ],
+    "modul_m": 0.012,
+    "breite_m": 0.035,
+    "bohrung_radius_m": 0.028
+  },
+  "schale": {
+    "radius_m": 0.32,
+    "wand_m": 0.018,
+    "oeffnung_grad": 76,
+    "position": [
+      0,
+      1,
+      0
+    ]
+  }
+}

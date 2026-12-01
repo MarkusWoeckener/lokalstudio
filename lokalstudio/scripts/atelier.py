@@ -1,0 +1,67 @@
+"""Create, render or update a local Blender film from an art-direction preset and shot list."""
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+from studio import run_blender, new_path
+
+LOOKS = ["zimmer", "wald", "wiese", "meer", "nacht", "orbital", "material", "makro", "optikvergleich"]
+
+
+def prepare_film(a, stage):
+    from produktion import cut_plan, save_json
+
+    path = a.shots.resolve(strict=True)
+    film = json.loads(path.read_text(encoding="utf-8-sig"))
+    cut_plan(argparse.Namespace(plan=path), stage)
+    cut_file = stage / "schnitt.json"
+    cut = json.loads(cut_file.read_text(encoding="utf-8"))
+    jobs = []
+    for index, (shot, clip) in enumerate(zip(film["einstellungen"], cut["shots"]), 1):
+        name = f"einstellung-{index:03d}"
+        run_blender("drehplan_blender.py", [path, index - 1, stage / name,
+                    a.engine or "beibehalten", int(a.vorschau)], a.szene)
+        clip["frames"] = f"bilder-{index:03d}"
+        clip.pop("pattern", None)
+        jobs.append(dict(id=shot["id"], motiv=shot["motiv"], kamera=shot["kamera"],
+                         szene=name + ".blend", bilder=clip["frames"], von=shot["start"], bis=shot["end"]))
+    save_json(cut_file, cut)
+    save_json(stage / "drehplan.json", dict(titel=film["titel"], fps=film["fps"], einstellungen=jobs))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("look", choices=LOOKS + ["shotliste", "drehplan"])
+    p.add_argument("ausgabe")
+    p.add_argument("--szene", type=Path)
+    p.add_argument("--shots", type=Path)
+    p.add_argument("--engine", choices=["CYCLES", "BLENDER_EEVEE"])
+    p.add_argument("--bild", type=int)
+    p.add_argument("--welt", type=Path, help="JSON mit Wellenmaßen oder Stationsradius in Metern.")
+    p.add_argument("--vorschau", action="store_true", help="Beim Drehplan ein Bild je Einstellung rendern.")
+    a = p.parse_args()
+    if a.look in ("shotliste", "drehplan") and (not a.szene or not a.shots):
+        p.error("Shotliste und Drehplan benötigen --szene und --shots.")
+    if a.vorschau and a.look != "drehplan":
+        p.error("--vorschau gehört zu drehplan.")
+    target = new_path(a.ausgabe)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        stage = Path(tmp) / "studio"
+        stage.mkdir()
+        if a.look == "drehplan":
+            prepare_film(a, stage)
+            stage.rename(target)
+            return
+        still = a.bild if a.bild is not None else ("auto" if a.look == "shotliste" else 1)
+        flags = [a.look, stage, a.engine or ("beibehalten" if a.look == "shotliste" else "CYCLES"), still]
+        if a.shots:
+            flags.append(a.shots.resolve(strict=True))
+        if a.welt:
+            flags.extend(["--welt", a.welt.resolve(strict=True)])
+        run_blender("atelier_szene.py", flags, a.szene)
+        stage.rename(target)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,42 @@
+"""Sichtbare Kontur benannter Blender-Objekte mit der Kamera der Szene rendern."""
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+from studio import digest, new_path, run_blender
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("szene", type=Path)
+    args.add_argument("ziel")
+    args.add_argument("--objekt", action="append", required=True)
+    args.add_argument("--kamera")
+    args.add_argument("--ebene", help="Render-View-Layer")
+    args.add_argument("--frame", type=int)
+    args.add_argument("--faktor", type=int, choices=range(1, 5), default=1)
+    a = args.parse_args()
+    target = new_path(a.ziel)
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        stage = Path(folder) / "maske"
+        stage.mkdir()
+        recipe = stage / "messung.json"
+        recipe.write_text(json.dumps(dict(objekte=a.objekt, kamera=a.kamera, ebene=a.ebene,
+                                          frame=a.frame, faktor=a.faktor, szene=str(a.szene.resolve()),
+                                          szene_sha256=digest(a.szene))), encoding="utf8")
+        run_blender("fotomaske_blender.py", [stage], a.szene)
+        data = json.loads(recipe.read_text("utf8"))
+        png = stage / "maske.png"
+        with Image.open(png) as im:
+            hist = im.convert("L").histogram()
+        data.update(maske_sha256=digest(png), vordergrund_px=sum(hist[128:]))
+        recipe.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf8")
+        stage.rename(target)
+    print(f"{data['vordergrund_px']} sichtbare Objektpixel in {target}.")
+
+
+if __name__ == "__main__":
+    main()

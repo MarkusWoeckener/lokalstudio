@@ -1,0 +1,25 @@
+# KV62 · Oberflächen für Fundobjekte
+
+Jeder Werkstoff bringt drei kachelbare Bilder mit 1536 × 1536 Pixeln mit. Farbe ist sRGB. ORM enthält Umgebungsverdeckung, Rauheit und Metallanteil in R, G und B. Die Normalenkarte verwendet positive Y-Tangenten (OpenGL). In Blender über **Datei → Anfügen → Material** das einzige markierte Material der jeweiligen Datei laden. Alle drei Bilder sind in der Datei gepackt. UVs mit der unten angegebenen Kantenlänge für eine Wiederholung anlegen. Längsfasern bei Holz und Elfenbein verlaufen in V-Richtung. Die Karten benötigen eine UV-Abwicklung.
+
+Die Farben sind Darstellungsannahmen für weißes Licht. Keiner der historischen Gegenstände wurde dafür farbmetrisch gemessen. Die Proben bilden gleichartige Materialflächen ab. Zustand, Einlagen, Blattstöße, Fehlstellen, Dekor, Trägermaterial und Beschriftung jeweils anhand der Quellen des konkreten Objekts ergänzen.
+
+## Anwendung und Belege
+
+- **Blattvergoldung** (`goldblatt`, 100 mm). Vergoldete Flächen der Wächter 22/29 und der Liege 35. Feine örtlich unterbrochene Fältelung, sanft bewegte Unterlage und variierende Politur. Die Blattgröße ist unbekannt. Die wiederholte Kachel bildet keinen Blattrand ab. An Thron 91 ist getriebenes Goldblech separat belegt. Quellen: Carter-Karte 22/2.
+- **Schwarzer Harzüberzug** (`schwarzharz`, 100 mm). Dunkler Überzug mit weichen Reflexen auf Wächterfiguren und Liegensockeln. Die Schicht folgt der geschnitzten Form. Holzmaserung und Risse sind nicht flächendeckend belegt.
+- **Blaugrüne Fayence** (`fayence`, 80 mm). Ausgangspunkt ist die Farbe der Vase 25 und der Vorkammer-Kleinfunde. Glasierte, farblich leicht wechselnde Oberfläche mit feinem Korn und vereinzelten flachen Vertiefungen. Dunkelblaue Felder von Schemel 90 brauchen ihren eigenen Farbton.
+- **Elfenbein** (`elfenbein`, 80 mm). Polierte längs geschnittene Fläche, geeignet für Einlagen am Ebenholzstuhl 39 und helle Möbeldetails. Die roten Zungen der Mischwesen 137 benötigen eine eigene Fassung. Ein quer angeschnittener Stoßzahn besitzt eine andere Zeichnung. Quellen: Carter-Karte 39/1, Aufnahme der Elfenbein-Schatulle im Grand Egyptian Museum.
+- **Ebenholz** (`ebenholz`, 100 mm). Dunkle braunschwarze Längsfläche, mit dichtem Faserverlauf und kleinen länglichen Gefäßöffnungen. Für Stuhl 39, Bett 47 und Ebenholzanteile von Kasten 56. Faserrichtung auf jeder Leiste am Bauteil ausrichten. Quellen: Carter-Karte 39/1.
+- **Binsengeflecht im Naturton** (`geflecht`, 80 mm). Einfaches Über-Unter-Geflecht mit 4 mm Teilung; Teilung und Naturton sind Modellannahmen. Hocker 84 belegt einen Binsensitz. Die Projektfassung ist weiß und bildet den Durchblick mit echter Flechtgeometrie ab. Auf einer geschlossenen Fläche bildet die Karte lediglich das Relief ab. Für den Originalhocker die weiße Fassung und an sichtbaren Rändern oder Silhouetten die Geometrie beibehalten. Lose Papyrusstängel 36a sowie das vergoldete imitierte Geflecht von Liege 35 haben eigene Formen. Quellen: Carter-Karte 84, Carter-Karte 36a.
+- **Leder** (`rohleder`, 80 mm). Feine Hautporen, unregelmäßige Narbenfelder und matte Richtungswechsel für Wagenriemen und Bindungen, etwa an Wagen 120/121. Ungefärbter Braunton, Tierart und Bearbeitungszustand sind im Muster angenähert. Die Fundkarten nennen Leder; die Gerbung bleibt offen. Der schwarze brüchige Lederrest auf Schrein 108 erfordert eine eigene Zustandsdarstellung. Quellen: Carter-Karte 120/2, Carter-Karte 121/3, Carter-Karte 108/07.
+- **Silber** (`silber`, 70 mm). Metallische Oberfläche mit schwacher örtlicher Anlauffärbung. Silber ist an den Krallen von Bett 47 und Schakal 261 belegt. Die ausdrücklich dunkel korrodierten Schakalkrallen benötigen eine eigene stärkere Korrosionsschicht. Der strittige Schlitten von Schrein 108 bleibt offen. Quellen: Carter-Karte 47/2.
+- **Kupfer** (`kupfer`, 70 mm). Warmes Metall mit schwach variierender Oxidation und feinen Bearbeitungsspuren. Carter nennt Kupferschuhe für Truhe 32 und Kupferklammern, Haken und Winkel für Liege 137. Keine künstliche flächige Grünpatina. Bronze und vergoldete Bronze benötigen eigene Materialien. Quellen: Carter-Karte 32/2, Carter-Karte 137/3.
+
+## Bestehende Werkstoffe als Grundlage
+
+Für Blattgold und Harz werden Medianfarbe und Medianrauheit der registrierten Anubis-Karten eingemischt. Beide Datensätze haben ein registriertes Bildformat von 2048 × 1316 Pixeln. Ihre Bildanordnung ist objektgebunden. Die neue Struktur wird eigenständig kachelbar aufgebaut. Weitere Farbanker liefern die Wächter- und Kleinfundmaterialien. Die Objektzuordnung folgt den angegebenen Carter-Karten.
+
+## Prüftafeln
+
+Die [geprüften Materialproben](materialproben.html) zeigen weiches Licht und Streiflicht an der 60-mm-Kugel sowie einen 28-mm-Ausschnitt der Oberfläche. Die Unterscheidung von Metallpolitur und Anlaufprodukten orientiert sich am [Canadian Conservation Institute](https://www.canada.ca/en/conservation-institute/services/care-objects/metals/basic-care-recognizing-metals-corrosion-products.html).

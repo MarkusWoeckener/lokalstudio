@@ -1,0 +1,82 @@
+{
+  "shots": [
+    {
+      "name": "Kern",
+      "camera": "Filmkamera",
+      "start": 1,
+      "keys": [
+        {
+          "frame": 1,
+          "position": [
+            2.8,
+            -4.5,
+            2.2
+          ],
+          "target": [
+            0,
+            0,
+            1.6
+          ],
+          "lens": 39,
+          "focus": 5.3,
+          "ev": 0
+        },
+        {
+          "frame": 12,
+          "position": [
+            2.2,
+            -4,
+            2.4
+          ],
+          "target": [
+            0,
+            0,
+            1.6
+          ],
+          "lens": 39,
+          "focus": 4.6,
+          "ev": 0
+        }
+      ]
+    },
+    {
+      "name": "Ringe",
+      "camera": "Filmkamera",
+      "start": 13,
+      "keys": [
+        {
+          "frame": 13,
+          "position": [
+            -1.5,
+            -2.6,
+            3.6
+          ],
+          "target": [
+            0,
+            0,
+            1.6
+          ],
+          "lens": 42,
+          "focus": 3.6,
+          "ev": 0.15
+        },
+        {
+          "frame": 24,
+          "position": [
+            -1.7,
+            -2.9,
+            3.4
+          ],
+          "target": [
+            0,
+            0,
+            1.6
+          ],
+          "lens": 42,
+          "focus": 3.8,
+          "ev": 0.15
+        }
+      ]
+    }
+  ]
+}

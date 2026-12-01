@@ -1,0 +1,102 @@
+import fs from "node:fs";
+import path from "node:path";
+import {parseArgs} from "node:util";
+import {createHash} from "node:crypto";
+import net from "node:net";
+import os from "node:os";
+import {origin,root,studioBrowser,studioPage} from "./browser.mjs";
+const opticalKeys=["focal","fstop","focus","focusEnd","pullSeconds","radius","target"];
+const {values, positionals} = parseArgs({allowPositionals:true, options:{
+  bauplan:{type:"string"},
+  ...Object.fromEntries(opticalKeys.map(k=>[k,{type:"string"}])), scene:{type:"string",default:"wheel"}, light:{type:"string",default:"baked"}, omit:{type:"string",default:""}, profile:{type:"boolean"}, layout:{type:"string"}, front:{type:"boolean"}, top:{type:"boolean"}, resume:{type:"boolean"}, modelBudgetMB:{type:"string"}, density:{type:"string"}, edge:{type:"string"}, glow:{type:"string"}, scale:{type:"string"}, steps:{type:"string"}, distance:{type:"string"}, day:{type:"string"}, lamp:{type:"string"}, samples:{type:"string",default:"1"}, shutter:{type:"string",default:"0.5"}, aperture:{type:"string",default:"0"}
+}});
+const [folder, frameCount = "1", rate = "24", shot = "wide", model] = positionals;
+if(values.bauplan && (model || !fs.statSync(values.bauplan).isFile()))throw Error("Bauplan als eigene JSON-Datei ohne GLB angeben.");
+const count = Number(frameCount);
+const fps = Number(rate);
+const samples = Number(values.samples), shutter = Number(values.shutter), aperture = values.fstop ? Number(values.focal||46)/(2000*Number(values.fstop)) : Number(values.aperture);
+if (opticalKeys.filter(k=>k!=="target").some(k=>values[k] && !(Number(values[k])>0 && Number.isFinite(Number(values[k])))) || (values.target && !/^-?[\d.]+,-?[\d.]+,-?[\d.]+$/.test(values.target)) || !folder || !Number.isSafeInteger(count) || count < 1 || !Number.isFinite(fps) || fps <= 0 ||
+    !Number.isInteger(samples) || samples < 1 || samples > 16 || !(shutter >= 0 && shutter <= 1) ||
+    !(aperture >= 0 && aperture <= 0.25) || positionals.length > 5 ||
+    !["wide","detail","fahrt","sequence"].includes(shot) || (model && (path.extname(model).toLowerCase() !== ".glb" || !fs.statSync(model).isFile()))) {
+  console.error("Aufruf: node render.mjs AUSGABEORDNER [BILDANZAHL] [BILDER_PRO_SEKUNDE] [wide|detail|fahrt|sequence] [MODELL.glb] [--samples 1..16 --shutter 0..1 --aperture 0..0.25]");
+  process.exit(2);
+}
+const hash = data => createHash("sha256").update(data).digest("hex");
+const sourceHash=createHash("sha256");
+function hashFile(name){
+  sourceHash.update(name);sourceHash.update(fs.readFileSync(path.join(root,name)));
+}
+for(const file of ["index.html","scene.js","world.js","interior.js","focus.js","floor-indirect.png","render.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/loaders/GLTFLoader.js","vendor/utils/BufferGeometryUtils.js"])hashFile(file);
+if(values.scene==="interior" || values.scene==="werkstatt" || values.bauplan){
+  for(const file of ["bauteile.js","kontakt-ao.js","werkstoffe.js"])hashFile(file);
+}
+if(values.scene==="werkstatt" || values.bauplan){
+  if(values.bauplan)sourceHash.update(fs.readFileSync(values.bauplan));else hashFile("werkstatt.json");
+  hashFile("werkstoffe.json");for(const file of fs.readdirSync(path.join(root,"werkstoffkarten")).sort())hashFile("werkstoffkarten/"+file);
+}
+if(values.scene==="interior"&&values.light!=="live")for(const file of fs.readdirSync(path.join(root,"lightmaps")).sort())hashFile("lightmaps/"+file);
+const params={optics:Object.fromEntries(opticalKeys.filter(k=>values[k]).map(k=>[k,values[k]])),model:model?hash(fs.readFileSync(model)):null,source:sourceHash.digest("hex"),shot,fps,samples,shutter,aperture,
+  scene:values.scene,light:values.light,omit:values.omit,front:!!values.front,top:!!values.top,density:values.density,edge:values.edge,glow:values.glow,scale:values.scale,steps:values.steps,distance:values.distance,day:values.day,lamp:values.lamp};
+const signature=hash(JSON.stringify(params));
+const manifest=path.join(folder,"render.json");
+let state={signature,params,frames:{}};
+if(fs.existsSync(folder)&&fs.readdirSync(folder).length){
+  if(!values.resume||!fs.existsSync(manifest))throw Error("Für neue Einzelbilder einen leeren Ausgabeordner angeben. Fortsetzung benötigt --resume und render.json.");
+  state=JSON.parse(fs.readFileSync(manifest));
+  if(state.signature!==signature)throw Error("Quellen oder Einstellungen unterscheiden sich vom Manifest.");
+}
+function atomic(file,data){const tmp=file+"."+process.pid+".tmp";fs.writeFileSync(tmp,data);fs.renameSync(tmp,file);}
+fs.mkdirSync(folder,{recursive:true});
+// The OS releases this lock if a Windows/Linux worker crashes or is interrupted.
+const lockId=hash(fs.realpathSync(folder)).slice(0,24);
+const lockAddress=process.platform==="win32"?"\\\\.\\pipe\\lokalstudio-render-"+lockId:
+  process.platform==="linux"?"\0lokalstudio-render-"+lockId:path.join(os.tmpdir(),"lokalstudio-render-"+lockId+".sock");
+const lock=net.createServer();
+await new Promise((resolve,reject)=>lock.once("error",reject).listen(lockAddress,resolve));
+let browser;
+try {
+  browser=await studioBrowser();
+  const {page,bytes,external}=await studioPage(browser,{model,plan:values.bauplan});
+  const query=new URLSearchParams({scene:values.scene,light:values.light,omit:values.omit});
+  for(const key of ["steps","distance","day","lamp","density","edge","glow","scale",...opticalKeys])if(values[key])query.set(key,values[key]);
+  if(model)query.set("model","studio-user-model.glb");
+  if(values.bauplan)query.set("bauplan","studio-bauplan.json");
+  if(values.top)query.set("top","1");
+  if(values.front)query.set("front","1");
+  await page.goto(origin+"/index.html?"+query);
+  await page.waitForFunction(() => window.studioStats || document.querySelector("#state").textContent.startsWith("3D-Ansicht nicht verfügbar"), undefined, {timeout: 60_000});
+  const stats = await page.evaluate(() => window.studioStats);
+  if (!stats) throw new Error(await page.locator("#state").textContent());
+  fs.mkdirSync(folder, {recursive:true});
+  Object.assign(stats,{transferBytes:bytes(),externalOrigins:[...external]});
+  if(values.layout){
+    const layout=await page.evaluate(()=>window.studioBakeScene());
+    fs.writeFileSync(values.layout,JSON.stringify(layout));
+  }
+  if(values.profile)stats.groups=await page.evaluate(()=>window.studioProfile());
+  if(values.modelBudgetMB&&stats.transferBytes>Number(values.modelBudgetMB)*1024**2)throw Error("Ladebudget überschritten: "+stats.transferBytes);
+  const timings = [];
+  atomic(manifest,JSON.stringify(state,null,2));
+  for (let n = 0; n < count; n++) {
+    const name=String(n).padStart(6,"0")+".png";
+    const target=path.join(folder,name);
+    if(fs.existsSync(target)&&state.frames[name]===hash(fs.readFileSync(target)))continue;
+    const before = performance.now();
+    const data = await page.evaluate(([seconds,shot,options]) => window.renderStudioFrame(seconds, undefined, shot, options),
+      [n / fps, shot, {samples, shutterSeconds:shutter/fps, aperture}]);
+    const png = Buffer.from(data.slice(data.indexOf(",") + 1), "base64");
+    atomic(target,png);
+    state.frames[name]=hash(png);
+    atomic(manifest,JSON.stringify(state,null,2));
+    timings.push(performance.now() - before);
+  }
+  timings.sort((a,b) => a-b);
+  const percentile = p => Math.round(timings[Math.ceil(p * timings.length) - 1]);
+  console.log(count + " Einzelbilder, "+stats.width+" × "+stats.height+", " + fps + " Bilder/s: " + path.resolve(folder));
+  const report={...stats,rendered:timings.length,reused:count-timings.length,exportMedianMs:percentile(.5)||null,exportP95Ms:percentile(.95)||null};
+  atomic(path.join(folder,"metrics.json"),JSON.stringify(report,null,2));
+  console.log(JSON.stringify(report));
+} finally {
+  try{if(browser)await browser.close();}finally{await new Promise(resolve=>lock.close(resolve));}
+}
