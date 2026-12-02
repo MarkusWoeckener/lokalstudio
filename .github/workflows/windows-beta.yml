@@ -5,6 +5,21 @@ on:
     paths:
       - '.github/workflows/windows-beta.yml'
       - 'tests/windows_beta.py'
+      - 'installieren.py'
+      - 'tools/paket.py'
+      - 'tools/changelog.py'
+      - 'README.md'
+      - 'INSTALL*.md'
+      - 'INSTALL*PROMPT.txt'
+      - 'USER-GUIDE.md'
+      - 'ANLEITUNG.md'
+      - 'lokalstudio/SKILL*.md'
+      - 'lokalstudio/scripts/studio.py'
+      - 'lokalstudio/scripts/build_arch.py'
+      - 'lokalstudio/scripts/asset.py'
+      - 'lokalstudio/scripts/render_frames.py'
+      - 'lokalstudio/scripts/renderherkunft.py'
+      - 'lokalstudio/web/**'
 
 permissions:
   contents: read
