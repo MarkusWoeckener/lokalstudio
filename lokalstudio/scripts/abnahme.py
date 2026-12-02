@@ -17,13 +17,13 @@ from PIL import Image, ImageDraw, ImageOps
 from studio import digest, ffmpeg, new_path, run_blender
 
 PROFILES = {
-    "art-director":"Prüfe Bildhierarchie, Motivlesbarkeit und Komposition an einer konkreten Bildstelle.",
-    "realism":"Prüfe sichtbare Licht-, Kontakt- und Materialwirkung. Kennzeichne nicht erkennbare Ursachen.",
-    "detail":"Prüfe die örtliche Form, die Kanten und die Oberflächenstruktur am gefragten Detail.",
-    "film-editor":"Prüfe die sichtbare Reihenfolge, Bildanschlüsse und Zustände beiderseits eines Schnitts.",
-    "motion":"Prüfe Richtung, Lageänderung und sichtbare Bewegungsunterbrechung in der gezeigten Zeitfolge.",
-    "verifier":"Überprüfe ausschließlich den konkret benannten Befund anhand der sichtbaren Belegstelle. "
-               "Melde UNKLAR, wenn die Belegstelle das Urteil nicht trägt.",
+    "art-director":"Assess visual hierarchy, subject clarity and composition at a specific location in the image.",
+    "realism":"Assess visible lighting, contact and material cues. Identify any causes you cannot determine.",
+    "detail":"Inspect the shape, edges and surface texture of the specified detail.",
+    "film-editor":"Inspect frame order, continuity and the visible states on either side of a cut.",
+    "motion":"Inspect direction, changes in position and interruptions in motion across the frames.",
+    "verifier":"Verify only the specified finding against the visible evidence at the cited location. "
+               "Report UNCLEAR if the evidence does not support a judgment.",
 }
 
 
@@ -281,18 +281,18 @@ def scan(folder, output, cuts):
         edges = float(np.abs(np.diff(a,axis=0)).mean() + np.abs(np.diff(a,axis=1)).mean())
         delta = None if previous is None else float(np.abs(a - previous).mean())
         if float(np.quantile(a, .99)) < .04:
-            flags.append("nahezu schwarz")
+            flags.append("nearly black")
         if float(np.quantile(a, .01)) > .96:
-            flags.append("nahezu weiß")
+            flags.append("nearly white")
         if previous is not None and file.name not in cuts:
             if delta < .001:
-                flags.append("unveränderte Bildprobe" if delta == 0 else "nahezu unveränderte Bildprobe")
+                flags.append("unchanged frame sample" if delta == 0 else "nearly unchanged frame sample")
             if abs(mean - float(previous.mean())) > .20:
-                flags.append("Helligkeitssprung")
+                flags.append("abrupt brightness change")
             if delta > .22:
-                flags.append("möglicher Schnitt oder Bewegungssprung")
+                flags.append("possible cut or abrupt motion")
             if previous_edges - edges > .01 and 0 < edges < previous_edges*.35:
-                flags.append("starker Verlust sichtbarer Kanten")
+                flags.append("substantial loss of visible edges")
         results.append(dict(frame=file.name, mean=round(mean, 5), mean_edge=round(edges,5), mean_absolute_delta=delta,
                             declared_cut=file.name in cuts, candidates=flags))
         previous, previous_edges = a, edges
@@ -414,7 +414,7 @@ def main():
             stage = Path(tmp) / "rundblick"
             stage.mkdir()
             run_blender("abnahme_rundblick.py", [a.collection,stage,a.anzahl], a.blend)
-            entries = [dict(name=f"{i*360/a.anzahl:g} Grad", render=f"ansicht-{i:02}.png")
+            entries = [dict(name=f"{i*360/a.anzahl:g}°", render=f"ansicht-{i:02}.png")
                        for i in range(a.anzahl)]
             verified_set(stage, Path(a.blend), entries, stage, "Rundblick.jpg")
             stage.rename(dest)

@@ -31,8 +31,8 @@ def arguments(sub):
     intake.add_argument("--produkt", choices=["auto", *ROUTES], default="auto")
     intake.add_argument("--bestand", type=Path, help="Existing model, film or project")
     intake.add_argument("--referenz", action="append", default=[], help="Local photo/video or source URL")
-    intake.add_argument("--ziel", default="Form und sichtbare Oberfläche in der ersten Ansicht lesbar machen.")
-    intake.add_argument("--motiv", default="Freie Formstudie")
+    intake.add_argument("--ziel", default="Show the shape and surface clearly in the first view.")
+    intake.add_argument("--motiv", default="Free-form study")
     sub.add_parser("fortschritt")
     director = sub.add_parser("regienotiz")
     director.add_argument("--shot", required=True)
@@ -81,18 +81,18 @@ def intake(a):
         else:
             refs.append(str(Path(spec).resolve(strict=True)))
     product, steps = route(a.produkt, a.ziel, asset, refs)
-    plan = dict(produkt=product, ziel=a.ziel, motiv=a.motiv, look="Kontur und Oberflächendetail",
+    plan = dict(produkt=product, ziel=a.ziel, motiv=a.motiv, look="Outline and surface detail",
                 bestand=str(asset) if asset else None, referenzen=refs, rundenbudget=4, shots=[dict(id="ansicht", risiko=1,
-                frage="Ist die Kontur vom Hintergrund getrennt?", grenzen={"kontrast": [12, 125]})])
+                frage="Is the outline distinct from the background?", grenzen={"kontrast": [12, 125]})])
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp) / "aufnahme"
         stage.mkdir()
         (stage / "auftrag.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2), "utf8")
         (stage / "Briefing.txt").write_text(
-            f"{a.motiv}\n{a.ziel}\n\nWerkzeugweg\n" + "\n".join(steps) +
-            "\n\nVor der ersten Probe\nWelcher Teil ist am unsichersten? Welche sichtbare Eigenschaft muss "
-            "je Einstellung erfüllt sein? Welche Referenz, Bildwirkung und wie viele Runden stehen zur Verfügung? "
-            "Die Werte in auftrag.json sind editierbare Ausgangswerte.\n", "utf8")
+            f"{a.motiv}\n{a.ziel}\n\nTools\n" + "\n".join(steps) +
+            "\n\nBefore the first trial\nWhich part is most uncertain? Which visible feature must "
+            "each shot show? Which reference and visual effect are intended, and how many rounds are available? "
+            "You can edit the starting values in auftrag.json.\n", "utf8")
         stage.rename(dest)
     print(dest / "auftrag.json")
 
@@ -165,7 +165,7 @@ def status(db, plan, root):
             continue
         path = Path(ref["datei"])
         if not path.is_file() or digest(path) != ref["sha256"]:
-            stale.append("Quelle: " + str(path))
+            stale.append("Source: " + str(path))
     open_shots = sorted((s for s in shots if s not in selected or any(n["shot"] == s for n in notes.values())),
                         key=lambda s: -shots[s]["risiko"])
     available = max(0, plan["rundenbudget"] - count)
@@ -225,7 +225,7 @@ def sample(db, plan, root, shot, image, render_report, close):
         qualities = frame["qualitaet"]
     for key, target in plan.get("qualitaet", {}).items():
         if qualities.get(key) != target:
-            issues.append("Qualität: " + key)
+            issues.append("Quality: " + key)
     try:
         file = os.path.relpath(image.resolve(strict=True), root)
     except ValueError:  # Different Windows volumes.

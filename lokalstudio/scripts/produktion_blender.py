@@ -85,18 +85,18 @@ def benchmark(args):
             settings.append((label,owner,prop,getattr(owner,prop),value))
     if render.engine == "CYCLES":
         c = scene.cycles
-        add("Samples halbiert",c,"samples",max(1,c.samples//2))
-        add("Entrauschung aus",c,"use_denoising",False)
-        add("Indirekte Lichtpfade aus",c,"max_bounces",0)
+        add("Half the samples",c,"samples",max(1,c.samples//2))
+        add("Denoising off",c,"use_denoising",False)
+        add("Indirect light paths off",c,"max_bounces",0)
     elif "EEVEE" in render.engine:
         ee = getattr(scene,"eevee",None)
         samples = getattr(ee,"taa_render_samples",0)
-        add("Samples halbiert",ee,"taa_render_samples",max(1,samples//2))
-        add("Raytracing aus",ee,"use_raytracing",False)
-        add("Schatten aus",ee,"use_shadows",False)
+        add("Half the samples",ee,"taa_render_samples",max(1,samples//2))
+        add("Ray tracing off",ee,"use_raytracing",False)
+        add("Shadows off",ee,"use_shadows",False)
     else:
         raise ValueError(f"The render timing test supports Cycles and EEVEE. Active engine: {render.engine}")
-    add("Bewegungsunschärfe aus",render,"use_motion_blur",False)
+    add("Motion blur off",render,"use_motion_blur",False)
     if not settings:
         raise ValueError("None of the supported settings are active in this scene.")
     def timed(filename):
@@ -124,8 +124,8 @@ def benchmark(args):
         results.append(dict(name=label,feld=prop,basiswert=base,testwert=change,datei=filename,
                             paare=pairs,differenz_s=median(diffs),
                             prozent=median([100*d/p["basis"] for p,d in zip(pairs,diffs)]),
-                            richtung="in allen Paaren schneller" if min(diffs)>0 else
-                            "in allen Paaren langsamer" if max(diffs)<0 else "wechselnde Richtung"))
+                            richtung="faster in every pair" if min(diffs)>0 else
+                            "slower in every pair" if max(diffs)<0 else "no consistent speed difference"))
     return dict(szene=bpy.data.filepath, engine=render.engine, blender=bpy.app.version_string,
                 bild=scene.frame_current,kamera=scene.camera.name,aufwaermen_s=warm,
                 aufloesung_px=[render.resolution_x*args.scale//100,render.resolution_y*args.scale//100],

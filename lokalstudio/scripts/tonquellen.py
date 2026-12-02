@@ -161,7 +161,7 @@ def download(page_id, dest):
         original=path.name,
         datei=out.name,
         wav_sha256=stamp,
-        bearbeitung="PCM-WAV, 48 kHz, 16 Bit",
+        bearbeitung="PCM WAV, 48 kHz, 16-bit",
     )
     # Preserve the exact HTML rights fields as well: some authors specify a particular credit line.
     row["rechte_original"] = pages[0]["imageinfo"][0]["extmetadata"]
@@ -169,7 +169,7 @@ def download(page_id, dest):
     author = row["namensnennung"] or row["urheber"]
     (dest / "Credits.txt").write_text(
         f"{row['titel']} — {author}\n{row['lizenz']} · {row['lizenz_url']}\n"
-        f"Quelle {row['quelle']}\nPermanenter Nachweis {row['nachweis']}\nBearbeitung: {row['bearbeitung']}\n",
+        f"Source: {row['quelle']}\nPermanent record: {row['nachweis']}\nProcessing: {row['bearbeitung']}\n",
         "utf8",
     )
     with (dest / "audioquellen.csv").open("w", newline="", encoding="utf8") as handle:

@@ -16,9 +16,9 @@ from studio import new_path
 from abnahme import visible_rgb
 
 ROLES = {
-    "gestaltung": "Beurteile die Bildgestaltung auf Deutsch. Nenne Hauptmotiv, Bildposition und die sichtbare Kontrastwirkung in höchstens zwei Sätzen.",
-    "realismus": "Prüfe Licht und Materialwirkung auf Deutsch. Beschreibe in zwei Sätzen sichtbare Hinweise wie Glanz, Oberflächenstruktur oder Kontakt zum Boden. Wenn sich ein Werkstoff nicht sicher erkennen lässt, sag das. Keine unbelegten Materialnamen.",
-    "detail": "Sichte das Bild als Detailprüfer. Nenne auf Deutsch in zwei kurzen Sätzen ein klar sichtbares Detail, seine Lage und eine Grenze seiner Erkennbarkeit.",
+    "gestaltung": "Assess the composition in English. In at most two sentences, describe the main subject, its position and the effect of contrast.",
+    "realismus": "Assess the lighting and materials in English. In two sentences, describe visible cues such as highlights, texture or contact with the ground. If you cannot identify a material from the image, say so.",
+    "detail": "Inspect the fine detail. In two short English sentences, describe one visible detail, its location and what you cannot resolve.",
 }
 
 
@@ -105,7 +105,7 @@ def review(a, dest):
         modell=MODEL,
         rollen=reviews,
         messwerte=metrics(img),
-        aussage="Modellbeobachtungen ohne Fotovorlage. Zuschreibungen und Materialarten sind Hypothesen.",
+        aussage="The model reviewed the image without a reference photograph. Attributions and material identifications are tentative.",
     )
 
 
@@ -128,9 +128,10 @@ def filmwerte(rule, measures):
     for gate in rule.get("filmgrenzen", []):
         marker = next(m for m in measures if m["frame"] == gate["frame"])
         value = marker[gate["merkmal"]]
+        label = {"grauwert": "gray level", "rgb_aenderung": "RGB change"}[gate["merkmal"]]
         lo, hi = gate["bereich"]
         details.append((value is not None and lo <= value <= hi,
-                        f"Frame {gate['frame']}, {gate['merkmal']}: {value}, gefordert [{lo}, {hi}]"))
+                        f"Frame {gate['frame']}, {label}: {value}, required range [{lo}, {hi}]"))
     return details
 
 
@@ -153,8 +154,8 @@ def panel(a, dest):
             rule = config.get("panelregeln", {}).get(criterion, {})
             measure_only = rule.get("filmwertung") == "messung"
             sequence = (
-                "Die Tafel zeigt zeitlich geordnete Filmbilder, zeilenweise von links nach rechts. "
-                "Beziehe dich auf sichtbare Unterschiede zwischen konkreten Bildern und ihre Reihenfolge. "
+                "The sheet shows frames in chronological order, from left to right across each row. "
+                "Refer to visible differences between specific frames and to their order. "
                 if "filmframes" in config else ""
             )
             lens = PROFILES.get(mapping["rollenprofile"][role], "")
@@ -170,13 +171,13 @@ def panel(a, dest):
                 checks = filmwerte(rule, mapping["filmproben"]["reference"]["zeitmarken"])
                 if not all(ok for ok,_ in checks):
                     raise ValueError("The reference film falls outside the specified measurement limits: " + criterion)
-                ref = "Pixelmessung · " + " / ".join(text for _,text in checks)
+                ref = "Pixel measurement · " + " / ".join(text for _,text in checks)
             else:
                 ref = model(
-                ref_image,
-                context + f"Du bist {role}. Beschreibe nur das im Bild sichtbare Merkmal für das Kriterium „{criterion}“ auf Deutsch in einem kurzen Satz.",
-                a.laufzeit,
-                90,
+                    ref_image,
+                    context + f"As {role}, describe the visible feature relevant to “{criterion}” in one short English sentence.",
+                    a.laufzeit,
+                    90,
                 )
             rated = []
             for candidate in files[1:]:
@@ -187,38 +188,38 @@ def panel(a, dest):
                     sample = packet / f"kriterium-{index}-{candidate.stem}.png"
                     region.save(sample)
                     hashes[sample.name] = digest(sample)
-                hint = f"Helligkeits-Standardabweichung im Prüfausschnitt: {stat['kontrast']:.3f} auf der Skala 0 bis 1. "
+                hint = f"Brightness standard deviation in the crop: {stat['kontrast']:.3f} on a scale from 0 to 1. "
                 if sequence:
                     key = mapping["reviewers"][packet.name]["codes"][candidate.stem]
                     measures = mapping["filmproben"][key]["zeitmarken"]
                     checks = filmwerte(rule, measures)
                     if measure_only:
                         rated.append(dict(code=candidate.stem, wert=3 if all(ok for ok,_ in checks) else 0,
-                                          beleg="Pixelmessung · " + " / ".join(text for _,text in checks)))
+                                          beleg="Pixel measurement · " + " / ".join(text for _,text in checks)))
                         continue
-                    hint += "Gemessene mittlere Grauwerte je Filmbild (0 schwarz, 255 weiß): " + ", ".join(
+                    hint += "Measured mean gray level per frame (0 is black, 255 is white): " + ", ".join(
                         f"#{r['frame']}={r['grauwert']}" for r in measures) + ". "
                     if all(r["rgb_aenderung"] == 0 for r in measures[1:]):
-                        hint += "Alle gezeigten Bildausschnitte haben identische Pixel. "
+                        hint += "All frame crops shown have identical pixels. "
                 if stat["kontrast"] < 0.001:
-                    hint += "Das Kandidatenbild ist gleichförmig; es sind keine Objektkonturen sichtbar. "
+                    hint += "The candidate image is uniform and shows no object outlines. "
                 prompt = (
-                    context + f"Als {role}: NUR das jetzt gezeigte Kandidatenbild bewerten. Kriterium: {criterion}. "
-                    f"Die separate Referenzbeschreibung lautet: {ref} "
+                    context + f"As {role}, rate only the candidate image shown. Criterion: {criterion}. "
+                    f"The separate reference description is: {ref} "
                     + hint
-                    + "Wie gut belegt der Kandidat das Referenzmerkmal? Beginne mit 0 (fehlt), 1 (schwach), "
-                    "2 (teilweise), 3 (deutlich) oder UNKLAR. Verlangt das Kriterium erkennbare Objekte, "
-                    "erhält ein Bild ohne sichtbare Objekte 0. Bei einer anhand des Bildes unbeantwortbaren "
-                    "Frage wähle UNKLAR. Begründe mit einem sichtbaren Befund in einem kurzen deutschen Satz."
+                    + "How clearly does the candidate show the reference feature? Start with 0 (absent), 1 (weak), "
+                    "2 (partial), 3 (clear) or UNCLEAR. If the criterion requires recognizable objects, "
+                    "score an image with no visible objects 0. If the image cannot answer the question, "
+                    "choose UNCLEAR. Give one visible reason in a short English sentence."
                 )
                 answer = model(sample, prompt, a.laufzeit, 90,
-                               grammar=r'root ::= ("0" | "1" | "2" | "3" | "UNKLAR") ": " [^\r\n]+')
-                value = re.match(r"^\s*\**(?:Bewertung\s*:?\s*)?([0-3])\b", answer, re.I)
+                               grammar=r'root ::= ("0" | "1" | "2" | "3" | "UNCLEAR") ": " [^\r\n]+')
+                value = re.match(r"^\s*\**(?:Rating\s*:?\s*)?([0-3])\b", answer, re.I)
                 score = int(value[1]) if value else None
                 findings = [text for ok,text in checks if not ok] if sequence else []
                 if findings:
                     score = 0
-                    answer += " · Verfehlte Messgrenze: " + " / ".join(findings)
+                    answer += " · Outside measurement limits: " + " / ".join(findings)
                 rated.append(dict(code=candidate.stem, wert=score, beleg=answer))
             preferred = "unentscheidbar"
             if all(row["wert"] is not None for row in rated):
@@ -243,7 +244,7 @@ def panel(a, dest):
     numeric = [k for k, rule in config.get("panelregeln", {}).items() if rule.get("filmwertung") == "messung"]
     only_numeric = set(numeric) == set(config["criteria"])
     return dict(modell=None if only_numeric else MODEL,
-                quelle="Pixelmessung" if only_numeric else "Getrennte Prozesse desselben lokalen Bildmodells",
+                quelle="Pixelmessung" if only_numeric else "Separate runs of the same local vision model",
                 reine_messkriterien=numeric, **report)
 
 
@@ -266,7 +267,7 @@ def choose(a, dest):
                 region.save(sample)
                 evidence = model(
                     sample,
-                    "Answer Yes or No first, then give a short visible reason. " + g["frage"],
+                    "Answer Yes or No first, then give a short reason in English based on what you can see. " + g["frage"],
                     a.laufzeit,
                     70,
                 )
@@ -340,12 +341,12 @@ def reference_shots(a, dest):
         for j in range(1, len(group) - 1):
             diff = light[j] - (light[j - 1] + light[j + 1]) / 2
             if diff > 32 and light[j] - max(light[j - 1], light[j + 1]) > 25:
-                effects.append(dict(art="Lichtimpuls", sekunde=float(times[j]), messung=float(diff)))
+                effects.append(dict(art="Brightness spike", sekunde=float(times[j]), messung=float(diff)))
                 keys.update([j - 1, j, j + 1])
                 evs[j] = min(3, math.log2(max(1, light[j]) / max(1, (light[j - 1] + light[j + 1]) / 2)))
         l = light[-1] - light[0]
         if len(group) >= 4 and abs(l) > 28 and (np.diff(light) * np.sign(l) >= -3).mean() > 0.8:
-            effects.append(dict(art="Aufhellung" if l > 0 else "Abdunklung", messung=float(l)))
+            effects.append(dict(art="Brightening" if l > 0 else "Darkening", messung=float(l)))
             evs += np.linspace(
                 0, np.clip(math.log2(max(1, light[-1]) / max(1, light[0])), -3, 3), len(group)
             )
@@ -362,7 +363,7 @@ def reference_shots(a, dest):
                 shift = mean * len(v)
                 effects.append(
                     dict(
-                        art="Gerichtete Bildbewegung",
+                        art="Directional image motion",
                         dx_px=float(shift[0]),
                         dy_px=float(shift[1]),
                         raster=[160, 90],
@@ -398,7 +399,7 @@ def reference_shots(a, dest):
             )
         shots.append(
             dict(
-                name=f"Einstellung {i + 1}",
+                name=f"Shot {i + 1}",
                 start=startframe,
                 camera=basis["camera"],
                 keys=list(keyed.values()),
@@ -433,7 +434,7 @@ def reference_shots(a, dest):
                 ],
                 check=True,
             )
-            prompt = f"Für das Gestaltungsziel „{a.zielwirkung}“: Welche sichtbare Lichtwirkung oder Gestaltungsidee aus diesem Einzelbild sollte in die Shotliste übernommen werden? Nenne kurz ein sichtbares Merkmal auf Deutsch."
+            prompt = f"For the goal “{a.zielwirkung}”, which lighting or composition feature in this frame should the shot list retain? Briefly describe one visible feature in English."
             entry["sichtbefund"] = model(still, prompt, a.laufzeit)
             shots[-1]["gestaltung"] = entry["sichtbefund"]
         shots[-1]["beobachtete_effekte"] = effects
@@ -443,7 +444,7 @@ def reference_shots(a, dest):
         quelle=str(a.film),
         fps=fps,
         einstellungen=evidence,
-        kamerawerte="Entwurf auf der Basiskamera; Bildverschiebung als mögliche Parallelfahrt umgesetzt.",
+        kamerawerte="The draft uses the base camera. Image displacement is interpreted as a possible tracking shot.",
     )
 
 
@@ -475,7 +476,7 @@ def main():
     f.add_argument("--schnittschwelle", type=float, default=8)
     f.add_argument("--bildanalyse", action="store_true")
     f.add_argument("--laufzeit", type=Path, default=ROOT)
-    f.add_argument("--zielwirkung", default="Motiv und Lichtwirkung klar lesbar machen")
+    f.add_argument("--zielwirkung", default="Make the subject and the lighting clear")
     a = p.parse_args()
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:

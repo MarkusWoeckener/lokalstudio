@@ -153,10 +153,12 @@ def garment(data):
     finally:
         shell.free()
         visible.to_mesh_clear()
+    clear = not overlaps and min(distances) > 0
     return cloth, {"koerper":name, "vorgabe_abstand_m":gap, "staerke_m":thickness,
                    "kleinster_signierter_punktabstand_m":min(distances),
                    "ueberlappende_flaechenpaare":overlaps, "saumkanten_vor_solidify":boundary,
-                   "statische_passform":"durchdringungsfrei" if not overlaps and min(distances)>0 else "überarbeiten"}
+                   "statische_passform":"durchdringungsfrei" if clear else "überarbeiten",
+                   "finding":"The garment clears the body." if clear else "Revise the garment fit at the contact points."}
 
 
 def main():

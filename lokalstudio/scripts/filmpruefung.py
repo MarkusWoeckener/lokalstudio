@@ -91,14 +91,14 @@ def analyse(path, threshold, tmp):
         luma = [f["helligkeit"] for f in segment]
         notes = []
         if any(f["schwarzanteil"] > 0.90 for f in segment):
-            notes.append("Fast schwarzes Bild: Licht und geplante Schwarzblenden prüfen.")
+            notes.append("Nearly black frame. Check the lighting and any planned fades to black.")
         if any(f["weissanteil"] > 0.90 for f in segment):
-            notes.append("Fast weißes Bild: Blitz, Schnitt und Belichtung prüfen.")
+            notes.append("Nearly white frame. Check for flashes, cuts and exposure changes.")
         if len(luma) > 2 and any(
             abs(luma[i] - (luma[i - 1] + luma[i + 1]) / 2) > 35 for i in range(1, len(luma) - 1)
         ):
             notes.append(
-                "Einzelner Helligkeitsimpuls: Bildnachbarn prüfen und bei ungewolltem Flackern die Lichtkurve glätten."
+                "Isolated brightness spike. Check adjacent frames and smooth the lighting curve if the flicker is unintended."
             )
         breakdown.append(
             dict(
