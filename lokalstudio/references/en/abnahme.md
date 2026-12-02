@@ -10,6 +10,16 @@ Run the commands locally from the installed skill directory with Python, Pillow 
 
 Once the finding is resolved, generate the agreed full series from that same revision. **Overall approval** requires checking all agreed views and criteria.
 
+### Inspect a surface patch in context
+
+Capture the suspect surface in the assembled scene. Repeat the shot with the suspect neighbor hidden, keeping the asset transform, camera and lighting fixed. A disappearing patch identifies a contributor. Before editing the material, inspect a section through both meshes for an intersection or nearly coplanar faces. If the patch persists in isolation, continue checking the material assignments and shading on the asset itself.
+
+**Enclosure faceplate.** The assembled view shows a blue rectangle on the right of the ivory plate. Hiding only the blue internal bracket removes that rectangle. A section through the box-shaped parts shows the bracket protruded 3 cm beyond the front face. Moving it 14 cm inward leaves 3 cm between the bracket and the back of the plate. The corrected assembly shows a continuous ivory surface at the original location under the same light.
+
+[Assembled](../examples/engine-check/before.png) · [Bracket hidden](../examples/engine-check/isolated.png) · [Corrected assembly](../examples/engine-check/after.png) · [Measured clearance](../examples/engine-check/inspection.json) · [Changed pixel bounds](../examples/engine-check/isolation.json)
+
+If placement is constrained, obtain approval for a move that changes it. Recheck the required clearance in the corrected scene. Along a travel path, test the affected length across the required width and height and record the narrowest clearance or any obstruction against the project requirement.
+
 ## Independent image comparison
 
 Register one reference, at least two candidates and the same criteria for each reviewer in a JSON file. Image paths are relative to that file.

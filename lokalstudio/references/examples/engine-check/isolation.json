@@ -1,0 +1,18 @@
+{
+  "capture": "Same assembly, camera and lights as before.png in inspection.json; only Bracket.visible changed to false.",
+  "changed_pixel_bounds_xyxy_exclusive": {
+    "before_isolated": [
+      577,
+      281,
+      651,
+      393
+    ],
+    "isolated_after": [
+      211,
+      247,
+      474,
+      308
+    ]
+  },
+  "isolated_png_sha256": "89175194a80d566aa87634b12c0e916598fb8cd972927da26aee5e25e09c4c9a"
+}

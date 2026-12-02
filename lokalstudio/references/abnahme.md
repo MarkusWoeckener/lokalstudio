@@ -10,6 +10,16 @@ Alle Befehle laufen lokal mit Python, Pillow und NumPy. Der Modelltest verwendet
 
 Erst wenn die Beanstandung geklärt ist, die vereinbarte Vollserie aus derselben Korrekturfassung erzeugen. Die **Gesamtfreigabe** setzt die Prüfung aller vereinbarten Ansichten und Kriterien voraus.
 
+### Einen Oberflächenfleck im Einbau prüfen
+
+Die verdächtige Fläche im eingebauten Zustand aufnehmen. Die Aufnahme mit ausgeblendetem Nachbarobjekt wiederholen und dabei Objekttransformation, Kamera und Licht beibehalten. Verschwindet der Fleck, ist das ausgeblendete Teil am Befund beteiligt. Vor einer Materialänderung im Schnitt durch beide Meshes auf Durchdringungen oder nahezu deckungsgleiche Flächen prüfen. Bleibt der Fleck isoliert sichtbar, Materialzuweisung und Schattierung am betroffenen Objekt weiter untersuchen.
+
+**Frontplatte eines Gehäuses.** Im eingebauten Zustand liegt rechts auf der elfenbeinfarbenen Platte ein blaues Rechteck. Es verschwindet, sobald nur die blaue Innenhalterung ausgeblendet wird. Im Schnitt durch die quaderförmigen Teile stand sie 3 cm über die Vorderfläche hinaus. Um 14 cm nach innen versetzt, hat sie 3 cm Abstand zur Plattenrückseite. Die korrigierte Baugruppe zeigt an derselben Stelle unter gleichem Licht eine durchgehend elfenbeinfarbene Fläche.
+
+[Eingebaut](examples/engine-check/before.png) · [Halterung ausgeblendet](examples/engine-check/isolated.png) · [Korrigierter Einbau](examples/engine-check/after.png) · [Gemessener Abstand](examples/engine-check/inspection.json) · [Geänderte Bildbereiche](examples/engine-check/isolation.json)
+
+Eine Änderung der vorgegebenen Position vor dem Verschieben freigeben lassen. Den geforderten Freiraum in der korrigierten Szene nachmessen. Bei einem Gehweg den betroffenen Abschnitt über die erforderliche Breite und Höhe prüfen und die engste Stelle oder ein Hindernis mit Bezug zur Vorgabe festhalten.
+
 ## Unabhängiger Bildvergleich
 
 Eine Vorlage, mindestens zwei Kandidaten und dieselben Kriterien für jeden Prüfer in einer JSON-Datei registrieren. Bildpfade beziehen sich auf diese Datei.
