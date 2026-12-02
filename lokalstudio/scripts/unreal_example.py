@@ -10,8 +10,8 @@ from unreal_render import private_run, render
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--editor", type=Path, required=True)
-    parser.add_argument("--directory", type=Path, required=True, help="Neuer Projektordner")
-    parser.add_argument("--ffmpeg", type=Path, help="Optional zusätzlich eine MP4 kodieren")
+    parser.add_argument("--directory", type=Path, required=True, help="New project directory")
+    parser.add_argument("--ffmpeg", type=Path, help="Also encode an MP4")
     args = parser.parse_args()
     editor = args.editor.resolve(strict=True)
     ffmpeg = args.ffmpeg.resolve(strict=True) if args.ffmpeg else None
@@ -36,12 +36,12 @@ def main():
     status = private_run(editor, ["-run=pythonscript", "-script=" + str(script), "-nullrhi"],
                          project, target / "build.log")
     if status or not (target / "Content/Film/PNG.uasset").is_file():
-        raise RuntimeError(f"Asset-Aufbau fehlgeschlagen. Siehe {target / 'build.log'}")
+        raise RuntimeError(f"Asset setup failed. See {target / 'build.log'}")
     status = render(editor, project, "/Game/Film/Set", "/Game/Film/Clip.Clip",
                     "/Game/Film/PNG.PNG", target / "render.log")
     frames = target / "frames"
     if status or any(not (frames / f"clip_{i:04}.png").is_file() for i in range(24)):
-        raise RuntimeError(f"Die erwarteten 24 Bilder fehlen. Siehe {target / 'render.log'}")
+        raise RuntimeError(f"Expected 24 frames. See {target / 'render.log'}")
     print(frames)
     if ffmpeg:
         movie = target / "clip.mp4"

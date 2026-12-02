@@ -38,13 +38,13 @@ def main():
     p.add_argument("--shots", type=Path)
     p.add_argument("--engine", choices=["CYCLES", "BLENDER_EEVEE"])
     p.add_argument("--bild", type=int)
-    p.add_argument("--welt", type=Path, help="JSON mit Wellenmaßen oder Stationsradius in Metern.")
-    p.add_argument("--vorschau", action="store_true", help="Beim Drehplan ein Bild je Einstellung rendern.")
+    p.add_argument("--welt", type=Path, help="JSON with wave dimensions or station radius in metres.")
+    p.add_argument("--vorschau", action="store_true", help="Render one preview frame per shot in the shooting plan.")
     a = p.parse_args()
     if a.look in ("shotliste", "drehplan") and (not a.szene or not a.shots):
-        p.error("Shotliste und Drehplan benötigen --szene und --shots.")
+        p.error("Shot lists and shooting plans require --szene and --shots.")
     if a.vorschau and a.look != "drehplan":
-        p.error("--vorschau gehört zu drehplan.")
+        p.error("Use --vorschau with drehplan.")
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         stage = Path(tmp) / "studio"

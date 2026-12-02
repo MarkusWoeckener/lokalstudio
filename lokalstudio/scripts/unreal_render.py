@@ -6,9 +6,9 @@ from private_desktop import run
 
 def private_run(editor, arguments, project, log):
     if not editor.is_file() or editor.name.lower() != "unrealeditor-cmd.exe":
-        raise ValueError("UnrealEditor-Cmd.exe angeben.")
+        raise ValueError("Specify the path to UnrealEditor-Cmd.exe.")
     if not project.is_file() or project.suffix.lower() != ".uproject":
-        raise ValueError("Eine vorhandene .uproject-Datei angeben.")
+        raise ValueError("Specify an existing .uproject file.")
     if log.exists():
         raise FileExistsError(log)
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -29,10 +29,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--editor", required=True, type=Path)
     parser.add_argument("--project", required=True, type=Path)
-    parser.add_argument("--map", required=True, help="Map-Paket, z. B. /Game/Film/Set")
-    parser.add_argument("--sequence", required=True, help="Assetpfad inkl. Objektname")
-    parser.add_argument("--preset", required=True, help="MRQ Primary Config inkl. Objektname")
-    parser.add_argument("--log", required=True, type=Path, help="Neue Protokolldatei")
+    parser.add_argument("--map", required=True, help="Map package, e.g. /Game/Film/Set")
+    parser.add_argument("--sequence", required=True, help="Asset path including the object name")
+    parser.add_argument("--preset", required=True, help="MRQ Primary Config including the object name")
+    parser.add_argument("--log", required=True, type=Path, help="New log file")
     args = parser.parse_args()
     return render(args.editor, args.project, args.map, args.sequence, args.preset, args.log)
 

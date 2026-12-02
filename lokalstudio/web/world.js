@@ -34,14 +34,14 @@ export async function setupWorld(scene, model) {
     manager.setURLModifier(value => {
       const url = new URL(value, document.baseURI);
       if (url.origin === location.origin || url.protocol === "data:" || url.protocol === "blob:") return url.href;
-      throw new Error("Das Modell verweist auf eine externe Ressource.");
+      throw new Error("The model references an external resource. Embed the resource in the GLB.");
     });
     const gltf = await new GLTFLoader(manager).loadAsync(model);
     object = gltf.scene;
     const bounds = new THREE.Box3().setFromObject(object);
     const size = bounds.getSize(new THREE.Vector3());
     const largest = Math.max(size.x, size.y, size.z);
-    if (!(largest > 0)) throw new Error("GLB enthält keine darstellbare Geometrie.");
+    if (!(largest > 0)) throw new Error("The GLB contains no renderable geometry.");
     const center = bounds.getCenter(new THREE.Vector3());
     const placement = new THREE.Group();
     placement.scale.setScalar(2.7 / largest);

@@ -4,14 +4,14 @@ import {parseArgs} from "node:util";
 import {createHash} from "node:crypto";
 import net from "node:net";
 import os from "node:os";
-import {origin,root,studioBrowser,studioPage} from "./browser.mjs";
+import {origin,root,studioBrowser,studioPage,waitForScene} from "./browser.mjs";
 const opticalKeys=["focal","fstop","focus","focusEnd","pullSeconds","radius","target"];
 const {values, positionals} = parseArgs({allowPositionals:true, options:{
   bauplan:{type:"string"},
   ...Object.fromEntries(opticalKeys.map(k=>[k,{type:"string"}])), scene:{type:"string",default:"wheel"}, light:{type:"string",default:"baked"}, omit:{type:"string",default:""}, profile:{type:"boolean"}, layout:{type:"string"}, front:{type:"boolean"}, top:{type:"boolean"}, resume:{type:"boolean"}, modelBudgetMB:{type:"string"}, density:{type:"string"}, edge:{type:"string"}, glow:{type:"string"}, scale:{type:"string"}, steps:{type:"string"}, distance:{type:"string"}, day:{type:"string"}, lamp:{type:"string"}, samples:{type:"string",default:"1"}, shutter:{type:"string",default:"0.5"}, aperture:{type:"string",default:"0"}
 }});
 const [folder, frameCount = "1", rate = "24", shot = "wide", model] = positionals;
-if(values.bauplan && (model || !fs.statSync(values.bauplan).isFile()))throw Error("Bauplan als eigene JSON-Datei ohne GLB angeben.");
+if(values.bauplan && (model || !fs.statSync(values.bauplan).isFile()))throw Error("Pass the building plan as a separate JSON file without a GLB.");
 const count = Number(frameCount);
 const fps = Number(rate);
 const samples = Number(values.samples), shutter = Number(values.shutter), aperture = values.fstop ? Number(values.focal||46)/(2000*Number(values.fstop)) : Number(values.aperture);
@@ -19,7 +19,7 @@ if (opticalKeys.filter(k=>k!=="target").some(k=>values[k] && !(Number(values[k])
     !Number.isInteger(samples) || samples < 1 || samples > 16 || !(shutter >= 0 && shutter <= 1) ||
     !(aperture >= 0 && aperture <= 0.25) || positionals.length > 5 ||
     !["wide","detail","fahrt","sequence"].includes(shot) || (model && (path.extname(model).toLowerCase() !== ".glb" || !fs.statSync(model).isFile()))) {
-  console.error("Aufruf: node render.mjs AUSGABEORDNER [BILDANZAHL] [BILDER_PRO_SEKUNDE] [wide|detail|fahrt|sequence] [MODELL.glb] [--samples 1..16 --shutter 0..1 --aperture 0..0.25]");
+  console.error("Usage: node render.mjs OUTPUT_DIRECTORY [FRAME_COUNT] [FRAMES_PER_SECOND] [wide|detail|fahrt|sequence] [MODEL.glb] [--samples 1..16 --shutter 0..1 --aperture 0..0.25]");
   process.exit(2);
 }
 const hash = data => createHash("sha256").update(data).digest("hex");
@@ -42,9 +42,9 @@ const signature=hash(JSON.stringify(params));
 const manifest=path.join(folder,"render.json");
 let state={signature,params,frames:{}};
 if(fs.existsSync(folder)&&fs.readdirSync(folder).length){
-  if(!values.resume||!fs.existsSync(manifest))throw Error("Für neue Einzelbilder einen leeren Ausgabeordner angeben. Fortsetzung benötigt --resume und render.json.");
+  if(!values.resume||!fs.existsSync(manifest))throw Error("Choose an empty output directory for new frames. To continue, use --resume with an existing render.json.");
   state=JSON.parse(fs.readFileSync(manifest));
-  if(state.signature!==signature)throw Error("Quellen oder Einstellungen unterscheiden sich vom Manifest.");
+  if(state.signature!==signature)throw Error("Sources or settings differ from the render manifest.");
 }
 function atomic(file,data){const tmp=file+"."+process.pid+".tmp";fs.writeFileSync(tmp,data);fs.renameSync(tmp,file);}
 fs.mkdirSync(folder,{recursive:true});
@@ -65,9 +65,8 @@ try {
   if(values.top)query.set("top","1");
   if(values.front)query.set("front","1");
   await page.goto(origin+"/index.html?"+query);
-  await page.waitForFunction(() => window.studioStats || document.querySelector("#state").textContent.startsWith("3D-Ansicht nicht verfügbar"), undefined, {timeout: 60_000});
+  await waitForScene(page, 60_000);
   const stats = await page.evaluate(() => window.studioStats);
-  if (!stats) throw new Error(await page.locator("#state").textContent());
   fs.mkdirSync(folder, {recursive:true});
   Object.assign(stats,{transferBytes:bytes(),externalOrigins:[...external]});
   if(values.layout){
@@ -75,7 +74,7 @@ try {
     fs.writeFileSync(values.layout,JSON.stringify(layout));
   }
   if(values.profile)stats.groups=await page.evaluate(()=>window.studioProfile());
-  if(values.modelBudgetMB&&stats.transferBytes>Number(values.modelBudgetMB)*1024**2)throw Error("Ladebudget überschritten: "+stats.transferBytes);
+  if(values.modelBudgetMB&&stats.transferBytes>Number(values.modelBudgetMB)*1024**2)throw Error("Transfer budget exceeded (bytes): "+stats.transferBytes);
   const timings = [];
   atomic(manifest,JSON.stringify(state,null,2));
   for (let n = 0; n < count; n++) {
@@ -93,7 +92,7 @@ try {
   }
   timings.sort((a,b) => a-b);
   const percentile = p => Math.round(timings[Math.ceil(p * timings.length) - 1]);
-  console.log(count + " Einzelbilder, "+stats.width+" × "+stats.height+", " + fps + " Bilder/s: " + path.resolve(folder));
+  console.log(count + " frames, "+stats.width+" × "+stats.height+", " + fps + " fps: " + path.resolve(folder));
   const report={...stats,rendered:timings.length,reused:count-timings.length,exportMedianMs:percentile(.5)||null,exportP95Ms:percentile(.95)||null};
   atomic(path.join(folder,"metrics.json"),JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));

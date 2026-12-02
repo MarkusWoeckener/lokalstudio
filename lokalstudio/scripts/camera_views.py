@@ -20,17 +20,17 @@ cameras = []
 for name in args.camera:
     camera = scene.objects.get(name)
     if camera is None or camera.type != "CAMERA":
-        parser.error(f"Kamera fehlt in der Szene: {name}")
+        parser.error(f"Camera missing from the scene: {name}")
     cameras.append(camera)
 
 if args.collection is not None:
     collections = [scene.collection, *scene.collection.children_recursive]
     selected = next((c for c in collections if c.name == args.collection), None)
     if selected is None:
-        parser.error(f"Sammlung fehlt in der Szene: {args.collection}")
+        parser.error(f"Collection missing from the scene: {args.collection}")
     kept = set(selected.all_objects)
     if not any(obj.type not in {"CAMERA", "LIGHT", "ARMATURE"} for obj in kept):
-        parser.error(f"Sammlung enthält kein Motiv: {selected.name}")
+        parser.error(f"Collection contains no subject: {selected.name}")
     for obj in scene.objects:
         if obj not in kept and obj.type not in {"CAMERA", "LIGHT"}:
             obj.hide_render = True

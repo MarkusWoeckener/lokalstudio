@@ -14,7 +14,7 @@ def build():
     root=Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
     score=json.loads((root/"score.json").read_text(encoding="utf-8"))
     if (root/"Content/Film").exists() or not (root/"Encounter.uproject").is_file():
-        raise ValueError("Ein neues eigenes Encounter-Projekt ist erforderlich.")
+        raise ValueError("Use a new, dedicated encounter project.")
     world=ue.EditorLoadingAndSavingUtils.new_blank_map(False)
     actors=ue.get_editor_subsystem(ue.EditorActorSubsystem)
     assets=ue.AssetToolsHelpers.get_asset_tools()
@@ -33,7 +33,7 @@ def build():
         assets.import_asset_tasks([task])
         prop=next((obj for obj in task.get_objects() if isinstance(obj,ue.StaticMesh)),None)
         if not prop:
-            raise RuntimeError("FBX enthält kein statisches Mesh")
+            raise RuntimeError("FBX contains no static mesh")
         ue.log("Imported studio prop "+str(prop.get_path_name()))
     colors={}
     for part in score["parts"]:
@@ -108,12 +108,12 @@ def build():
     assets.import_asset_tasks([task])
     sound=ue.load_asset("/Game/Film/cue")
     if not sound:
-        raise RuntimeError("Audioclip fehlt")
+        raise RuntimeError("Audio clip missing")
     section=seq.add_track(ue.MovieSceneAudioTrack).add_section()
     section.set_range(0,score["length"])
     section.set_sound(sound)
     if not ue.EditorLoadingAndSavingUtils.save_map(world,"/Game/Film/Set") or not ue.EditorAssetLibrary.save_loaded_asset(seq):
-        raise RuntimeError("Map/Sequenz nicht gespeichert")
+        raise RuntimeError("Map or sequence was not saved")
     config=assets.create_asset("PNG","/Game/Film",ue.MoviePipelinePrimaryConfig,ue.MoviePipelinePrimaryConfigFactory())
     config.find_or_add_setting_by_class(ue.MoviePipelineDeferredPassBase)
     config.find_or_add_setting_by_class(ue.MoviePipelineImageSequenceOutput_PNG)
@@ -122,7 +122,7 @@ def build():
     out.file_name_format="clip_{frame_number}"
     out.output_directory=ue.DirectoryPath(str(root/"frames"))
     if not ue.EditorAssetLibrary.save_loaded_asset(config):
-        raise RuntimeError("MRQ-Preset nicht gespeichert")
+        raise RuntimeError("MRQ preset was not saved")
 
 
 if __name__=="__main__":

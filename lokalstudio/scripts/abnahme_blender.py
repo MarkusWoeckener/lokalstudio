@@ -19,7 +19,7 @@ def surface(ob, graph, geometry):
     try:
         mesh.calc_loop_triangles()
         if not mesh.loop_triangles:
-            raise ValueError("Leeres Mesh: " + obj.name)
+            raise ValueError("Empty mesh: " + obj.name)
         uv = mesh.uv_layers.active
         invalid_uv = 0
         if uv:
@@ -49,7 +49,7 @@ def main():
     recipe, output = map(Path, sys.argv[sys.argv.index("--")+1:])
     data = json.loads(recipe.read_text(encoding="utf-8-sig"))
     if not data["frames"] or not data["assets"]:
-        raise ValueError("Posen und Assetsatz angeben.")
+        raise ValueError("Specify poses and an asset set.")
     scene = bpy.context.scene
     report = []
     detailed = {item["object"] for item in data.get("stacks", [])}
@@ -71,7 +71,7 @@ def main():
             active = {o.name for o in group.all_objects if o.type in ("MESH","CURVE","SURFACE","FONT","META")
                       and o.name in scene.objects}
             if not active:
-                raise ValueError("Leere Assetgruppe: " + name)
+                raise ValueError("Empty asset group: " + name)
             members.update(active)
         total = sum(mesh(name)["triangles"] for name in members)
         budget = data["budget"]
@@ -96,12 +96,12 @@ def main():
             surface_distance = 0.0 if hits else None
             clearance = item.get("min_clearance", 0)
             if not math.isfinite(clearance) or clearance < 0:
-                raise ValueError("Endlichen, nichtnegativen Mindestabstand angeben.")
+                raise ValueError("Specify a finite, nonnegative minimum distance.")
             if clearance > 0 and not item.get("closed_obstacle"):
-                raise ValueError("Ein positiver Außenabstand erfordert closed_obstacle.")
+                raise ValueError("A positive exterior clearance requires closed_obstacle.")
             if item.get("closed_obstacle"):
                 if b["inconsistent_edges"] or b["volume"] <= 0:
-                    raise ValueError("Vorzeichen setzt einen geschlossenen, konsistent orientierten Hinderniskörper voraus.")
+                    raise ValueError("Signed distances require a closed obstacle mesh with consistent face orientation.")
                 min_distance = min(signed_contact(b["tree"], v)[2] for v in a["vertices"])
                 if not hits:
                     body_faces = [tuple(b["vertices"][i] for i in face) for face in b["faces"]]
@@ -114,7 +114,7 @@ def main():
             start,end = Vector(item["start"]),Vector(item["end"])
             direction = end-start
             if direction.length == 0:
-                raise ValueError("Messstrecke hat Länge null.")
+                raise ValueError("Measurement segment has zero length.")
             hits = [n for n in item["objects"] if mesh(n)["tree"].ray_cast(start,direction.normalized(),direction.length)[0] is not None]
             result(item["name"], bool(hits) == item["expect_hit"], hit_objects=hits)
         for item in data.get("alignments", []):
@@ -128,7 +128,7 @@ def main():
     passed = all(row["passed"] for row in report)
     output.write_text(json.dumps({"passed":passed,"checks":report}, ensure_ascii=False, indent=2),encoding="utf-8")
     if not passed:
-        raise ValueError("Ein oder mehrere Grenzwerte verletzt. Messprotokoll: " + str(output))
+        raise ValueError("One or more limits were exceeded. Measurement log: " + str(output))
 
 
 main()

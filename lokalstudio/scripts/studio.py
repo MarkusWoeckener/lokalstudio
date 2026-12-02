@@ -27,7 +27,7 @@ def program(name, candidates):
     for candidate in ([explicit] if explicit else [shutil.which(name), *candidates]):
         if candidate and Path(candidate).is_file():
             return str(Path(candidate).resolve())
-    raise ValueError(f"{name} fehlt. LOKALSTUDIO_{name.upper()} auf die Programmdatei setzen.")
+    raise ValueError(f"Cannot find {name}. Set LOKALSTUDIO_{name.upper()} to the executable path.")
 
 
 def blender():
@@ -44,7 +44,7 @@ def ffmpeg():
 def new_path(name):
     path = Path(name).resolve()
     if path.exists():
-        raise ValueError(f"Ziel existiert bereits: {path}")
+        raise ValueError(f"Destination already exists: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -76,7 +76,7 @@ def review(args):
     with Image.open(args.a) as first, Image.open(args.b) as second:
         a, b = first.convert("RGB"), second.convert("RGB")
     if a.size != b.size:
-        raise ValueError("Für den Pixelvergleich müssen beide Bilder dieselben Abmessungen haben.")
+        raise ValueError("Pixel comparison requires two images with identical dimensions.")
     delta = ImageChops.difference(a, b)
     diff = ImageStat.Stat(delta)
     def exposure(img):
@@ -132,7 +132,7 @@ def camera_views(args):
 def number(value, label, lower, upper):
     value = float(value)
     if not math.isfinite(value) or not lower <= value <= upper:
-        raise ValueError(f"Ungültiger Wert für {label}")
+        raise ValueError(f"Invalid value for {label}")
     return value
 
 
@@ -142,7 +142,7 @@ def assemble(args):
     fps = number(plan["fps"], "fps", 0.01, 240)
     dest = new_path(args.output)
     if dest.suffix.lower() != ".mp4":
-        raise ValueError("Als Ausgabe eine .mp4-Datei angeben.")
+        raise ValueError("Choose an .mp4 file for output.")
     with tempfile.TemporaryDirectory(prefix="studio-", dir=dest.parent) as tmp:
         folder = Path(tmp)
         count = 0
@@ -152,25 +152,25 @@ def assemble(args):
             if "pattern" in shot:
                 pattern = shot["pattern"]
                 if Path(pattern).name != pattern or not pattern.lower().endswith(".png"):
-                    raise ValueError("Das Bildmuster muss ein PNG-Dateiname sein.")
+                    raise ValueError("The frame pattern must be a PNG filename.")
                 start, end = shot["start"], shot["end"]
                 if pattern.format(frame=0) == pattern.format(frame=1):
-                    raise ValueError("Im Muster fehlt die wechselnde Bildnummer {frame}.")
+                    raise ValueError("The pattern must include the variable frame number {frame}.")
             else:
                 pattern = "frame-{frame:06}.png"
                 meta = json.loads((frames / "frames.json").read_text(encoding="utf-8-sig"))
                 if not math.isclose(fps, meta["fps"], rel_tol=1e-6):
-                    raise ValueError(f"Abweichende Bildrate in {frames}")
+                    raise ValueError(f"Frame rate mismatch in {frames}")
                 start, end = shot.get("start", meta["start"]), shot.get("end", meta["end"])
                 if start < meta["start"] or end > meta["end"]:
-                    raise ValueError(f"Schnittbereich außerhalb der Bildfolge in {frames}")
+                    raise ValueError(f"Cut range outside the frame sequence in {frames}")
             if start > end:
-                raise ValueError(f"Ungültiger Schnittbereich in {frames}")
+                raise ValueError(f"Invalid cut range in {frames}")
             for index in range(start, end + 1):
                 source = frames / pattern.format(frame=index)
                 with Image.open(source) as im:
                     if size and im.size != size:
-                        raise ValueError(f"Abweichende Bildgröße in {source}")
+                        raise ValueError(f"Frame dimensions differ in {source}")
                     size = im.size
                 target = folder / f"{count:08}.png"
                 try:
@@ -179,7 +179,7 @@ def assemble(args):
                     shutil.copyfile(source, target)
                 count += 1
         if not count:
-            raise ValueError("Der Schnittplan enthält keine Bilder.")
+            raise ValueError("The edit plan contains no frames.")
         cmd = [ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-framerate", str(fps),
                "-i", str(folder / "%08d.png")]
         filters = []
@@ -210,14 +210,14 @@ def assemble(args):
         if "grade" in plan:
             grade = plan["grade"]
             if not isinstance(grade, dict):
-                raise ValueError("grade muss ein JSON-Objekt mit Farbparametern sein.")
+                raise ValueError("grade must be a JSON object with color parameters.")
             unknown = set(grade) - {"lut", "contrast", "brightness", "saturation", "gamma"}
             if unknown:
-                raise ValueError(f"Unbekannte Farbkorrektur: {sorted(unknown)}")
+                raise ValueError(f"Unknown color correction: {sorted(unknown)}")
             if "lut" in grade:
                 source_lut = (planfile.parent / grade["lut"]).resolve(strict=True)
                 if source_lut.suffix.lower() != ".cube":
-                    raise ValueError("Eine 3D-LUT im .cube-Format angeben.")
+                    raise ValueError("Specify a 3D LUT in .cube format.")
                 shutil.copyfile(source_lut, folder / "studio.cube")
                 video_filters.append("lut3d=file=studio.cube")
             contrast = number(grade.get("contrast", 1), "Kontrast", 0, 4)
@@ -234,40 +234,40 @@ def assemble(args):
                     "-movflags", "+faststart", str(movie)])
         subprocess.run(cmd, check=True, cwd=folder)
         movie.rename(dest)
-    print(f"{dest}: {count} Bilder, {fps:g} fps, {count/fps:.3f} s")
+    print(f"{dest}: {count} frames, {fps:g} fps, {count/fps:.3f} s")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    new = sub.add_parser("example", help="Bearbeitbare Blender-Szene mit Kamerafahrt erstellen")
+    new = sub.add_parser("example", help="Create an editable Blender scene with a moving camera")
     new.add_argument("output")
     new.add_argument("--roughness", type=float, default=0.72)
     new.add_argument("--mist", type=float, default=0)
-    frames = sub.add_parser("render", help="Blender-Datei in einen neuen PNG-Bildordner rendern")
+    frames = sub.add_parser("render", help="Render a Blender file to a new directory of PNG frames")
     frames.add_argument("blend")
     frames.add_argument("output")
     frames.add_argument("--start", type=int)
     frames.add_argument("--end", type=int)
-    frames.add_argument("--scale", type=int, help="Auflösung in Prozent")
-    frames.add_argument("--samples", type=int, help="Cycles-Samples je Pixel")
-    views = sub.add_parser("views", help="Standbild aus benannten Szenenkameras, optional für eine Sammlung")
+    frames.add_argument("--scale", type=int, help="Resolution as a percentage")
+    frames.add_argument("--samples", type=int, help="Cycles samples per pixel")
+    views = sub.add_parser("views", help="Render a still from named scene cameras, optionally for a single collection")
     views.add_argument("blend")
     views.add_argument("output")
-    views.add_argument("--camera", action="append", required=True, help="Exakter Kameraname, wiederholbar")
-    views.add_argument("--collection", help="Sammlung einschließlich ihrer Untersammlungen")
+    views.add_argument("--camera", action="append", required=True, help="Exact camera name (repeatable)")
+    views.add_argument("--collection", help="Collection including its subcollections")
     views.add_argument("--scale", type=int, choices=range(1, 101), metavar="1–100", default=100)
-    asset = sub.add_parser("asset", help="Modell vermessen, prüfen und optional als GLB und vier Ansichten ausgeben")
+    asset = sub.add_parser("asset", help="Measure and check a model, optionally exporting a GLB and four views")
     asset.add_argument("blend")
     asset.add_argument("output")
     asset.add_argument("--prefix", action="append", default=[])
     asset.add_argument("--glb", action="store_true")
     asset.add_argument("--views", action="store_true")
-    compare = sub.add_parser("compare", help="Zwei Bilder bei identischen Abmessungen vergleichen")
+    compare = sub.add_parser("compare", help="Compare two images with identical dimensions")
     compare.add_argument("a")
     compare.add_argument("b")
     compare.add_argument("output")
-    cut = sub.add_parser("cut", help="Schnitte und Tonspuren aus JSON zu MP4 zusammenführen")
+    cut = sub.add_parser("cut", help="Combine cuts and audio tracks from JSON into an MP4")
     cut.add_argument("plan")
     cut.add_argument("output")
     args = parser.parse_args()
@@ -275,9 +275,9 @@ def main():
         run_blender("build_arch.py", [new_path(args.output), "--roughness", args.roughness, "--mist", args.mist])
     elif args.command == "render":
         if args.scale is not None and not 1 <= args.scale <= 100:
-            parser.error("Auflösung muss zwischen 1 und 100 Prozent liegen")
+            parser.error("Resolution must be between 1 and 100 percent")
         if args.samples is not None and args.samples < 1:
-            parser.error("Mindestens ein Sample angeben")
+            parser.error("Specify at least one sample")
         render(args)
     elif args.command == "views":
         camera_views(args)

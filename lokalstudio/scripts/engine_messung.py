@@ -1,4 +1,4 @@
-"""Messpunkte und Grenzwerte für frei gewählte Engine-Aufnahmen prüfen."""
+"""Check measurement points and limits in engine captures."""
 
 import argparse
 from collections import defaultdict
@@ -25,12 +25,12 @@ def load_frames(plan, base, staging):
             with path.open("rb") as stream:
                 hashes[path] = hashlib.file_digest(stream, "sha256").hexdigest()
         if "sha256" in item and item["sha256"].lower() != hashes[path]:
-            raise ValueError("Quellfassung weicht vom Rezept ab: " + str(path))
+            raise ValueError("Source revision differs from the recipe: " + str(path))
         sources[name] = {**item, "sha256": hashes[path]}
         if "frame" in item:
             idx = item["frame"]
             if type(idx) is not int or idx < 0:
-                raise ValueError("Frame muss eine nullbasierte nichtnegative Ganzzahl sein.")
+                raise ValueError("Frame must be a zero-based, nonnegative integer.")
             videos[path].append((name, idx))
         else:
             with Image.open(path) as im:
@@ -66,7 +66,7 @@ def load_frames(plan, base, staging):
         )
         images = sorted(folder.glob("*.png"))
         if len(images) != len(indices):
-            raise ValueError("Ausgewählter Frame fehlt in " + path.name)
+            raise ValueError("Selected frame missing from " + path.name)
         decoded = {}
         for idx, file in zip(indices, images):
             with Image.open(file) as im:
@@ -81,13 +81,13 @@ def crop(image, rule):
         x, y = rule["punkt_xy"]
         radius = rule.get("radius_px", 0)
         if type(radius) is not int or radius < 0:
-            raise ValueError("Ungültiger Punktradius.")
+            raise ValueError("Invalid point radius.")
         rect = [x - radius, y - radius, x + radius + 1, y + radius + 1]
     else:
         rect = rule.get("box_xyxy", [0, 0, w, h])
     x, y, right, bottom = rect
     if not all(type(v) is int for v in rect) or not (0 <= x < right <= w and 0 <= y < bottom <= h):
-        raise ValueError("Messfeld außerhalb des Bildes: " + str(rect))
+        raise ValueError("Measurement region outside the image: " + str(rect))
     return image[y:bottom, x:right].astype(np.float32)
 
 
@@ -98,7 +98,7 @@ def color_mask(image, rule):
         or upper.shape != (3,)
         or not np.all((0 <= lower) & (lower <= upper) & (upper <= 255))
     ):
-        raise ValueError("RGB-Grenzen ungültig.")
+        raise ValueError("Invalid RGB limits.")
     return np.all((image >= lower) & (image <= upper), axis=2)
 
 
@@ -112,23 +112,23 @@ def measure(frames, rule):
         return float(color_mask(a, rule).mean())
     other = frames[rule["vergleich"]]
     if image.shape != other.shape:
-        raise ValueError("Vergleichsbilder müssen identisch groß sein.")
+        raise ValueError("Comparison images must have identical dimensions.")
     b = crop(other, rule)
     if kind == "rgb_mae":
         return float(np.abs(a - b).mean())
     if kind == "aenderungsanteil":
         threshold = float(rule["kanalschwelle"])
         if not 0 <= threshold <= 255:
-            raise ValueError("Kanalschwelle außerhalb von 0–255.")
+            raise ValueError("Channel threshold outside 0–255.")
         return float((np.max(np.abs(b - a), axis=2) > threshold).mean())
     if kind not in ("bewegung_x", "bewegung_y"):
-        raise ValueError("Unbekannte Messung: " + str(kind))
+        raise ValueError("Unknown measurement: " + str(kind))
     centers = []
     for data in (a, b):
         y, x = np.nonzero(color_mask(data, rule))
         minimum = rule.get("min_pixel", 1)
         if type(minimum) is not int or minimum < 1:
-            raise ValueError("min_pixel muss positiv sein.")
+            raise ValueError("min_pixel must be positive.")
         if len(x) < minimum:
             return None
         centers.append(float(np.median(x if kind == "bewegung_x" else y)))
@@ -143,14 +143,14 @@ def main():
     out = new_path(args.bericht)
     recipe = json.loads(args.rezept.read_text("utf-8-sig"))
     if not recipe["regeln"]:
-        p.error("Mindestens eine Regel erforderlich.")
+        p.error("Provide at least one rule.")
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         frames, sources = load_frames(recipe, args.rezept.resolve().parent, Path(tmp))
     results = []
     for rule in recipe["regeln"]:
         low, high = rule["bereich"]
         if not np.isfinite([low, high]).all() or low > high:
-            p.error("Ungültiger Akzeptanzbereich.")
+            p.error("Invalid acceptance range.")
         value = measure(frames, rule)
         results.append(
             {
@@ -165,7 +165,7 @@ def main():
     report = {"bestanden": passed, "regeln": results, "bilder": sources}
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf8")
     for r in results:
-        print(f"{r['name']}: {r['wert']} | {r['soll']} | {'OK' if r['bestanden'] else 'FEHLER'}")
+        print(f"{r['name']}: {r['wert']} | {r['soll']} | {'OK' if r['bestanden'] else 'FAIL'}")
     return 0 if passed else 2
 
 

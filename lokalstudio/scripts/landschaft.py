@@ -1,4 +1,4 @@
-"""Modulare Küstenlandschaft in Blender. Mit --background --python-exit-code 1 ausführen."""
+"""Create a modular coastal landscape in Blender. Run with --background --python-exit-code 1."""
 
 import argparse
 import math
@@ -208,22 +208,22 @@ def camera(scene, group):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--demo", action="store_true", help="Leere Übungsszene mit Kamera anlegen")
-    parser.add_argument("--camera", action="store_true", help="Küstenkamera erzeugen und aktivieren")
-    parser.add_argument("--parts", default=",".join(PARTS), help="Kommagetrennt: "+", ".join(PARTS))
-    parser.add_argument("--density", type=float, default=0.18, help="Maximale Nebeldichte")
-    parser.add_argument("--drift", type=float, default=1.6, help="Texturversatz zwischen Bild 1 und 96")
+    parser.add_argument("--demo", action="store_true", help="Create an empty practice scene with a camera")
+    parser.add_argument("--camera", action="store_true", help="Create and activate a coastal camera")
+    parser.add_argument("--parts", default=",".join(PARTS), help="Comma-separated: "+", ".join(PARTS))
+    parser.add_argument("--density", type=float, default=0.18, help="Maximum fog density")
+    parser.add_argument("--drift", type=float, default=1.6, help="Texture offset between frames 1 and 96")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     parts = {item.strip() for item in args.parts.split(",")}
     if parts - set(PARTS):
-        parser.error("Unbekannter Teil. Gültig: "+", ".join(PARTS))
+        parser.error("Unknown part. Valid parts: "+", ".join(PARTS))
     if not math.isfinite(args.density) or args.density < 0 or not math.isfinite(args.drift):
-        parser.error("Endliche Dichte ≥0 und endlichen Versatz angeben.")
+        parser.error("Specify a finite nonnegative density and a finite offset.")
     output = args.output.resolve()
     if output.exists() or output.suffix.lower() != ".blend":
-        parser.error("Als Ausgabe eine neue .blend-Datei angeben.")
+        parser.error("Choose a new .blend file for output.")
     if args.demo and bpy.data.filepath:
-        parser.error("--demo nur mit leerem Start verwenden.")
+        parser.error("Use --demo only when starting with an empty scene.")
     if args.demo:
         bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene

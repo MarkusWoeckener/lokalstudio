@@ -1,4 +1,4 @@
-"""Lokale Feedfassung, Beitragsentwurf und auf Wunsch eine vorbereitete Git-Arbeitskopie."""
+"""Prepare a local feed video, a draft post and an optional Git working copy."""
 
 import argparse
 import json
@@ -18,15 +18,15 @@ def main():
     p.add_argument("--format", choices=["9:16","1:1","16:9"], required=True)
     p.add_argument("--breite", type=int, default=1080)
     p.add_argument("--titel", required=True)
-    p.add_argument("--post", help="Eigener Entwurfstext. Standard verwendet Titel und Ausgabeformat.")
-    p.add_argument("--repo", action="store_true", help="Ausdrücklich eine rein lokale Git-Arbeitskopie vorbereiten.")
+    p.add_argument("--post", help="Custom draft text. Defaults to the title and output format.")
+    p.add_argument("--repo", action="store_true", help="Prepare a local Git working copy.")
     a=p.parse_args()
     if not (16 <= a.breite <= 4096 and a.breite % 2 == 0 and a.titel.strip()):
-        p.error("Gerade Breite zwischen 16 und 4096 und einen Titel angeben.")
+        p.error("Specify an even width between 16 and 4096 and a title.")
     body = a.post.strip() if a.post else f"Eine Filmstudie im Format {a.format}."
     text=a.titel.strip()+"\n\n"+body+"\n"
     if re.search(r"(?i)(?<![\w])(?:[a-z]:[\\/]|/users/|/home/|\\\\[^\s\\]+\\)|[\w.+-]+@[\w.-]+\.\w{2,}",text):
-        p.error("Beitragsentwurf enthält einen lokalen Pfad oder eine E-Mail-Adresse. Öffentlichen Text prüfen.")
+        p.error("The draft contains a local path or email address. Review the text before publishing.")
     width=a.breite
     x,y=map(int,a.format.split(":"))
     height=2*round(width*y/(2*x))
@@ -45,7 +45,7 @@ def main():
                         "-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(video)],check=True)
         info=streams(video)
         if info["bildgroesse"] != [width,height]:
-            raise ValueError("Die dekodierten Abmessungen entsprechen nicht dem Auftrag.")
+            raise ValueError("Decoded dimensions differ from the requested dimensions.")
         (stage/"Beitrag.txt").write_text(text,"utf8")
         report=dict(format=a.format,quelle_sha256=digest(source),film_sha256=digest(video),
                     beitrag_sha256=digest(stage/"Beitrag.txt"),dekodiert=info,

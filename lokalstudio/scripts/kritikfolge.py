@@ -1,4 +1,4 @@
-"""Lokale Panelurteile kalibrieren, Korrekturen priorisieren und mehrere Prüfrunden vergleichen."""
+"""Calibrate local panel ratings, prioritize corrections and compare review rounds."""
 
 import argparse
 import json
@@ -14,11 +14,11 @@ def evaluation(root, item):
     path = (root / item["bericht"]).resolve(strict=True)
     filehash = digest(path)
     if item.get("bericht_sha256", filehash) != filehash:
-        raise ValueError("Der Panelbericht wurde ausgetauscht.")
+        raise ValueError("The panel report was replaced.")
     data = read(path)
     candidate = item["kandidat"]
     if (not data.get("modell") and data.get("quelle") != "Pixelmessung") or candidate not in data.get("kandidaten", {}):
-        raise ValueError("Vollständiger automatischer Panelbefund mit benanntem Kandidaten erforderlich.")
+        raise ValueError("Provide a complete automated panel result with a named candidate.")
     by_name = {}
     reviewers = None
     for criterion in data["criteria"]:
@@ -27,9 +27,9 @@ def evaluation(root, item):
         roles = {r["reviewer"]: r["bewertungen"][candidate] for r in criterion["observations"]}
         values = [r["wert"] for r in roles.values()]
         if len(roles) < 2 or len(roles) != len(criterion["observations"]) or name in by_name:
-            raise ValueError("Jedes Kriterium und jede Prüferrolle muss eindeutig sein.")
+            raise ValueError("Each criterion and reviewer role must be unique.")
         if reviewers is not None and reviewers != set(roles):
-            raise ValueError("Unterschiedliche Rollen zwischen Kriterien.")
+            raise ValueError("Reviewer roles differ between criteria.")
         reviewers = set(roles)
         minimum = data["panelregeln"].get(name, {}).get("minimum", 3)
         if (
@@ -37,7 +37,7 @@ def evaluation(root, item):
             or minimum not in (1, 2, 3)
             or any(v is not None and (type(v) is not int or not 0 <= v <= 3) for v in values)
         ):
-            raise ValueError("Bewertung außerhalb der Panelskala.")
+            raise ValueError("Rating outside the panel scale.")
         status = (
             "erfüllt"
             if all(v is not None and v >= minimum for v in values)
@@ -46,7 +46,7 @@ def evaluation(root, item):
             else "Nachprüfung"
         )
         if verdict["minimum"] != minimum or verdict["status"] != status or values != verdict["werte"]:
-            raise ValueError("Widerspruch zwischen Einzelwerten und Urteil für " + name)
+            raise ValueError("Individual scores disagree with the verdict for " + name)
         by_name[name] = dict(
             status=status,
             minimum=minimum,
@@ -87,12 +87,12 @@ def compare(root, plan):
         row, settings = evaluation(root, item)
         if rounds and (settings != baseline or row["referenz_sha256"] != rounds[0]["referenz_sha256"]):
             raise ValueError(
-                "Modell, Vorlage, Prüfrollen, Kriterien, Ausschnitte und Frameauswahl zwischen den Runden beibehalten."
+                "Use the same model, reference, reviewer roles, criteria, crops and frame selection across rounds."
             )
         rounds.append(row)
         baseline = settings
     if not rounds:
-        raise ValueError("Mindestens eine Prüfrunde erforderlich.")
+        raise ValueError("Provide at least one review round.")
     controls = []
     coverage = {name: set() for name in baseline["kriterien"]}
     known = {}
@@ -100,23 +100,23 @@ def compare(root, plan):
         row, settings = evaluation(root, item)
         if settings != baseline:
             raise ValueError(
-                "Kalibrierung muss dieselben Rollen, Kriterien, Ausschnitte und Bewertungsschwellen verwenden."
+                "Calibration requires the same roles, criteria, crops and rating thresholds."
             )
         if any(
             (row["referenz_sha256"], row["sha256"]) == (r["referenz_sha256"], r["sha256"]) for r in rounds
         ):
-            raise ValueError("Für die Kalibrierung getrennte Kontrollproben verwenden.")
+            raise ValueError("Use separate control samples for calibration.")
         if not item["soll"] or set(item["soll"]) - coverage.keys():
-            raise ValueError("Ungültige Kriterien für die Kalibrierung.")
+            raise ValueError("Invalid calibration criteria.")
         results = []
         for name, expected in item["soll"].items():
             if expected not in ("erfüllt", "verfehlt"):
                 raise ValueError(
-                    "Ein Kontrollbild braucht ein vorgegebenes erfülltes oder verfehltes Merkmal."
+                    "Give each control image a feature that is expected to pass or fail."
                 )
             identity = row["referenz_sha256"], row["sha256"], name
             if known.setdefault(identity, expected) != expected:
-                raise ValueError("Widersprüchliches Soll für dieselbe Kontrollprobe.")
+                raise ValueError("Conflicting expectations for the same control sample.")
             coverage[name].add(expected)
             criterion = row["kriterien"][name]
             roles = {
@@ -146,10 +146,10 @@ def compare(root, plan):
     level = {"kritisch": 0, "erheblich": 1, "gering": 2}
     caps = plan.get("obergrenzen", {})
     if set(caps) - coverage.keys() or any(not math.isfinite(v) or not 0 <= v <= 3 for v in caps.values()):
-        raise ValueError("Obergrenzen auf der Berichtsskala 0 bis 3 je benanntes Kriterium angeben.")
+        raise ValueError("Specify an upper limit on the 0–3 report scale for each named criterion.")
     noise = plan.get("aenderungstoleranz", 0)
     if not math.isfinite(noise) or not 0 <= noise <= 3:
-        raise ValueError("Änderungstoleranz auf der Berichtsskala 0 bis 3 angeben.")
+        raise ValueError("Specify a change tolerance on the 0–3 report scale.")
     for index, row in enumerate(rounds):
         previous = rounds[index - 1] if index else None
         pending = []
@@ -224,7 +224,16 @@ def main():
     report = compare(a.plan.resolve().parent, read(a.plan))
     save(new_path(a.bericht), report)
     last = report["runden"][-1]
-    print(last["entscheidung"], *last["naechste_merkmale"], sep="\n")
+    messages = {
+        "Kalibrierung nachprüfen": "Recheck the calibration.",
+        "Unklare oder strittige Beobachtung nachprüfen": "Recheck unclear or disputed observations.",
+        "Panelwiderspruch nachprüfen": "Recheck conflicting panel ratings.",
+        "Pflichtmerkmale erfüllt": "All required features passed.",
+        "Gleiche Fassung erneut gemessen": "The same revision was measured again.",
+        "Kein belegter Fortschritt": "No measurable progress.",
+        "Priorisierte Korrektur": "Correct the following features in priority order.",
+    }
+    print(messages[last["entscheidung"]], *last["naechste_merkmale"], sep="\n")
     return 2 if a.verbindlich and last["entscheidung"] != "Pflichtmerkmale erfüllt" else 0
 
 

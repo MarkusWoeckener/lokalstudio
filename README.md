@@ -6,7 +6,7 @@
 
 Lokalstudio is a toolkit for local 3D production. Compare a model with a reference photograph, study a material under two lighting setups, or turn a Blender scene into a film with sound. Use it with any agent that can read local files and run commands, or run it directly with Python.
 
-The installation instructions, quick start, specialist guides and material galleries are available in English and German. Parts of the command-line output are still in German. [Track the English translation](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
+The installation instructions, quick start, specialist guides and material galleries are available in English and German. Command help and terminal diagnostics are in English. Use the command names, plan keys and material IDs as documented. [Track the English translation](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Get started on Windows
 
@@ -39,7 +39,7 @@ Original code and documentation are covered by the [MIT license](lokalstudio/LIC
 
 Lokalstudio ist ein Werkzeugkasten für lokale 3D-Produktion. Du kannst ein Modell mit einem Referenzfoto vergleichen, eine Oberfläche unter zwei Beleuchtungen beurteilen oder aus einer Blender-Szene einen Film mit Ton erstellen. Nutze den Skill mit einem Agenten, der lokale Dateien lesen und Befehle ausführen kann, oder direkt mit Python.
 
-Installationsanleitung, Schnelleinstieg, Fachanleitungen und Materialgalerien sind auf Deutsch und Englisch verfügbar. Teile der Konsolenausgabe sind weiterhin auf Deutsch. [Stand der englischen Übersetzung](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
+Installationsanleitung, Schnelleinstieg, Fachanleitungen und Materialgalerien sind auf Deutsch und Englisch verfügbar. Kommandohilfe und Terminalmeldungen erscheinen auf Englisch. Befehlsnamen, Planschlüssel und Material-IDs gelten wie dokumentiert. [Stand der englischen Übersetzung](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Einstieg unter Windows
 

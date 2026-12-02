@@ -1,4 +1,4 @@
-"""Figur aus zwei registrierten Silhouetten, körpernahes Kleidungsstück und gedrehte Requisite."""
+"""Build a figure from two aligned silhouettes, create a fitted garment or turn a prop on a lathe."""
 import argparse
 import itertools
 import json
@@ -17,17 +17,17 @@ from studio import new_path, run_blender
 def load_mask(path, mode):
     with Image.open(path) as im:
         if mode == "alpha" and "A" not in im.getbands():
-            raise ValueError(f"Alphakanal fehlt: {path}")
+            raise ValueError(f"Missing alpha channel: {path}")
         raw = np.array(im.getchannel("A") if mode == "alpha" else im.convert("L"))
     mask = raw < 128 if mode == "dunkel" else raw >= 128
     if not mask.any() or mask.all():
-        raise ValueError(f"Keine isolierte Silhouette: {path}")
+        raise ValueError(f"No isolated silhouette: {path}")
     return mask
 
 
 def silhouette_fit(reference, candidate, overlay_path):
     if reference.shape != candidate.shape:
-        raise ValueError("Für den Konturvergleich müssen die Bildgrößen übereinstimmen.")
+        raise ValueError("Contour comparison requires images of the same dimensions.")
     overlap = reference & candidate
     combined = np.stack([reference, candidate, overlap], axis=-1).astype(np.uint8)*255
     Image.fromarray(combined).save(overlay_path)
@@ -84,30 +84,30 @@ def surface_net(field):
         corners[invert] = corners[invert, ::-1]
         faces.append(corners)
     if not len(vertices) or not faces:
-        raise ValueError("Silhouetten ergeben keinen Körper.")
+        raise ValueError("The silhouettes do not define a body.")
     indices = np.concatenate(faces)
     if indices.min() < 0:
-        raise ValueError("Die Kontur überschreitet das Modellraster.")
+        raise ValueError("The outline extends beyond the model grid.")
     return vertices, indices
 
 
 def figur(args, staging, tmp):
     if not 32 <= args.raster <= 140 or not math.isfinite(args.hoehe) or args.hoehe <= 0:
-        raise ValueError("Rasterhöhe 32–140 und positive physische Höhe angeben.")
+        raise ValueError("Specify a grid height of 32–140 and a positive physical height.")
     front, side = (load_mask(f, args.maske) for f in (args.front, args.seite))
     if front.shape[0] != side.shape[0]:
-        raise ValueError("Vorlagen brauchen dieselbe Pixelhöhe, Grundlinie und denselben Abbildungsmaßstab.")
+        raise ValueError("References need the same pixel height, baseline and scale.")
     top, bottom = np.where(front.any(axis=1) | side.any(axis=1))[0][[0,-1]]
     if max(abs(np.where(mask.any(axis=1))[0][0]-top) for mask in (front, side)) > 2 or any(
             bottom-np.where(mask.any(axis=1))[0][-1] > 2 for mask in (front, side)):
-        raise ValueError("Scheitel und Standlinie beider Silhouetten zuerst aufeinander ausrichten.")
+        raise ValueError("Align the top and baseline of both silhouettes first.")
     scale = args.raster / (bottom-top+1)
     def crop(mask):
         left, right = np.where(mask.any(axis=0))[0][[0,-1]]
         region = mask[top:bottom+1,left:right+1]
         w = max(2, round(region.shape[1]*scale))
         if w > 256:
-            raise ValueError("Motiv ist für das gewählte Raster zu breit. Rasterhöhe verkleinern.")
+            raise ValueError("The subject is too wide for the selected grid. Reduce the grid height.")
         return np.array(Image.fromarray(region.astype('uint8')*255).resize((w, args.raster),
                         Image.Resampling.BOX)) >= 128
     front, side = map(crop, (front, side))
@@ -131,7 +131,7 @@ def figur(args, staging, tmp):
         if np.all(uses == 2):
             break
     else:
-        raise ValueError("Konturen ergeben mehrdeutige Verzweigungen. Rasterhöhe oder Silhouette ändern.")
+        raise ValueError("The outlines produce ambiguous branches. Change the grid height or silhouette.")
     vertices = raw - np.array([(nx+1)/2, (ny+1)/2, raw[:,2].min()])
     vertices *= args.hoehe / vertices[:,2].max()
     data = tmp / "figur.npz"
@@ -182,29 +182,29 @@ def example_masks(staging):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="op", required=True)
-    sheets = sub.add_parser("vorlagen", help="Zwei neu gezeichnete Übungssilhouetten erzeugen")
-    outlines = sub.add_parser("konturvergleich", help="Zwei bereits ausgerichtete Silhouetten vergleichen")
+    sheets = sub.add_parser("vorlagen", help="Generate two practice silhouettes")
+    outlines = sub.add_parser("konturvergleich", help="Compare two aligned silhouettes")
     outlines.add_argument("referenz", type=Path)
     outlines.add_argument("kandidat", type=Path)
     for option in ("--referenzmaske", "--kandidatmaske"):
         outlines.add_argument(option, choices=["hell", "dunkel", "alpha"], default="alpha")
-    fig = sub.add_parser("figur", help="Figur aus frontaler und seitlicher binärer Silhouette")
+    fig = sub.add_parser("figur", help="Build a figure from binary front and side silhouettes")
     fig.add_argument("--front", type=Path, required=True)
     fig.add_argument("--seite", type=Path, required=True)
     fig.add_argument("--maske", choices=["hell","dunkel","alpha"], default="hell")
-    fig.add_argument("--hoehe", type=float, required=True, help="Modellhöhe in Metern")
-    fig.add_argument("--raster", type=int, default=80, help="Vertikale Abtastung 32–140")
-    dress = sub.add_parser("kleidung", help="Oberflächenabschnitt als körpernahes Kleidungsstück ableiten")
+    fig.add_argument("--hoehe", type=float, required=True, help="Model height in metres")
+    fig.add_argument("--raster", type=int, default=80, help="Vertical sampling resolution (32–140)")
+    dress = sub.add_parser("kleidung", help="Derive a fitted garment from part of the body surface")
     dress.add_argument("blend", type=Path)
     dress.add_argument("--koerper", required=True)
-    dress.add_argument("--unten", type=float, default=.50, help="Höhenanteil für den unteren Saum")
-    dress.add_argument("--oben", type=float, default=.63, help="Höhenanteil für den oberen Saum")
-    dress.add_argument("--abstand", type=float, default=.007, help="Freiraum in m")
-    dress.add_argument("--staerke", type=float, default=.002, help="Stoffdicke in m")
-    prop = sub.add_parser("requisite", help="Gedrehte Spule mit durchgehender Bohrung und gefasten Rändern")
-    prop.add_argument("--radius", type=float, default=.040, help="Außenradius in m")
-    prop.add_argument("--hoehe", type=float, default=.095, help="Höhe in m")
-    prop.add_argument("--bohrung", type=float, default=.010, help="Bohrungsradius in m")
+    dress.add_argument("--unten", type=float, default=.50, help="Lower hem as a fraction of body height")
+    dress.add_argument("--oben", type=float, default=.63, help="Upper hem as a fraction of body height")
+    dress.add_argument("--abstand", type=float, default=.007, help="Clearance in metres")
+    dress.add_argument("--staerke", type=float, default=.002, help="Fabric thickness in metres")
+    prop = sub.add_parser("requisite", help="Turn a spool with a through-hole and beveled edges")
+    prop.add_argument("--radius", type=float, default=.040, help="Outer radius in metres")
+    prop.add_argument("--hoehe", type=float, default=.095, help="Height in metres")
+    prop.add_argument("--bohrung", type=float, default=.010, help="Bore radius in metres")
     for parser in (sheets,fig,dress,prop,outlines):
         parser.add_argument("--ausgabe", required=True)
     args = cli.parse_args()
@@ -221,18 +221,18 @@ def main():
             report.update(referenz=str(args.referenz.resolve()), kandidat=str(args.kandidat.resolve()),
                           referenzmaske=args.referenzmaske, kandidatmaske=args.kandidatmaske)
             (staging / "konturen.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-            print(f"Überdeckung {report['iou']:.4f}, fehlend {report['fehlen_px']} px, zusätzlich {report['zusaetzlich_px']} px.")
+            print(f"Overlap {report['iou']:.4f}, missing {report['fehlen_px']} px, extra {report['zusaetzlich_px']} px.")
         elif args.op == "figur":
             figur(args, staging, Path(tmp))
         elif args.op == "kleidung":
             if not 0 <= args.unten < args.oben <= 1 or not 0 < args.staerke <= args.abstand:
-                raise ValueError("Höhenanteile 0–1 und 0 < Stoffdicke ≤ Abstand wählen.")
+                raise ValueError("Choose hems with 0 <= --unten < --oben <= 1 and thickness with 0 < --staerke <= --abstand.")
             run_blender("formstudie_blender.py", [args.op,staging,args.koerper,args.unten,
                         args.oben,args.abstand,args.staerke], args.blend)
         else:
             if not all(math.isfinite(v) for v in (args.bohrung,args.radius,args.hoehe)) or not (
                     0 < args.bohrung < .45*args.radius and args.hoehe > 0):
-                raise ValueError("0 < Bohrungsradius < 45 % des Außenradius und eine positive Höhe wählen.")
+                raise ValueError("Choose a positive height and a bore radius greater than 0 and below 45 percent of the outer radius.")
             run_blender("formstudie_blender.py", [args.op,staging,args.radius,args.hoehe,args.bohrung])
         staging.rename(target)
     print(target)

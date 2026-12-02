@@ -14,11 +14,11 @@ def variants(args):
     scene.frame_set(args.frame)
     camera = scene.camera
     if camera is None:
-        raise ValueError("Die Szene benötigt eine aktive Kamera.")
+        raise ValueError("The scene requires an active camera.")
     if args.field == "brennweite" and camera.data.type != "PERSP":
-        raise ValueError("Brennweitenvergleich erfordert eine Perspektivkamera.")
+        raise ValueError("Focal length comparison requires a perspective camera.")
     if args.field == "samples" and scene.render.engine != "CYCLES":
-        raise ValueError("Samples-Vergleich erfordert Cycles.")
+        raise ValueError("Sample comparison requires Cycles.")
     scene.render.resolution_percentage = args.scale
     scene.render.image_settings.file_format = "PNG"
     scene.render.use_file_extension = True
@@ -31,7 +31,7 @@ def variants(args):
         elif args.field == "samples" and 1 <= value <= 4096 and value.is_integer():
             scene.cycles.samples = int(value)
         else:
-            raise ValueError(f"Unzulässiger Wert für {args.field}: {value}")
+            raise ValueError(f"Invalid value for {args.field}: {value}")
         bpy.context.view_layer.update()
         image = args.output / f"variante-{index:02d}.png"
         scene.render.filepath = str(image)
@@ -49,17 +49,17 @@ def portable(args):
     bpy.ops.file.pack_all()
     if bpy.data.libraries:
         # A packed linked .blend may itself have unresolved sidecars.
-        raise ValueError("Verknüpfte Blend-Bibliotheken vor dem Ein-Datei-Paket lokal machen.")
+        raise ValueError("Make linked Blender libraries local before creating a single-file package.")
     dest = args.output / "szene.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(dest), copy=True, compress=True)
     bpy.ops.wm.open_mainfile(filepath=str(dest), load_ui=False, use_scripts=False)
     external = sorted(set(bpy.utils.blend_paths(absolute=True, packed=False)))
     if external:
-        raise ValueError("Verbleibende externe Daten (z. B. Video oder Cache): " + ", ".join(external))
+        raise ValueError("External data still present (such as video or cache): " + ", ".join(external))
     scene = bpy.context.scene
     cam = scene.camera
     if cam is None:
-        raise ValueError("Keine aktive Kamera für das Renderpaket.")
+        raise ValueError("The render package needs an active camera.")
     return {"datei": dest.name, "blender": bpy.app.version_string, "engine": scene.render.engine,
             "kamera": cam.name, "start": scene.frame_start, "ende": scene.frame_end,
             "fps": scene.render.fps / scene.render.fps_base,
@@ -72,7 +72,7 @@ def benchmark(args):
     if args.frame is not None:
         scene.frame_set(args.frame)
     if not scene.camera:
-        raise ValueError("Keine aktive Kamera für den Renderzeitentest.")
+        raise ValueError("The render timing test needs an active camera.")
     render = scene.render
     render.resolution_percentage = args.scale
     render.image_settings.file_format = "PNG"
@@ -95,10 +95,10 @@ def benchmark(args):
         add("Raytracing aus",ee,"use_raytracing",False)
         add("Schatten aus",ee,"use_shadows",False)
     else:
-        raise ValueError(f"Renderzeitentest unterstützt Cycles und EEVEE, aktiv: {render.engine}")
+        raise ValueError(f"The render timing test supports Cycles and EEVEE. Active engine: {render.engine}")
     add("Bewegungsunschärfe aus",render,"use_motion_blur",False)
     if not settings:
-        raise ValueError("Keine der unterstützten Einstellungen ist in dieser Szene aktiv.")
+        raise ValueError("None of the supported settings are active in this scene.")
     def timed(filename):
         render.filepath = str(args.output/filename)
         bpy.context.view_layer.update()

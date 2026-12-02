@@ -17,14 +17,14 @@ def filmstreifen(path, frames, region):
         or not 2 <= len(frames) <= 8
         or any(type(i) is not int or i < 0 for i in frames)
     ):
-        raise ValueError("Für eine Filmprüfung zwei bis acht nichtnegative Frameindizes angeben.")
+        raise ValueError("Specify two to eight nonnegative frame indices for a film review.")
     if frames != sorted(set(frames)):
-        raise ValueError("Frameindizes müssen eindeutig und chronologisch sein.")
+        raise ValueError("Frame indices must be unique and chronological.")
     if len(region) != 4 or not all(math.isfinite(v) for v in region):
-        raise ValueError("Filmregion als x,y,Breite,Höhe in Bildanteilen angeben.")
+        raise ValueError("Specify the film region as x,y,width,height in fractions of the image.")
     x, y, w, h = region
     if min(x, y) < 0 or min(w, h) <= 0 or max(x + w, y + h) > 1.000001:
-        raise ValueError("Filmregion liegt außerhalb des Bildes.")
+        raise ValueError("The film region is outside the image.")
     expr = "+".join(f"eq(n\\,{i})" for i in frames)
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
@@ -51,7 +51,7 @@ def filmstreifen(path, frames, region):
             errors="replace",
         )
         if p.returncode:
-            raise ValueError("Videobilder konnten nicht dekodiert werden: " + p.stderr[-800:])
+            raise ValueError("Could not decode video frames: " + p.stderr[-800:])
         stamps = [
             float(t)
             for t in re.findall(
@@ -61,7 +61,7 @@ def filmstreifen(path, frames, region):
         files = sorted(folder.glob("*.png"))
         if len(files) != len(frames) or len(stamps) != len(files):
             raise ValueError(
-                "Die angeforderte Bildfolge liegt außerhalb des Films oder hat keine lesbaren Zeitstempel."
+                "The requested frame sequence is outside the film or has no readable timestamps."
             )
         thumbs = []
         for file in files:
@@ -69,7 +69,7 @@ def filmstreifen(path, frames, region):
                 iw, ih = img.size
                 bounds = (round(x * iw), round(y * ih), round((x + w) * iw), round((y + h) * ih))
                 if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
-                    raise ValueError("Filmregion umfasst keinen Bildpunkt.")
+                    raise ValueError("The film region contains no pixels.")
                 crop = visible_rgb(img).crop(bounds)
                 crop.thumbnail((320, 210))
                 thumbs.append(crop)

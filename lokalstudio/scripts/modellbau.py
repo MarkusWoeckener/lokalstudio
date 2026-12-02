@@ -1,4 +1,4 @@
-"""Technische Querschnittsmodelle bauen, Requisiten am Griff ausrichten und GLB rückprüfen."""
+"""Build models from cross sections, align props to a grip and verify GLB round trips."""
 
 import argparse
 import json
@@ -11,25 +11,25 @@ from studio import digest, new_path, run_blender
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    parts = sub.add_parser("querschnitte", help="Geschlossene Profile verbinden und Fugen ausschneiden.")
+    parts = sub.add_parser("querschnitte", help="Connect closed profiles and cut joints.")
     parts.add_argument("plan", type=Path)
     parts.add_argument(
         "--zwischenansichten",
         action="store_true",
-        help="Jeden Bauzustand aus vier fest gerahmten Richtungen rendern.",
+        help="Render each construction stage from four fixed views.",
     )
     hold = sub.add_parser(
-        "griff", help="Mesh-Requisite mit definiertem Ursprung, Vorne und Oben am Handanker führen."
+        "griff", help="Attach a mesh prop to a hand anchor using a defined origin, front and up direction."
     )
     hold.add_argument("szene", type=Path)
     hold.add_argument("plan", type=Path)
     fold = sub.add_parser(
-        "falten", help="Gerichtete Falten als editierbaren Formschlüssel in ein Kleidungsmesh einarbeiten."
+        "falten", help="Add directional folds to a garment mesh as an editable shape key."
     )
     fold.add_argument("szene", type=Path)
     fold.add_argument("plan", type=Path)
     check = sub.add_parser(
-        "rueckimport", help="GLB in eine leere Blender-Szene laden und gegen die Quelle prüfen."
+        "rueckimport", help="Import a GLB into an empty Blender scene and compare it with the source."
     )
     check.add_argument("szene", type=Path)
     check.add_argument("glb", type=Path)
@@ -38,7 +38,7 @@ def main():
         "--toleranz",
         type=float,
         default=0.00001,
-        help="Geometrie- und Ursprungstoleranz in Blender-Einheiten.",
+        help="Geometry and origin tolerance in Blender units.",
     )
     for cmd in (parts, hold, fold, check):
         cmd.add_argument("ausgabe")

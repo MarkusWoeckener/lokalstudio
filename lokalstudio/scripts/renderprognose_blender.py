@@ -10,7 +10,7 @@ s.render.resolution_percentage = int(scale)
 s.render.image_settings.file_format = "PNG"
 if int(samples):
     if s.render.engine != "CYCLES":
-        raise ValueError("Samples-Override erfordert Cycles.")
+        raise ValueError("Overriding samples requires Cycles.")
     s.cycles.samples = int(samples)
 starts = sorted(
     {

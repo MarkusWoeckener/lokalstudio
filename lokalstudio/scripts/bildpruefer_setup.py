@@ -27,7 +27,7 @@ FILES = [
 
 def setup(dest):
     if dest.exists():
-        raise ValueError(f"Ziel existiert: {dest}")
+        raise ValueError(f"Destination already exists: {dest}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp) / "installation"
@@ -51,13 +51,13 @@ def setup(dest):
             )
             with path.open("rb") as f:
                 if hashlib.file_digest(f, "sha256").hexdigest() != expected:
-                    raise ValueError("Prüfsummenfehler: " + name)
+                    raise ValueError("Checksum mismatch: " + name)
         archive = stage / "llama.zip"
         with zipfile.ZipFile(archive) as z:
             z.extractall(stage / "llama")
         archive.unlink()
         if len(list(stage.rglob("llama-mtmd-cli.exe"))) != 1:
-            raise ValueError("Vision-Programm fehlt.")
+            raise ValueError("Vision executable is missing.")
         stage.rename(dest)
 
 

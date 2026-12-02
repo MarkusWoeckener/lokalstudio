@@ -14,7 +14,7 @@ import numpy as np
 
 def vec(value, size):
     if len(value) != size or not all(math.isfinite(v) for v in value):
-        raise ValueError(f"Erwartet {size} endliche Koordinaten.")
+        raise ValueError(f"Expected {size} finite coordinates.")
     return Vector(value)
 
 
@@ -51,20 +51,20 @@ def loft(piece):
     pts = []
     rings = piece["ringe"]
     if len(rings) < 2:
-        raise ValueError("Jeder Körper braucht mindestens zwei Querschnitte.")
+        raise ValueError("Each solid needs at least two cross sections.")
     levels = []
     for ring in rings:
         z = float(ring["z"])
         scale = vec(ring.get("faktor", [1, 1]), 2)
         shift = vec(ring.get("versatz", [0, 0]), 2)
         if not math.isfinite(z) or (levels and z <= levels[-1]) or min(scale) <= 0:
-            raise ValueError("Ringhöhen müssen steigen, Querschnittsfaktoren müssen positiv sein.")
+            raise ValueError("Ring heights must increase and cross-section scale factors must be positive.")
         levels.append(z)
         section = [vec(p, 2) * scale + shift for p in ring.get("xy", piece.get("kontur", []))]
         if not pts:
             n = len(section)
         if len(section) != n or n < 3:
-            raise ValueError("Alle Querschnitte brauchen gleich viele, mindestens drei Eckpunkte.")
+            raise ValueError("All cross sections must have the same number of vertices, at least three.")
         # Consistent strictly convex sections avoid crossed caps and ambiguous point order.
         crosses = [
             (section[(i + 1) % n] - section[i]).cross(section[(i + 2) % n] - section[(i + 1) % n])
@@ -76,7 +76,7 @@ def loft(piece):
             for k in range(n)
             if k not in (i, (i + 1) % n)
         ):
-            raise ValueError("Ringe als streng konvexe Kontur gegen den Uhrzeigersinn angeben.")
+            raise ValueError("Specify each ring as a strictly convex counterclockwise contour.")
         pts.extend((p.x, p.y, z) for p in section)
     faces = [tuple(reversed(range(n)))]
     for idx in range(len(rings) - 1):
@@ -108,7 +108,7 @@ def build(plan, dest):
     bpy.context.scene.unit_settings.system = "METRIC"
     pieces = plan["teile"]
     if not pieces or len({p["name"] for p in pieces}) != len(pieces):
-        raise ValueError("Benannte, eindeutige Teilkörper angeben.")
+        raise ValueError("Give each component solid a unique name.")
     operations = []
     checkpoints = []
     extent = []
@@ -116,11 +116,11 @@ def build(plan, dest):
     for piece in pieces:
         op = piece.get("operation", "vereinigen")
         if op not in ("vereinigen", "abziehen") or (base is None and op != "vereinigen"):
-            raise ValueError("Zuerst Grundkörper, danach vereinigen oder abziehen.")
+            raise ValueError("Start with a base solid, then add or subtract solids.")
         obj = loft(piece)
         piece_stats = geometry(obj)
         if not valid_body(piece_stats):
-            raise ValueError("Ungültiger Ausgangskörper: " + piece["name"])
+            raise ValueError("Invalid base solid: " + piece["name"])
         if base is None:
             base = obj
             stats = piece_stats
@@ -138,7 +138,7 @@ def build(plan, dest):
             volume_change = (stats["volumen"] - prev) * (1 if op == "vereinigen" else -1)
             if not valid_body(stats) or volume_change <= max(1e-15, abs(prev) * 1e-9):
                 raise ValueError(
-                    f"{piece['name']}: Verbindung oder Ausschnitt ohne gültige Volumenänderung."
+                    f"{piece['name']}: Union or cut produced no valid volume change."
                 )
         operations.append(dict(teil=piece["name"], operation=op, **stats))
         if plan.get("zwischenansichten"):
@@ -160,7 +160,7 @@ def build(plan, dest):
     bpy.ops.object.mode_set(mode="OBJECT")
     width = float(plan.get("fase", 0))
     if not math.isfinite(width) or width < 0:
-        raise ValueError("Fasenbreite muss endlich und nichtnegativ sein.")
+        raise ValueError("Bevel width must be finite and nonnegative.")
     if width:
         mod = base.modifiers.new("Kantenradius", "BEVEL")
         mod.width = width
@@ -179,7 +179,7 @@ def build(plan, dest):
     bpy.context.view_layer.update()
     result = geometry(base)
     if not valid_body(result):
-        raise ValueError(f"Ausgewertete Endgeometrie ist kein geschlossener Körper: {result}")
+        raise ValueError(f"The evaluated geometry is not a closed solid: {result}")
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"))
     report = dict(bestanden=True, schritte=operations, ergebnis=result)
     if checkpoints:
@@ -196,7 +196,7 @@ def build(plan, dest):
 def frame_matrix(origin, forward, up):
     y, z = vec(forward, 3), vec(up, 3)
     if min(y.length, z.length) < 1e-8 or abs(y.normalized().dot(z.normalized())) > 1e-4:
-        raise ValueError("Vorne und Oben müssen zwei senkrechte, von null verschiedene Richtungen sein.")
+        raise ValueError("Front and up must be perpendicular, nonzero directions.")
     y.normalize()
     z.normalize()
     m = Matrix((y.cross(z), y, z)).transposed().to_4x4()
@@ -212,7 +212,7 @@ def grip(plan, dest):
     socket = sc.objects.get(plan["handanker"])
     named = plan["objekte"]
     if not socket or not named or len(set(named)) != len(named) or socket.name in named:
-        raise ValueError("Eindeutige Requisitenteilnamen und einen separaten Handanker angeben.")
+        raise ValueError("Give each prop part a unique name and specify a separate hand anchor.")
     basis = frame_matrix(plan["ursprung"], plan["vorne"], plan["oben"])
     mount = bpy.data.objects.new(plan["name"], None)
     sc.collection.objects.link(mount)
@@ -226,7 +226,7 @@ def grip(plan, dest):
     for name in named:
         source = sc.objects.get(name)
         if source is None or source.type != "MESH":
-            raise ValueError("Requisitenmesh fehlt: " + name)
+            raise ValueError("Missing prop mesh: " + name)
         evaluated = source.evaluated_get(graph)
         data = bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True, depsgraph=graph)
         m = basis.inverted() @ evaluated.matrix_world
@@ -245,7 +245,7 @@ def grip(plan, dest):
         any(abs(s - 1) > 1e-5 for s in socket.matrix_world.to_scale())
         or socket.matrix_world.to_3x3().determinant() <= 0
     ):
-        raise ValueError("Handanker braucht ein unverzerrtes rechtshändiges Koordinatensystem.")
+        raise ValueError("The hand anchor requires an undistorted right-handed coordinate system.")
     bpy.ops.file.make_paths_absolute()
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), relative_remap=False)
     return dict(
@@ -263,29 +263,29 @@ def folds(plan, dest):
     scene = bpy.context.scene
     ob = scene.objects.get(plan["objekt"])
     if ob is None or ob.type != "MESH":
-        raise ValueError("Ein vorhandenes Kleidungsmesh angeben.")
+        raise ValueError("Specify an existing garment mesh.")
     wavelength = float(plan["wellenlaenge_m"])
     amplitude = float(plan["amplitude_m"])
     phase = math.radians(float(plan.get("phase_grad", 0)))
     if not all(math.isfinite(x) for x in (wavelength, amplitude, phase)) or min(wavelength, amplitude) <= 0:
-        raise ValueError("Wellenlänge und Amplitude müssen endlich und positiv sein.")
+        raise ValueError("Wavelength and amplitude must be finite and positive.")
     advance, offset = vec(plan["verlauf"], 3), vec(plan["hub"], 3)
     if (
         min(advance.length, offset.length) < 1e-8
         or abs(advance.normalized().dot(offset.normalized())) > 1e-4
     ):
-        raise ValueError("Verlauf und Hub müssen senkrechte Richtungen sein.")
+        raise ValueError("Fold direction and displacement must be perpendicular.")
     advance.normalize()
     offset.normalize()
     name = plan.get("name", "Modellierte Falten")
     if ob.data.shape_keys and (
         not ob.data.shape_keys.use_relative or name in ob.data.shape_keys.key_blocks
     ):
-        raise ValueError("Relative Formschlüssel und einen neuen Schlüsselnamen verwenden.")
+        raise ValueError("Use relative shape keys and a new key name.")
     ob.data = ob.data.copy()
     group = ob.vertex_groups.get(plan["gruppe"]) if "gruppe" in plan else None
     if "gruppe" in plan and group is None:
-        raise ValueError("Gewichtsgruppe fehlt: " + plan["gruppe"])
+        raise ValueError("Missing vertex weight group: " + plan["gruppe"])
     if not ob.data.shape_keys:
         ob.shape_key_add(name="Basis", from_mix=False)
     basis = ob.data.shape_keys.reference_key
@@ -309,7 +309,7 @@ def folds(plan, dest):
             fixed += 1
     if not values or max(values) - min(values) < amplitude * 0.1:
         raise ValueError(
-            f"Die gewichteten Netzpunkte lösen den Faltenverlauf nicht auf ({len(values)} gewichtet, {fixed} fixiert)."
+            f"The weighted vertices cannot resolve the fold pattern ({len(values)} weighted, {fixed} fixed)."
         )
     key.value = 1
     bpy.ops.file.make_paths_absolute()
@@ -332,7 +332,7 @@ def snapshot(obj, material_cache):
         mesh.calc_loop_triangles()
         tris = mesh.loop_triangles
         if not tris:
-            raise ValueError("Leeres Mesh: " + obj.name)
+            raise ValueError("Empty mesh: " + obj.name)
         # Triangle corners carry UV seams and per-face materials independently of vertex splitting.
         pts = [ob.matrix_world @ v.co for v in mesh.vertices]
         mats = mesh.materials
@@ -460,13 +460,13 @@ def check_glb(plan, dest):
     names = plan["objekte"]
     tol = plan["toleranz"]
     if not math.isfinite(tol) or tol <= 0 or len(set(names)) != len(names):
-        raise ValueError("Positive Toleranz und eindeutige Objektnamen angeben.")
+        raise ValueError("Specify a positive tolerance and unique object names.")
     cache = {}
     before = {name: snapshot(bpy.context.scene.objects[name], cache) for name in names}
     bpy.ops.wm.read_factory_settings(use_empty=True)
     result = bpy.ops.import_scene.gltf(filepath=plan["glb"])
     if "FINISHED" not in result:
-        raise ValueError("glTF-Rückimport fehlgeschlagen.")
+        raise ValueError("glTF reimport failed.")
     bpy.context.view_layer.update()
     actual = {o.name for o in bpy.context.scene.objects if o.type == "MESH"}
     missing = sorted(set(names) - actual)

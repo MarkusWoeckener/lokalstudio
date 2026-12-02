@@ -1,4 +1,4 @@
-"""Look vor der Shotliste wählen, Objektiv und Schärfe planen oder eine Enthüllung messen."""
+"""Choose a look before creating a shot list, plan lens and focus settings or measure a reveal."""
 
 import argparse
 import json
@@ -20,12 +20,12 @@ def draw(args):
     cards = json.loads(args.karten.read_text("utf-8-sig"))
     ids = [c["id"] for c in cards]
     if len(set(ids)) != len(ids) or set(args.ohne + (args.auswahl or [])) - set(ids):
-        raise ValueError("Kartennamen müssen bekannt und im Katalog eindeutig sein.")
+        raise ValueError("Use known card names that are unique in the catalog.")
     options = [
         c for c in cards if c["id"] not in args.ohne and (not args.auswahl or c["id"] in args.auswahl)
     ]
     if not options:
-        raise ValueError("Keine passende Lookkarte übrig.")
+        raise ValueError("No matching look card remains.")
     return random.Random(args.los).choice(options)
 
 
@@ -34,9 +34,9 @@ def reveal(args, stage):
     from PIL import Image
 
     if sorted(set(args.frames)) != args.frames or len(args.frames) < 2:
-        raise ValueError("Mindestens zwei aufsteigende Bildnummern angeben.")
+        raise ValueError("Provide at least two frame numbers in ascending order.")
     if not 0 <= args.min_zuwachs <= 1:
-        raise ValueError("min-zuwachs muss zwischen 0 und 1 liegen.")
+        raise ValueError("min-zuwachs must be between 0 and 1.")
     rows = []
     for frame in args.frames:
         entry = dict(frame=frame, objekte=args.motiv, ebene=args.ebene, kamera=args.kamera, faktor=1)
@@ -76,9 +76,9 @@ def main():
     look.add_argument("--auswahl", action="append")
     look.add_argument("--ohne", action="append", default=[])
     opt = sub.add_parser("optik")
-    opt.add_argument("--bildbreite", type=float, required=True, help="Motivbreite als Anteil am Bild")
+    opt.add_argument("--bildbreite", type=float, required=True, help="Subject width as a fraction of the frame")
     opt.add_argument(
-        "--unschaerfe-px", type=float, default=1, help="Maximaler geometrischer Zerstreuungskreis"
+        "--unschaerfe-px", type=float, default=1, help="Maximum geometric circle of confusion"
     )
     opt.add_argument("--frame", type=int)
     gate = sub.add_parser("enthuellung")
@@ -93,11 +93,11 @@ def main():
         c.add_argument("--motiv", action="append", required=(c is not look))
     a = p.parse_args()
     if a.cmd == "lookwahl" and bool(a.szene) != bool(a.motiv):
-        p.error("Zum Anwenden der Lookkarte Szene und Motiv zusammen angeben.")
+        p.error("Provide both the scene and subject to apply the look card.")
     if a.cmd == "optik" and not (
         0 < a.bildbreite <= 1 and math.isfinite(a.unschaerfe_px) and a.unschaerfe_px > 0
     ):
-        p.error("Zielbreite zwischen 0 (exklusiv) und 1 sowie eine positive Pixeltoleranz wählen.")
+        p.error("Choose a target width greater than 0 and at most 1, and a positive pixel tolerance.")
     target = new_path(a.ziel)
     with tempfile.TemporaryDirectory(dir=target.parent) as t:
         stage = Path(t) / "entwurf"

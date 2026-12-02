@@ -1,4 +1,4 @@
-"""Sichtbare Kontur benannter Blender-Objekte mit der Kamera der Szene rendern."""
+"""Render the visible outlines of named Blender objects using the scene camera."""
 
 import argparse
 import json
@@ -15,7 +15,7 @@ def main():
     args.add_argument("ziel")
     args.add_argument("--objekt", action="append", required=True)
     args.add_argument("--kamera")
-    args.add_argument("--ebene", help="Render-View-Layer")
+    args.add_argument("--ebene", help="Render view layer")
     args.add_argument("--frame", type=int)
     args.add_argument("--faktor", type=int, choices=range(1, 5), default=1)
     a = args.parse_args()
@@ -35,7 +35,7 @@ def main():
         data.update(maske_sha256=digest(png), vordergrund_px=sum(hist[128:]))
         recipe.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf8")
         stage.rename(target)
-    print(f"{data['vordergrund_px']} sichtbare Objektpixel in {target}.")
+    print(f"{data['vordergrund_px']} visible object pixels in {target}.")
 
 
 if __name__ == "__main__":

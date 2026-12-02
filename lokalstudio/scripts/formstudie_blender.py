@@ -95,7 +95,7 @@ def torso_band(bm, low, high):
             stack.extend(next_faces)
         components.append(group)
     if not components:
-        raise ValueError("Höhenbereich enthält keine Körperflächen.")
+        raise ValueError("The height range contains no body faces.")
     largest = max(components,key=lambda group: sum(face.calc_area() for face in group))
     bmesh.ops.delete(bm,geom=[face for face in bm.faces if face not in largest],context="FACES")
     bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context="VERTS")
@@ -105,7 +105,7 @@ def garment(data):
     name, low, high, gap, thickness = data
     original = bpy.data.objects.get(name)
     if original is None or original.type != "MESH":
-        raise ValueError(f"Körpermesh fehlt: {name}")
+        raise ValueError(f"Missing body mesh: {name}")
     low,high,gap,thickness = map(float,(low,high,gap,thickness))
     meters = bpy.context.scene.unit_settings.scale_length
     evaluated = original.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -134,7 +134,7 @@ def garment(data):
     finally:
         band.free()
     if not boundary:
-        raise ValueError("Der Stoffausschnitt hat keine offenen Säume. Höhenbereich prüfen.")
+        raise ValueError("The fabric section has no open hems. Check the height range.")
     cloth = object_from_mesh("Kleidungsband", vertices, faces, (.12,.24,.36))
     wall = cloth.modifiers.new("Materialstärke","SOLIDIFY")
     wall.thickness = thickness/meters

@@ -23,7 +23,7 @@ def main():
     target.parent.mkdir(parents=True, exist_ok=True)
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     if not GUIDES.issubset(paths) or "lokalstudio/SKILL.md" not in paths:
-        parser.error("Paketquellen fehlen im Git-Index.")
+        parser.error("Package sources are missing from the Git index.")
     notes = args.changelog.read_text(encoding="utf-8") if args.changelog else changelog("HEAD", latest_only=True)
     if notes.splitlines()[:1] != ["# Changelog"]:
         parser.error("English release notes must start with '# Changelog'.")
@@ -42,9 +42,9 @@ def main():
             archive.writestr("CHANGELOG.md", notes)
         with ZipFile(staged) as archive:
             if archive.testzip() is not None:
-                raise ValueError("Fehler beim Lesen des ZIP.")
+                raise ValueError("Could not read the ZIP file.")
         staged.replace(target)
-    print(f"{len(manifest)} Skilldateien in {target.name}")
+    print(f"{len(manifest)} skill files in {target.name}")
 
 
 if __name__ == "__main__":

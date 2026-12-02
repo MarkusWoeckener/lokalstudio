@@ -101,7 +101,7 @@ def record(page):
 
 def search(text, limit):
     if not 1 <= limit <= 30 or not text.strip():
-        raise ValueError("Suchbegriff und Trefferzahl zwischen 1 und 30 angeben.")
+        raise ValueError("Specify a search term and a result count from 1 to 30.")
     pages = query(
         generator="search",
         gsrnamespace=6,
@@ -116,14 +116,14 @@ def download(page_id, dest):
     row = record(pages[0]) if pages else None
     if row is None:
         raise ValueError(
-            "Keine importierbare Commons-Audioaufnahme mit eindeutiger freier Lizenz und Urheberangabe."
+            "No importable Commons audio recording has an unambiguous free license and author attribution."
         )
     url = urllib.parse.urlsplit(row["datei_url"])
     if url.scheme != "https" or url.hostname != "upload.wikimedia.org":
-        raise ValueError("Unbekannte Mediendomain.")
+        raise ValueError("Unknown media domain.")
     extension = Path(urllib.parse.unquote(url.path)).suffix.lower()
     if not re.fullmatch(r"\.[a-z0-9]{1,8}", extension):
-        raise ValueError("Unbekannte Dateiendung.")
+        raise ValueError("Unknown file extension.")
     path = dest / ("original" + extension)
     fingerprint = sha1()
     with request(row["datei_url"]) as response, path.open("xb") as sink:
@@ -131,7 +131,7 @@ def download(page_id, dest):
             sink.write(chunk)
             fingerprint.update(chunk)
     if path.stat().st_size != row["bytes"] or fingerprint.hexdigest() != row["sha1"]:
-        raise ValueError("Remote-Datei hat sich seit der Lizenzabfrage geändert; bitte erneut abrufen.")
+        raise ValueError("The remote file changed after the license lookup. Fetch it again.")
     out = dest / "aufnahme.wav"
     subprocess.run(
         [

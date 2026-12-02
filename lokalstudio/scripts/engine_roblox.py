@@ -19,12 +19,12 @@ AXES = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))
 
 def mesh_bounds(mesh):
     if not mesh.vertices:
-        raise ValueError("Leeres Mesh")
+        raise ValueError("Empty mesh")
     minimum = Vector([min(v.co[i] for v in mesh.vertices) for i in range(3)])
     maximum = Vector([max(v.co[i] for v in mesh.vertices) for i in range(3)])
     dims = maximum - minimum
     if min(dims) <= 1e-8:
-        raise ValueError("Flaches Mesh ohne räumliche Abmessungen")
+        raise ValueError("Flat mesh with no volume")
     corners = []
     for v in mesh.vertices:
         p = tuple((v.co[i] - minimum[i]) / dims[i] for i in range(3))
@@ -57,11 +57,11 @@ def part(obj, graph, scale, bounds_allowed):
     basis = transform.to_3x3()
     lengths = [column.length for column in basis.col]
     if min(lengths) < 1e-8:
-        raise ValueError("Objekt mit Nullskalierung")
+        raise ValueError("Object has zero scale")
     rotation = Matrix([c.normalized() for c in basis.col]).transposed()
     shear = any(abs(rotation.col[a].dot(rotation.col[b])) > 1e-5 for a, b in [(0,1),(1,2),(0,2)])
     if (not is_box or shear) and not bounds_allowed:
-        raise ValueError("Keine orthogonale Quadergeometrie. Für bewusst vereinfachte Kollisionshüllen --bounds verwenden.")
+        raise ValueError("Expected orthogonal box geometry. Use --bounds for deliberately simplified collision shapes.")
     if shear:
         corners = [transform @ Vector(p) for p in product(*zip(lo, hi))]
         lo = Vector([min(p[i] for p in corners) for i in range(3)])
@@ -95,12 +95,12 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     out = args.output.resolve()
     if out.suffix.lower() not in (".rbxmx", ".rbxm") or out.exists():
-        parser.error("Neues Ziel mit Endung .rbxmx oder .rbxm wählen.")
+        parser.error("Choose a new output file ending in .rbxmx or .rbxm.")
     if not math.isfinite(args.metres_per_stud) or args.metres_per_stud <= 0:
         parser.error("Metres per stud must be finite and positive.")
     rojo = os.environ.get("LOKALSTUDIO_ROJO") or shutil.which("rojo")
     if not rojo:
-        parser.error("Rojo über PATH oder LOKALSTUDIO_ROJO angeben.")
+        parser.error("Set LOKALSTUDIO_ROJO or add Rojo to PATH.")
     graph = bpy.context.evaluated_depsgraph_get()
     tree = {"$className":"Model"}
     proxies = []
@@ -115,12 +115,12 @@ def main():
             raise ValueError(f"{obj.name}: {error}") from error
         name = ("Hülle " if proxy else "") + obj.name
         if name.startswith("$") or name in tree:
-            raise ValueError(f"Für Rojo unzulässiger oder doppelter Name: {name}")
+            raise ValueError(f"Invalid or duplicate Rojo name: {name}")
         tree[name] = data
         if proxy:
             proxies.append(name)
     if len(tree) == 1:
-        raise ValueError("Keine sichtbaren Meshes zum Export")
+        raise ValueError("No visible meshes to export")
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         directory = Path(tmp)

@@ -4,12 +4,12 @@ const root=new URL(".",import.meta.url);
 let palette;
 export async function makeMaterials(names) {
   palette ??= fetch(new URL("werkstoffe.json",root)).then(r=>{
-    if(!r.ok)throw Error("Werkstoffkatalog fehlt.");return r.json();
+    if(!r.ok)throw Error("Material catalog is missing.");return r.json();
   }).catch(e=>{palette=null;throw e;});
   const specs=await palette,loader=new T.TextureLoader();
   const result={};
   await Promise.all([...new Set(names)].map(async name=>{
-    if(!Object.hasOwn(specs,name))throw Error("Unbekannter Werkstoff: "+name);
+    if(!Object.hasOwn(specs,name))throw Error("Unknown material: "+name);
     const s=specs[name];
     async function texture(kind,srgb=false){
       const t=await loader.loadAsync(new URL("werkstoffkarten/"+name+"-"+kind+".png",root).href);

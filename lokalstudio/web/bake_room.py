@@ -69,7 +69,7 @@ def main():
     p.add_argument("--partition",default="1/1")
     p.add_argument("--job",help=argparse.SUPPRESS)
     args=p.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else None)
-    if min(args.size,args.samples,args.workers)<1:p.error("Positive Einstellungen erforderlich.")
+    if min(args.size,args.samples,args.workers)<1:p.error("Use positive settings.")
     if args.job:return worker(args)
     args.output.mkdir(parents=True,exist_ok=True)
     layout=args.layout.read_bytes()
@@ -78,7 +78,7 @@ def main():
                      +version+str((args.size,args.samples)).encode())
     tasks=[m["name"]+"-"+source for m in json.loads(layout)["meshes"] if m["receiver"] for source in ("day","lamp")]
     index,total=map(int,args.partition.split("/"))
-    if not 1<=index<=total:p.error("Partition als 1/N bis N/N angeben.")
+    if not 1<=index<=total:p.error("Specify the partition as 1/N through N/N.")
     def run(job):
         target=args.output/(job+".png")
         receipt=target.with_suffix(".json")

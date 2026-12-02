@@ -22,8 +22,8 @@ async function start() {
   let plan;
   if(kit){
     const src=new URL(query.get("bauplan")||"werkstatt.json",document.baseURI);
-    if(src.origin!==location.origin)throw Error("Bauplan muss vom lokalen Ursprung stammen.");
-    const response=await fetch(src);if(!response.ok)throw Error("Bauplan fehlt.");plan=await response.json();
+    if(src.origin!==location.origin)throw Error("Load the building plan from the local origin.");
+    const response=await fetch(src);if(!response.ok)throw Error("Building plan not found.");plan=await response.json();
     document.querySelector("h1").textContent=plan.titel||"Eigener Bauplan";
     canvas.setAttribute("aria-label",plan.titel||"Eigene Bauteilszene");
   }
@@ -173,7 +173,7 @@ async function start() {
   const toLinear = Array.from({length:256}, (_,byte) => THREE.ColorManagement.toWorkingColorSpace(
     new THREE.Color(byte/255,0,0), THREE.SRGBColorSpace).r);
   window.renderStudioFrame = (seconds, degrees, framing, options = {}) => {
-    if (lost) throw new Error("WebGL-Kontext unterbrochen.");
+    if (lost) throw new Error("WebGL context lost.");
     const {samples=1, shutterSeconds=0, aperture=0} = options;
     if (samples === 1) {
       render(seconds, degrees, framing);
@@ -255,6 +255,7 @@ start().catch(error => {
       img.src=source.href;
     }
   }
+  state.dataset.error = error.message;
   state.textContent = "3D-Ansicht nicht verfügbar. " + error.message;
   console.error(error);
 });

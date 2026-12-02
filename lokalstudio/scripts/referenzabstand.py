@@ -1,4 +1,4 @@
-"""Zeitlich zusammenhängende, visuell nahe Passagen in Referenz und eigenem Film finden."""
+"""Find continuous, visually similar passages in a reference film and your own film."""
 
 import argparse
 import json
@@ -92,14 +92,14 @@ def main():
     p.add_argument("referenz", type=Path)
     p.add_argument("film", type=Path)
     p.add_argument("bericht")
-    p.add_argument("--takt", type=int, default=4, help="Bildstichproben je Sekunde")
+    p.add_argument("--takt", type=int, default=4, help="Frame samples per second")
     p.add_argument("--min-sekunden", type=float, default=1)
-    p.add_argument("--max-rms", type=float, default=0.06, help="Maximale RGB-RMS-Abweichung von 0 bis 1")
+    p.add_argument("--max-rms", type=float, default=0.06, help="Maximum RGB RMS deviation from 0 to 1")
     a = p.parse_args()
     if not (
         1 <= a.takt <= 24 and math.isfinite(a.min_sekunden) and a.min_sekunden > 0 and 0 <= a.max_rms <= 1
     ):
-        p.error("Takt 1 bis 24, positive Dauer und RMS-Schwelle von 0 bis 1 angeben.")
+        p.error("Specify 1 to 24 samples per second, a positive duration and an RMS threshold from 0 to 1.")
     count = max(2, math.ceil(a.min_sekunden * a.takt))
     target = new_path(a.bericht)
     ref, film = (frames(path, a.takt) for path in (a.referenz, a.film))
@@ -134,7 +134,7 @@ def main():
         staged = Path(tmp) / "vergleich.json"
         staged.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
         staged.rename(target)
-    print(f"{status} · {len(spans)} Passage(n).")
+    print(f"Matching passages: {len(spans)}." if measurable else "Insufficient footage for comparison.")
     return 2 if spans or not measurable else 0
 
 

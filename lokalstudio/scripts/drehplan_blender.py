@@ -18,7 +18,7 @@ shot = plan["einstellungen"][int(index)]
 scene = bpy.context.scene
 cam = scene.objects.get(shot["kamera"])
 if not cam or cam.type != "CAMERA" or cam.data.type != "PERSP":
-    raise ValueError(f'{shot["id"]}: Perspektivkamera "{shot["kamera"]}" fehlt in der Szene.')
+    raise ValueError(f'{shot["id"]}: Perspective camera "{shot["kamera"]}" is missing from the scene.')
 for marker in scene.timeline_markers:
     if marker.camera:
         marker.camera = None
@@ -38,7 +38,7 @@ if (scene.frame_start, scene.frame_end) != (shot["start"], shot["end"]) or not a
     math.isclose(cam.data.lens, float(shot["brennweite_mm"]), rel_tol=1e-6),
     math.isclose(cam.data.sensor_width, float(shot["sensor_horizontal_mm"]), rel_tol=1e-6),
 )):
-    raise ValueError(f'{shot["id"]}: Blender kann die angeforderten Kamera- oder Zeitwerte nicht übernehmen.')
+    raise ValueError(f'{shot["id"]}: Blender could not apply the requested camera or timing settings.')
 scene.render.use_sequencer = False
 if engine != "beibehalten":
     scene.render.engine = engine

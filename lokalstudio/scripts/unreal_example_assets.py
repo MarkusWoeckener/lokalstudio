@@ -8,7 +8,7 @@ def build():
     # No existing project is a valid target for this scene generator.
     project = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
     if not (project / ".lokalstudio-new-example").is_file() or (project / "Content/Film").exists():
-        raise ValueError("Die Beispielszene braucht einen neuen Lokalstudio-Projektordner.")
+        raise ValueError("The example scene requires a new Lokalstudio project directory.")
     world = ue.EditorLoadingAndSavingUtils.new_blank_map(False)
     actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
     cam_position = ue.Vector(-450, -120, 175)
@@ -19,7 +19,7 @@ def build():
     light = actors.spawn_actor_from_class(ue.PointLight, ue.Vector(-230, -140, 225))
     light.light_component.set_intensity(1300)
     if not ue.EditorLoadingAndSavingUtils.save_map(world, "/Game/Film/Set"):
-        raise RuntimeError("Map konnte nicht gespeichert werden.")
+        raise RuntimeError("Could not save the map.")
 
     assets = ue.AssetToolsHelpers.get_asset_tools()
     sequence = assets.create_asset("Clip", "/Game/Film", ue.LevelSequence, ue.LevelSequenceFactoryNew())
@@ -39,7 +39,7 @@ def build():
     channels[1].add_key(ue.FrameNumber(23), 55)
     channels[2].set_default(60)
     if not ue.EditorAssetLibrary.save_loaded_asset(sequence):
-        raise RuntimeError("Level Sequence konnte nicht gespeichert werden.")
+        raise RuntimeError("Could not save the Level Sequence.")
 
     config = assets.create_asset("PNG", "/Game/Film", ue.MoviePipelinePrimaryConfig,
                                  ue.MoviePipelinePrimaryConfigFactory())
@@ -50,7 +50,7 @@ def build():
     out.file_name_format = "clip_{frame_number}"
     out.output_directory = ue.DirectoryPath(str(project / "frames"))
     if not ue.EditorAssetLibrary.save_loaded_asset(config):
-        raise RuntimeError("Render-Preset konnte nicht gespeichert werden.")
+        raise RuntimeError("Could not save the render preset.")
 
 
 if __name__ == "__main__":

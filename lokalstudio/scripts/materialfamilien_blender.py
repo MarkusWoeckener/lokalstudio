@@ -105,20 +105,20 @@ if action == "muster":
 else:
     plan = json.loads(Path(extra[0]).read_text("utf-8-sig"))
     if not plan:
-        raise ValueError("Mindestens eine Materialzuweisung erforderlich.")
+        raise ValueError("Provide at least one material assignment.")
     used = set()
     for row in plan:
         obj = s.objects.get(row["objekt"])
         slot = row.get("slot", 0)
         if not obj or obj.type != "MESH":
-            raise ValueError("Mesh fehlt: " + row["objekt"])
+            raise ValueError("Missing mesh: " + row["objekt"])
         spec = palette[row["material"]]
         if not obj.data.uv_layers.active and (spec.get("braucht_uv") or not spec.get("blender_asset")):
-            raise ValueError("UV-Karte fehlt: " + obj.name)
+            raise ValueError("Missing UV map: " + obj.name)
         if not isinstance(slot, int) or slot < 0 or slot >= max(1, len(obj.material_slots)):
-            raise ValueError("Ungültiger Materialslot")
+            raise ValueError("Invalid material slot")
         if (obj.name, slot) in used:
-            raise ValueError("Doppelte Zuweisung: " + obj.name)
+            raise ValueError("Duplicate assignment: " + obj.name)
         used.add((obj.name, slot))
         mat = material(row["material"])
         if not obj.material_slots:

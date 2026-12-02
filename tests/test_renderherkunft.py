@@ -100,16 +100,16 @@ class HerkunftTest(unittest.TestCase):
                   "frame-000002.png", "Alt")
             check([{**first, "required_parts": ["Verdeckt"]}], "abgelehnt", "frame-000001.png", "Verdeckt")
             check([first, {**second, "render": "fremd/frame-000001.png"}], "abgelehnt",
-                  "frame-000001.png", "Modelldatei")
+                  "frame-000001.png", "Model file")
             (root / first["render"]).write_bytes((root / second["render"]).read_bytes())
-            check([first], "abgelehnt", "frame-000001.png", "Bildprüfsumme")
+            check([first], "abgelehnt", "frame-000001.png", "Image checksum")
             # Mixing an image together with its authentic row into another report must also fail.
             (root / first["render"]).write_bytes((root / "fremd/frame-000001.png").read_bytes())
             report = json.loads((root / "bilder/frames.json").read_text())
             foreign = json.loads((root / "fremd/frames.json").read_text())
             report["bildbelege"][0] = foreign["bildbelege"][0]
             (root / "bilder/frames.json").write_text(json.dumps(report))
-            check([first, second], "abgelehnt", "frame-000001.png", "Modellfassung")
+            check([first, second], "abgelehnt", "frame-000001.png", "model revision")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ def main():
     p.add_argument("--skala", type=int, default=100)
     a = p.parse_args()
     if a.tiefe <= 0 or not 1 <= a.skala <= 100:
-        p.error("Positive Tiefe und Skala 1–100 wählen.")
+        p.error("Choose a positive depth and a scale from 1 to 100.")
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         stage = Path(tmp) / "karte"

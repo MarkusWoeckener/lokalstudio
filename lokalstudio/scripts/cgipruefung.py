@@ -1,4 +1,4 @@
-"""Prüft je Bild ein benanntes CGI-Indiz und das gewünschte positive Ersatzmerkmal."""
+"""Check each frame for a named CGI artifact and its desired replacement feature."""
 
 import argparse
 import functools
@@ -66,7 +66,7 @@ def images(source, width, scratch, times):
                 if not magic:
                     break
                 if magic != b"P7\n":
-                    raise ValueError("Ungültiger RGB-Bildstrom.")
+                    raise ValueError("Invalid RGB frame stream.")
                 header = {}
                 for line in proc.stdout:
                     if line.strip() == b"ENDHDR":
@@ -75,10 +75,10 @@ def images(source, width, scratch, times):
                     header[key] = value.strip()
                 w, h = int(header[b"WIDTH"]), int(header[b"HEIGHT"])
                 if header.get(b"DEPTH") != b"4" or header.get(b"MAXVAL") != b"255":
-                    raise ValueError("Ungültige RGB-Bittiefe.")
+                    raise ValueError("Invalid RGB bit depth.")
                 raw = proc.stdout.read(w * h * 4)
                 if len(raw) != w * h * 4:
-                    raise ValueError("Abgebrochener RGB-Bildstrom.")
+                    raise ValueError("The RGB stream ended early.")
                 yield visible_rgb(Image.frombytes("RGBA", (w, h), raw))
         finally:
             proc.stdout.close()
@@ -89,7 +89,7 @@ def images(source, width, scratch, times):
             if match:
                 times.append(float(match[1]))
         if status:
-            raise ValueError("FFmpeg konnte den Film nicht vollständig dekodieren.")
+            raise ValueError("FFmpeg could not fully decode the film.")
 
 
 def measurement(luma, spec):
@@ -105,7 +105,7 @@ def measurement(luma, spec):
     if kind == "kantenmittel":
         diffs = [np.abs(np.diff(luma, axis=i)).ravel() for i, n in enumerate(luma.shape) if n > 1]
         if not diffs:
-            raise ValueError("Kantenmessung benötigt mindestens zwei Pixel.")
+            raise ValueError("Edge measurement requires at least two pixels.")
         return float(np.mean(np.concatenate(diffs)))
     if kind == "periodenabweichung":
         dx, dy = spec["versatz_px"]
@@ -116,11 +116,11 @@ def measurement(luma, spec):
             or not (abs(dx) < w and abs(dy) < h)
             or (dx == dy == 0)
         ):
-            raise ValueError("Periodenversatz muss in den Prüfausschnitt passen und ungleich null sein.")
+            raise ValueError("Use a nonzero period offset that fits inside the review crop.")
         a = luma[max(0, dy) : min(h, h + dy), max(0, dx) : min(w, w + dx)]
         b = luma[max(0, -dy) : min(h, h - dy), max(0, -dx) : min(w, w - dx)]
         return float(np.abs(a - b).mean())
-    raise ValueError("Unbekannte CGI-Messgröße: " + kind)
+    raise ValueError("Unknown CGI metric: " + kind)
 
 
 def inspect(predicate, picture, luma, ask):
@@ -128,12 +128,12 @@ def inspect(predicate, picture, luma, ask):
         return ask(predicate["frage"], picture)
     rows = predicate.get("messungen", [])
     if "frage" in predicate or not rows:
-        raise ValueError("Je Indiz und Ersatz eine Sichtfrage oder mindestens eine Messgrenze angeben.")
+        raise ValueError("Provide a visual question or at least one measurement limit for each artifact and replacement.")
     evidence = []
     for spec in rows:
         lo, hi = spec["bereich"]
         if not math.isfinite(lo) or not math.isfinite(hi) or lo > hi:
-            raise ValueError("Ungültiger Messbereich.")
+            raise ValueError("Invalid measurement range.")
         value = measurement(luma, spec)
         evidence.append(
             dict(merkmal=spec["merkmal"], wert=value, bereich=[lo, hi], erfuellt=lo <= value <= hi)
@@ -143,10 +143,10 @@ def inspect(predicate, picture, luma, ask):
 
 def scan(source, plan, stage, runtime, width):
     if not plan["regeln"] or len({r["name"] for r in plan["regeln"]}) != len(plan["regeln"]):
-        raise ValueError("Eindeutige Regeln mit Indiz und Ersatzmerkmal angeben.")
+        raise ValueError("Define unique rules with an artifact and a replacement feature.")
     fingerprint = digest(source)
     if plan.get("quelle_sha256", fingerprint) != fingerprint:
-        raise ValueError("Die Eingabedatei entspricht nicht der erwarteten Prüfsumme.")
+        raise ValueError("Input file checksum does not match the expected value.")
     times = []
     rows = []
     windows = []
@@ -177,7 +177,7 @@ def scan(source, plan, stage, runtime, width):
 
         def ask(q, pic):
             if not isinstance(q, str) or not q.strip():
-                raise ValueError("Leere Sichtfrage.")
+                raise ValueError("The visual question is empty.")
             pic = pic.copy()
             pic.thumbnail((720, 720))
             pic.save(scratch / "pruefbild.png")
@@ -223,9 +223,9 @@ def scan(source, plan, stage, runtime, width):
         finally:
             frames.close()
     if not rows or len(rows) != len(times):
-        raise ValueError("Keine lückenlose Zuordnung von Bildern zu Zeitmarken.")
+        raise ValueError("Frame timestamps must cover every frame without gaps.")
     if digest(source) != fingerprint:
-        raise ValueError("Die Eingabedatei hat sich während der Prüfung geändert.")
+        raise ValueError("The input file changed during analysis.")
     for row, t in zip(rows, times):
         row["zeit_s"] = t
     for win in windows:
@@ -253,13 +253,13 @@ def main():
         "--breite",
         type=int,
         default=640,
-        help="Maximale Analysebreite in Pixeln; Bilder werden nur verkleinert.",
+        help="Maximum analysis width in pixels (images are only downscaled).",
     )
     p.add_argument("--laufzeit", type=Path, default=ROOT)
     p.add_argument("--verbindlich", action="store_true")
     a = p.parse_args()
     if a.breite < 2:
-        p.error("Analysebreite ab zwei Pixeln angeben.")
+        p.error("Use an analysis width of at least two pixels.")
     dest = new_path(a.ziel)
     with tempfile.TemporaryDirectory(dir=dest.parent) as t:
         stage = Path(t) / "scan"
@@ -268,7 +268,7 @@ def main():
         report["plan_sha256"] = digest(a.plan)
         save(stage / "befund.json", report)
         stage.rename(dest)
-    print(f"{report['bildzahl']} Bilder, {len(report['trefferfenster'])} Trefferfenster.")
+    print(f"{report['bildzahl']} frames, {len(report['trefferfenster'])} matching windows.")
     return 2 if a.verbindlich and not report["bestanden"] else 0
 
 

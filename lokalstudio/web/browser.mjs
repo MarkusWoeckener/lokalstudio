@@ -16,6 +16,12 @@ export async function studioBrowser(options={}){
     "--disable-background-networking",...(options.noWebGL?["--disable-webgl"]:[])]});
 }
 
+export async function waitForScene(page, timeout) {
+  await page.waitForFunction(() => window.studioStats || document.querySelector("#state").hasAttribute("data-error"), undefined, {timeout});
+  const error = await page.locator("#state").getAttribute("data-error");
+  if (error !== null) throw new Error("Could not initialize the 3D scene: " + error);
+}
+
 export async function studioPage(browser,{model,poster,plan,viewport={width:960,height:540},hasTouch=false}={}){
   const page=await browser.newPage({viewport,hasTouch,reducedMotion:"reduce"});
   const paths=new Set(),external=new Set();

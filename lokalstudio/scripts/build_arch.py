@@ -87,9 +87,9 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     dest = args.output.resolve()
     if dest.exists() or dest.suffix.lower() != ".blend":
-        parser.error("Neuen .blend-Dateinamen angeben")
+        parser.error("Specify a new .blend filename")
     if not 0 <= args.roughness <= 1 or not 0 <= args.mist <= 1:
-        parser.error("Rauheit und Nebeldichte liegen zwischen 0 und 1")
+        parser.error("Roughness and fog density must be between 0 and 1")
     dest.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene

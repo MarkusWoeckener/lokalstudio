@@ -15,10 +15,10 @@ if action == "backen":
     ]
     ratio = cfg.get("grob", 0.25)
     if not chosen or not 0 < ratio <= 1:
-        raise ValueError("Geometrieauswahl oder Detailgrad ungültig.")
+        raise ValueError("Invalid geometry selection or level of detail.")
     bpy.ops.file.pack_all()
     if bpy.data.libraries or bpy.utils.blend_paths(absolute=True, packed=False):
-        raise ValueError("Quelle muss vorab vollständig gepackt sein.")
+        raise ValueError("Fully pack the source file first.")
     cols = []
     numbers = {}
     for lod in ("Fein", "Grob"):
@@ -52,11 +52,11 @@ else:
     with bpy.data.libraries.load(str(Path(extra[0]) / "baustein.blend"), link=False) as (src, dst):
         dst.collections = ["Fein", "Grob"]
     if any(c is None for c in dst.collections):
-        raise RuntimeError("Cachebibliothek unvollständig")
+        raise RuntimeError("Cache library incomplete")
     for pat in cfg.get("quelle_aus", []):
         matches = [o for o in s.objects if fnmatch.fnmatchcase(o.name, pat)]
         if not matches:
-            raise ValueError("Quellobjekte fehlen: " + pat)
+            raise ValueError("Missing source objects: " + pat)
         for o in matches:
             o.hide_render = True
     for i, pos in enumerate(cfg.get("positionen", [[0, 0, 0]])):
@@ -68,7 +68,7 @@ else:
             inst.location = pos
             for key in cfg["einstellungen"]:
                 if key["detail"] not in ("Fein", "Grob"):
-                    raise ValueError("Unbekannte Detailstufe.")
+                    raise ValueError("Unknown level of detail.")
                 inst.hide_render = key["detail"] != lod
                 inst.keyframe_insert("hide_render", frame=key["frame"])
     s.frame_set(cfg["einstellungen"][0]["frame"])

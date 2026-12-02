@@ -16,7 +16,7 @@ def main():
     p.add_argument("--nachmessen", action="store_true")
     a = p.parse_args()
     if not 1 <= a.skala <= 100 or a.je_einstellung < 1 or (a.samples is not None and a.samples < 1):
-        p.error("Skala oder Probenzahl ungültig.")
+        p.error("Invalid scale or sample count.")
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         dest = Path(tmp) / "messung"
