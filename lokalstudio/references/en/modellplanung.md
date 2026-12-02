@@ -7,6 +7,26 @@
 3. **Reserve a check point.** Before fitting, choose a clearly visible point on the feature. Keep it out of both alignment and shape fitting. Then compare the corresponding point on the model with the reference in the same projection. Use an overlay or a check mark in the fit report.
 4. **Describe the visible result.** Record the model revision, view, location, direction and size of the discrepancy. For example, “In the side render the top corner of the backrest sits 6 px farther back than in the drawing.” Before approval, use the image comparison and any agreed tolerance to decide whether the feature fits or needs correction.
 
+### Worked example: measure the neck and foot separately
+
+Both practice variants of this storage jar have the same height in the front view. Compare their right edge with the [illustrated front view](../examples/feature-measurement/front.png), cropped from the [reference sheet](storage-jar/reference.png). Both orthographic Blender masks use the jar axis at x = 127.5 px, the baseline at y = 342.5 px and a height of about 334 px. Only the neck and foot were adjusted for this comparison. The right edge of the belly near mid-height was held out of both alignment and correction as an independent check.
+
+- **Neck:** The model edge started 6.5 px too far inward. Widening the neck reduced the inward error to 0.2 px.
+- **Foot:** The model edge started 14.1 px too far outward. Narrowing the foot reduced the outward error to 1.3 px.
+- **Belly check:** Both versions extend 16.8 px too far outward. The two edited features improved. The belly still differs from the illustration in this view.
+
+These are median distances along short edge segments, measured in pixels of the 256 × 352 px reference crop. Oblique views foreshorten projected lengths, and an indistinct edge makes its position uncertain. These distances do not establish a physical diameter.
+
+From the skill folder, run the three contour plans against the supplied [initial](../examples/feature-measurement/before.png) and [revised masks](../examples/feature-measurement/after.png). Choose a fresh project folder for the output. In each `befund.json`, a positive `median_signiert_px` means the model edge lies too far inward in this comparison.
+
+~~~powershell
+$example = 'references/examples/feature-measurement'
+$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Jar-contour-comparison'
+foreach ($part in 'neck', 'foot', 'belly') {
+    python scripts/fotokante.py "$example/front.png" "$example/$part.json" "$project/$part"
+}
+~~~
+
 ## Plan the build and measure the finished model
 
 `modellplan.py` orders your modeling steps by dependency. Each step can record sources, design assumptions, target dimensions and an open visual question. Use the same plan to measure the Blender file later.
