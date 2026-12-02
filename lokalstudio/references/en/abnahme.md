@@ -1,0 +1,103 @@
+# Review images and approve models
+
+Run the commands locally from the installed skill directory with Python, Pillow and NumPy. Choose a new output path. Model checks run Blender in the background.
+
+## Recheck a reported defect
+
+1. Open the saved correction and reproduce the disputed image with the original inspection camera. Match frame or pose, focal length, framing, light and output dimensions. For direct [stills from named cameras](filmwerkstatt.md#render-still-variants-and-prepare-a-handoff), use `studio.py views`. If compositing affects the finding, use the production path that created the original. The [production guide](produktion.md) explains how to verify the render's origin.
+2. Compare the same location in the original and corrected frames. If occlusion, depth or contact is ambiguous, add a nearby angle that exposes the feature. If the defect persists or the evidence is unclear, keep the finding open and check the next revision with the original camera again.
+3. Record a **partial finding** that identifies the feature, the view that resolves it and any outstanding question. Use `runde` (round) in the [journal](atelier.md#record-production-decisions) to attach the comparison images and record what is visible. In a [production job](produktionsrunde.md), close the corresponding direction note only when the corrected image resolves it. Give `probe` (test) the note number via `--erledigt` (completed).
+
+Once the finding is resolved, generate the agreed full series from that same revision. **Overall approval** requires checking all agreed views and criteria.
+
+## Independent image comparison
+
+Register one reference, at least two candidates and the same criteria for each reviewer in a JSON file. Image paths are relative to that file.
+
+```json
+{"reference":"Museum.png","candidates":{"Revision 1":"A.png","Correction":"B.png"},"reviewers":["A","B"],"criteria":["Ear outline","Neck material"]}
+```
+
+```text
+python scripts/abnahme.py blind vergleich.json runde
+python scripts/abnahme.py auswerten runde bericht.json
+python scripts/abnahme.py bildfolge bilder fundstellen.json --schnitt 0025.png
+python scripts/abnahme.py bildfolge film.mp4 alle-frames.json --schnitt 00000025.png
+```
+
+`blind` prepares the round, `auswerten` evaluates it and `bildfolge` scans a sequence. Give each reviewer only their own folder (P01, P02, etc.). Keep the mapping and other reviewers' findings private until evaluation. The PNG copies have neutral random names and no file metadata. For each criterion in `urteil.json`, enter the preferred code without its file extension, `gleichwertig` (equivalent) or `unentscheidbar` (undecidable). Cite a visible location or frame number as evidence. Reviewers may prefer the same candidate while identifying different defects.
+
+- `gering` (minor) means a local issue with little effect on the feature.
+- `erheblich` (significant) means a clearly visible discrepancy in shape, design or movement.
+- `kritisch` (critical) means loss of function or image. If a finding prevents acceptance of the preferred candidate, set `blocks_preferred` to `true`.
+
+Evaluation verifies image checksums, criteria and submitted evidence. Significant or critical disagreement, or an explicitly blocking finding, sets `stop` to `true`. The output retains every individual judgment. For a correction round, anonymize the original and revised images together again. For sequences, present numbered contact sheets with matching timing for parallel comparison. To judge perceived speed, also play the result at the target frame rate.
+
+Review images respect EXIF orientation and transparency. Semitransparent pixels appear on neutral gray (128/255). If the final background matters to the criterion, composite onto that background first. The private mapping and final report include SHA-256 checksums for the original files.
+
+### Automated review of individual revisions
+
+`bildregie.py panel` starts the local reviewers and can assess a single candidate. This example selects a crop on a stool seat:
+
+```json
+{
+  "reference":"vorlage.png",
+  "candidates":{"Stool":"hocker.png"},
+  "reviewers":["Detail reviewer","Shape reviewer"],
+  "criteria":["A grid structure is visible on the seat."],
+  "panelregeln":{
+    "A grid structure is visible on the seat.":{
+      "minimum":3,"region":[0.40,0.44,0.23,0.12]
+    }
+  }
+}
+```
+
+```text
+python scripts/bildregie.py panel pruefplan.json pruefrunde --verbindlich
+```
+
+Under `panelregeln` (panel rules), `region` gives x, y, width and height as fractions of the image measured from the top left. If the reference framing differs, set its crop independently with `region_vorlage`. Omitting crops uses the full view. For each criterion, reviewers receive their own description of the reference crop and score each visible candidate crop separately. The review folders retain the actual crops shown.
+
+The default minimum score is 3 (clear). Use 2 (partial) or 1 (weak) where the visual goal permits it. Every role must reach the threshold. If all roles rate the feature too weak, the candidate shows `verfehlt` (missed). Disagreement on the threshold or an unclear answer gives the criterion `Nachprüfung` (recheck). The `kandidaten` section gives the required criteria and overall outcome per candidate. The separate `criteria` section records comparative preference. A preferred candidate can still fail a requirement.
+
+`--verbindlich` (enforce the decision) retains the report and exits with code 2 if the decision is blocked or no candidate meets every criterion. A clear decision with at least one suitable candidate gives code 0. Reviewers use the same image model and may share subject-recognition or attribution errors. For measurable requirements, use the [regional pixel comparison](bildkritik.md) or [custom measurement rules](passform-engine.md).
+
+The sequence scan reads files in lexical order, such as 0001.png, 0002.png. For a film, FFmpeg decodes every frame of the first video stream. The scanner compares brightness samples scaled to 128 × 128. It flags unchanged, nearly black or nearly white frames, marked edge loss and unusually large changes in brightness or image content. Mark planned cuts with `--schnitt` and the first frame of the new shot. Treat flags as locations to inspect. A deliberately still subject can measure like a frozen frame.
+
+See [film review and follow-up](kritikrunden.md) for reviewing cuts and movement, checking CGI indicators and their intended replacements, calibrating roles and comparing correction rounds.
+
+## Review shape against several photographs
+
+```text
+python scripts/abnahme.py rundblick figur.blend "Figur" rundum --anzahl 8
+python scripts/abnahme.py ansichten register.json bericht.json
+```
+
+`rundblick` (turnaround) isolates the selected collection and renders evenly spaced horizontal viewpoints from a slight elevation. Evaluated vertices determine the framing. Each direction gets a still and a labeled position on the contact sheet. If the source has no light, add inspection lighting first. `--anzahl` sets the number of views, and `ansichten` evaluates the view register.
+
+```json
+{"required":["Front","Profile","Rear"],"views":[{"name":"Front","photo":"front.jpg","render":"front/modell.png","camera":"front/kamera.json","maximum_rms_px":10,"observations":["The neck outline is visible."]}],"conflicts":["The available photos obscure the rear."]}
+```
+
+Set the crop and pixel dimensions for each photograph. Fit its camera using separate fit and check points as described in the [film workshop](filmwerkstatt.md#align-a-camera-to-a-photograph), then assign its `kamera.json`. Without a camera file, the view is recorded as a visual comparison. The report shows missing directions, focal length at the search boundary, RMS distance and largest check-point error. The pixel limit applies at the specified resolution. Model shape, camera pose and manual marking all contribute to the error. Hidden depth remains unresolved even when a projection passes.
+
+For current camera files, view evaluation also verifies the SHA-256 checksums of the reference and rendered image. Substituting an image with the same name fails verification. Older camera results remain readable. Their `kameranachweis` (camera evidence) entry shows which files have checksums. `all_required_camera_sources_verified` tells you whether every required view is bound to those exact images.
+
+`ansichten --verbindlich` exits with code 2 for a missing required view, unsupported pairing, exceeded RMS or stored camera check-point limit, or unresolved register conflict. The measurement report is retained. A mismatch between an existing hash and the file stops evaluation before it creates the report.
+
+## Check clothing, mechanisms, props and game budgets
+
+```text
+python scripts/abnahme.py muster beispiel
+python scripts/abnahme.py modell beispiel/pruefmuster.blend beispiel/rezept.json ergebnis.json
+```
+
+`muster` creates an example with two modeled, folded fabric layers with open hems and waists, three poses, a two-piece beveled assembly with a flap, and a simplified hand holding a measuring rod. `modell` checks it. Use the editable recipe as a complete template for your own assets.
+
+- `assets` selects collections. The check counts each evaluated mesh, curve, text or surface object once. Use `budget` to set maximum triangles, minimum UV layers and the allowed number of triangles with missing or zero-area active UVs. Counts apply to the viewport evaluation at the chosen frames.
+- `collisions` checks surface intersections. With `closed_obstacle`, it measures signed vertex distance and the minimum distance between triangle surfaces including their edges. `min_clearance` applies in Blender scene units in every selected pose. The obstacle must be closed with outward-facing normals.
+- `stacks` checks modifier types in evaluation order, zero-area triangles and, optionally, consistent orientation and closure of the evaluated geometry. `segments` checks clear openings and joints, and tests control segments expected to hit actual mesh surfaces.
+- `alignments` checks distances and axis angles at attached object or Empty origins. Place the attachment points at the physical grips or bearings. Specify the permissible limits in the recipe.
+
+When a limit is exceeded, the process returns an error status and retains the measured JSON. The test covers static or animated clothing in the specified poses. A dynamic simulation between samples needs additional runtime measurements.

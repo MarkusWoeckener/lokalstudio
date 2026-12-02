@@ -1,0 +1,58 @@
+# Build web sets and share materials with Blender
+
+## Build a web scene from a plan
+
+`web/werkstatt.json` is an editable workshop plan with a workbench, stool, shelf, curtain, book, jug and two plants. Coordinates are in metres with Y up. Render a film directly from a project file.
+
+~~~text
+node web/render.mjs arbeit/werkstattbilder 2 12 fahrt --bauplan web/werkstatt.json --radius 4.6 --target 0,.85,0
+~~~
+
+In the local viewer, `?scene=werkstatt` opens the workshop example. For a plan saved alongside the HTML file, use `?bauplan=mein-plan.json` (scene plan). Supply a matching static fallback image with `&poster=mein-plan.jpg`.
+
+~~~json
+{
+  "titel": "Potting bench",
+  "teile": [
+    {"name":"Floor slab","typ":"boden","breite":4,"tiefe":4,"material":"kalkstein"},
+    {"name":"Workbench","typ":"tisch","breite":1.5,"tiefe":0.9,"hoehe":0.8},
+    {"name":"Tablecloth","typ":"decke","breite":1.5,"tiefe":0.9,"ueberhang":0.2,"position":[0,0.8,0]},
+    {"name":"Fern","typ":"pflanze","hoehe":0.6,"blaetter":14,"blattform":"lanzette","position":[0,0.82,0]}
+  ],
+  "ao": {"resolution":48,"samples":24,"radius":0.55}
+}
+~~~
+
+Give the scene a `titel` (title) and list its `teile` (parts). For each part, choose the `typ` (type), a unique `name`, and a `material` such as `kalkstein` (limestone). `position` refers to the base of a standing part or, for a tablecloth, to the tabletop. Set `winkel` for rotation about Y in degrees. Use `--omit Fern` to hide the fern in this plan. In the supplied German workshop plan the same part is named `Farn`, so use `--omit Farn` there.
+
+- `stoffbahn` (hanging fabric panel) uses `falten` (number of folds), `faltentiefe` (fold depth), `hoehe` (height) and `breite` (width).
+- `decke` (tablecloth) covers a rectangular surface and drapes over the edges. Specify `tiefe` for depth and `ueberhang` for overhang. `beutel` (pouch) has a folded rim.
+- `pflanze` (plant) and `ranke` (vine) create stems, leaf stalks, leaves and a pot. Set leaf count with `blaetter` and choose `oval`, `lanzette` (lance-shaped) or `herz` (heart-shaped) for `blattform` (leaf shape). `gefaess` selects the pot material. To guide the growth, supply a `pfad` (path) with at least two local XYZ points.
+- `baum` (tree) uses `hoehe` (height), `aeste` (branch count), `stamm` (trunk material) and `blattform`. `kabel` (cable) follows a `pfad` with a selectable `radius`.
+- Other part types are `tisch` (table), `hocker` (stool), `regal` (shelving unit), `buch` (book), `krug` (jug), `boden` (floor), `block` and `kugel` (sphere). Set the number of shelves with `boeden`.
+
+In a custom three.js application, import `buildParts(scene,plan)` or the individual functions `makePart(part,materials)`, `foldedGeometry` and `leafGeometry` from `web/bauteile.js`. Use the same three.js instance for the application and parts. The import map in the supplied viewer shows how to connect them.
+
+## Contact shadows
+
+`bakeContactAO(receiver,meshes,options)` in `web/kontakt-ao.js` samples the hemisphere above the UV-mapped surfaces of a stationary receiver. A ray counts when it hits geometry within `radius` metres. Closer hits carry more weight. The resulting texture affects ambient lighting, so the scene needs light from its surroundings. Adjust `resolution` and `samples` to control detail and baking time. The scene builds a map for each `boden` component and for the reading-room floor. Use `--omit ao` to render without ambient occlusion. In the reading room, `--omit shadow` removes the sun shadow alone and `--omit contact` removes both contributions.
+
+A custom receiver needs a single AO-compatible material, normals and non-overlapping UVs in the unit square. Bake again after moving or reshaping geometry. The function tests the surface triangles available at bake time. For animated skinning or morph targets, first evaluate the deformed meshes.
+
+## Shared PBR library for Blender and the web
+
+The library includes oak, walnut, brass, steel, bronze, painted iron, limestone, basalt, regolith, linen, wool, foliage, ceramic, glass, water, luminous joints, window strips, engraving and alabaster, plus portrait, architectural and artefact materials for Sahure and KV62. `materialfamilien.py liste` (list) prints all current keys. The local maps come from procedural recipes and documented surface scans. The six-tile atlas tool remains available for padded UV tiles.
+
+~~~text
+python scripts/materialfamilien.py liste
+python scripts/materialfamilien.py muster arbeit/materialbibliothek
+python scripts/materialfamilien.py zuweisen arbeit/meinmodell.blend arbeit/materialplan.json arbeit/mit-material
+~~~
+
+`muster` (samples) produces a Blender asset library with the current catalogue materials marked as assets, packed textures, a sample board with spheres, a PNG preview and a glTF export. `zuweisen` (assign) writes a new Blender file with each material in the requested slot on its target object. Texture-based materials need an active UV map. The native Blender alabaster uses metric object coordinates and includes milky light scattering. Web and glTF use the tileable colour sample, roughness and normal maps. A plan can assign multiple objects and slots.
+
+~~~json
+[{"objekt":"Tabletop","material":"nussbaum","slot":0},{"objekt":"Handle","material":"messing","slot":0}]
+~~~
+
+Here `objekt` names the object, `slot` is its material slot, and `material` is a stored key, such as `nussbaum` (walnut) or `messing` (brass). For custom web meshes, `await makeMaterials(["nussbaum","messing"])` from `web/werkstoffe.js` returns the materials under those same keys. Blender and web rendering share the base-colour, tangent-space normal and ORM textures. Green stores roughness and blue stores metallic. The luminous joint and window strip have additional emission maps. Transmission, index of refraction and clearcoat are defined in `web/werkstoffe.json` for both renderers. Lighting and colour management also affect the final image. Use `python scripts/materialfamilien.py karten NEUER_ORDNER` to regenerate the texture maps from their recipes (`karten` means maps, and `NEUER_ORDNER` is a new output directory).

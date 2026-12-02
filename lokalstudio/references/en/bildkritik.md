@@ -1,0 +1,69 @@
+# Review an image against a reference
+
+## Compare shapes using a photo or render mask
+
+The [camera views](filmwerkstatt.md#render-still-variants-and-prepare-a-handoff) produce transparent PNGs. For an aligned photo mask of the same dimensions with a white subject on black, run:
+
+```text
+python scripts/formstudie.py konturvergleich fotomaske.png render.png --referenzmaske hell --ausgabe arbeit/kontur
+```
+
+Here `konturvergleich` compares outlines, `--referenzmaske hell` selects a light reference mask and `--ausgabe` sets the output folder. For two transparent images omit the mask option. `konturen.json` reports missing, extra and shared subject pixels, and their intersection divided by their union. The check image shows missing pixels in red, extra pixels in green and shared pixels in white. The threshold is 128 out of 255. Match perspective, scale and position first. Compare interior features, such as a missing eye inlay, in a separate detail view.
+
+Use `scripts/critique.py` to locate a change from an approved render and identify the image property that changed. It runs locally with Python 3 and Pillow and writes a text report, with optional JSON for all regional measurements. Use the same view, a named subject region and an unchanged control region.
+
+## First comparison
+
+Use two opaque 8-bit images of equal dimensions, from the same camera and with the same color transform. Blender PNGs with fully opaque alpha work. Composite transparent images over the same background first. Deliberately convert higher bit depths or other color spaces before comparing. Measuring different camera positions also measures the camera movement.
+
+```text
+python scripts/critique.py arbeit/referenz.png arbeit/variante.png
+```
+
+The default grid has nine cells. Each finding includes the pixel location, reference and candidate values, difference and tolerance. A small defect can disappear in a cell average. For acceptance, name a region closely surrounding each feature.
+
+```text
+python scripts/critique.py arbeit/referenz.png arbeit/variante.png --region Bogen:70,26,180,114 --region Kontrollfeld:0,0,30,25 --report arbeit/bildkritik.txt --json arbeit/bildkritik.json
+```
+
+Coordinates are left, top, width and height in whole pixels measured from the upper left. The example needs images at least 250 × 140 px and existing output directories. Explicit regions replace the grid. Exit code 0 means all values are within tolerance, 1 indicates measured differences and 2 indicates invalid input. An intentional lighting change may produce code 1.
+
+Use the visible EXIF orientation for coordinates. The JSON report records the SHA-256 checksums of both files. On a repeat run, supply the expected reference and candidate checksums with `--referenz-sha256` and `--kandidat-sha256` to detect substituted images before comparison.
+
+## What to inspect
+
+- **Composition.** Compare mean brightness and contrast within each region. For a backlit entrance, select the opening and its surround separately. Check whether the transition is still legible and whether the change serves the brief.
+- **Realism and detail.** The mean brightness difference between adjacent pixels measures local edge strength. If it falls only in masonry where texture should be visible, compare focus, texture resolution and lighting at that location. Noise or added texture can also increase the value. Check sharpness and material fidelity visually.
+- **Technical quality.** Mean absolute RGB difference detects color changes at similar brightness. A sharp rise in nearly black or nearly white pixels warrants inspection for clipped tones. A uniform black or white material may intentionally produce those values.
+
+Record the frame, region, measurement, visible feature and decision. For example, “Frame 36, crown of the arch. Edge strength fell from 3.0 to 1.5. The shadow edge at the second joint from the left has disappeared. Recheck focus with the same camera.” Inspect the image to identify the feature. The measurement alone cannot establish the cause.
+
+## Visual review without an approved reference
+
+1. **Define the task.** Before looking, name a recognizable feature and its position, such as “The top-center sample should show longitudinal wood grain.” For an original design, use the image brief. Leave the material identification open if there is no supporting specification.
+2. **Inspect composition.** View the whole image at output size. Can you find the subject and distinguish it from the background? Record an observation at a precise location.
+3. **Inspect material and realism.** At native resolution describe grain, edges, reflections and contact with the supporting surface separately. Try a second light if either the light or the material could explain the result. In the sample board, the top-center patch changes from brown stripes to mottled turquoise. The surfaces are visually distinguishable. Glaze composition, layer structure or historical material identity require a material definition or independent evidence.
+4. **Inspect technical quality.** Check a bright, a dark and a detailed region for lost detail, noise and jagged edges. For moving shots, compare neighboring frames for flicker. Once an approved frame exists, quantify observations with the regional report.
+5. **Decide and close the round.** Record the frame, location, visible feature and failed criterion for each finding. **Blocking** means a required feature is missing or impossible to inspect. **Correction** means the evidence shows a discrepancy with an identifiable remedy. **Note** covers taste or an open interpretation. Address the most consequential supported finding first and repeat the same view. Close the round when the required features pass and all necessary corrections have been checked. Refer unresolved factual questions to the person responsible and record the approved image revision and scope of their decision.
+
+## Tolerances
+
+The defaults are starting points for equally framed views. For a binding comparison, first measure several accepted renders under normal conditions and record project tolerances with the acceptance criterion. Each metric counts separately. One exposure change can trigger four findings.
+
+- `--brightness 12` allows an absolute change in mean brightness of 12 levels on the 0–255 scale. `--contrast 8` allows an absolute change of 8 in the standard deviation on the same scale. These are output pixel values.
+- `--edge-percent 35 --edge-floor 0.8` flags an edge-strength change only when it exceeds **both** limits. The absolute floor suppresses large percentage changes on almost uniform reference areas.
+- `--difference 12` allows a mean absolute RGB difference of 12 levels per channel and pixel.
+- `--clipping 3` allows a three-percentage-point increase in each of the brightness ranges 0–4 and 251–255. An individual color channel can clip without taking brightness outside these bounds.
+
+The JSON includes regions within tolerance. The right and bottom bounds in `box_xyxy` are exclusive. Pillow calculates the pixel statistics and channel differences. [Pillow ImageStat](https://pillow.readthedocs.io/en/stable/reference/ImageStat.html) · [Pillow ImageChops](https://pillow.readthedocs.io/en/stable/reference/ImageChops.html)
+
+## Measured controls
+
+A 320 × 180 render of the included stone arch in Blender 5.3.0 served as the baseline. The following changes were made to the image after rendering so their type and location were known. The test compared the arch region and an unchanged corner.
+
+- An identical copy stayed within tolerance in all nine grid cells.
+- A Gaussian blur of radius 4 on the arch reduced local edge strength from 3.03 to 1.54. Only that metric exceeded tolerance.
+- Darkening the arch region to 50% reduced its mean brightness from 131.68 to 65.55. The control region stayed within tolerance.
+- Filling the arch region with white triggered five differences, including an increase in nearly white pixels. The control stayed within tolerance.
+
+These controls check measurement, localization and exit codes. A new resolution, a moving camera or a conclusion about the geometry needs its own reference.

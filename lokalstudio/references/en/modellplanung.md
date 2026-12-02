@@ -1,0 +1,65 @@
+# Modeling from reference images and dimension records
+
+## Multi-view references
+
+1. **Align the views.** Give the front, side and rear views a common baseline and scale. Use a known length or, if the object's size is unknown, the same reference height. Check left and right, pose and viewing direction. For perspective screenshots, [fit a camera to each view](filmwerkstatt.md#align-a-camera-to-a-photograph). For orthographic drawings, [specify the projections directly](passform-engine.md#fit-a-character-to-registered-views).
+2. **Choose the governing view for each feature.** On a chair, the front view shows the width of the backrest and the side view shows its tilt. If a mark specifies a correction, use it as the target. If an arrow only points to a location, read the outline from the original. When views disagree, record both observations and explain [which source takes precedence](modellbau.md#source-precedence-in-the-model-plan). Label any assumption where the shape is hidden or the choice of source remains unresolved.
+3. **Reserve a check point.** Before fitting, choose a clearly visible point on the feature. Keep it out of both alignment and shape fitting. Then compare the corresponding point on the model with the reference in the same projection. Use an overlay or a check mark in the fit report.
+4. **Describe the visible result.** Record the model revision, view, location, direction and size of the discrepancy. For example, “In the side render the top corner of the backrest sits 6 px farther back than in the drawing.” Before approval, use the image comparison and any agreed tolerance to decide whether the feature fits or needs correction.
+
+## Plan the build and measure the finished model
+
+`modellplan.py` orders your modeling steps by dependency. Each step can record sources, design assumptions, target dimensions and an open visual question. Use the same plan to measure the Blender file later.
+
+~~~text
+python scripts/modellplan.py stuhl.json arbeit/planung
+python scripts/modellplan.py stuhl.json arbeit/messung --szene stuhl.blend
+~~~
+
+~~~json
+{
+  "ziel": "Model the chair height and backrest profile from the references",
+  "quellen": {
+    "Card": {"datei": "masskarte.jpg", "fundstelle": "Height entry"},
+    "Side": {"datei": "seite.png", "fundstelle": "Side drawing, backrest profile"},
+    "Detail": {"datei": "detail.png", "fundstelle": "Marked oblique view of backrest"}
+  },
+  "schritte": [
+    {"name": "Body", "arbeit": "Set overall height", "quellen": ["Card"],
+     "masse": [{"name": "Height", "objekte": ["Stuhl"], "richtung": [0,0,1],
+                "soll_cm": 71, "toleranz_cm": 0.1}]},
+    {"name": "Backrest", "nach": ["Body"], "quellen": ["Side", "Detail"],
+     "arbeit": "Use the side drawing for tilt because it shows the profile without foreshortening",
+     "befunde": {"Backrest tilt": {
+       "aussagen": {"Side": "Tilts backward", "Detail": "Appears almost vertical"},
+       "quellenvorrang": ["Side", "Detail"]}},
+     "annahme": "The hidden cross section is estimated",
+     "sichtfrage": "Where does the reserved upper corner appear relative to the side drawing?"}
+  ]
+}
+~~~
+
+Use the literal keys above. `ziel` is the goal, `quellen` the sources, `datei` the file and `fundstelle` the location within it. In `schritte` (steps), `arbeit` describes the work and `nach` lists prerequisites. For `masse` (dimensions), enter the scene object names in `objekte`, the world direction in `richtung`, and the target and tolerance in centimeters in `soll_cm` and `toleranz_cm`. Under `befunde` (findings), record the source statements in `aussagen` and their order of precedence in `quellenvorrang`. Use `annahme` for an assumption and `sichtfrage` for a question to check in the image.
+
+The check projects evaluated mesh vertices onto the chosen world direction and measures the span between the extremes. Multiple objects can contribute to one measurement. It accounts for parent transforms, evaluated modifiers, the selected frame and the scene's length unit. With units set to None, one Blender unit represents one meter. Rotate the measurement direction to match a rotated assembly. Realize Geometry Nodes instances in a working copy before measuring. The text and JSON reports distinguish planned dimensions, measurements and open visual questions. A dimension outside tolerance gives exit code 2. An optional `sha256` on a source entry binds later checks to the same file revision.
+
+## Compare the aligned camera view with the visible outline
+
+For a flat panel, relief background or plane of known scale, [photo alignment](filmwerkstatt.md#align-a-camera-to-a-photograph) accepts four distinct coplanar fit points when the effective focal length in pixels is known. The points must span an area. Reserve at least one independent check point. For a 3D object with unknown focal length, use at least six fit points distributed in three dimensions. With `--max-kontrollfehler-px 3`, each check point must fall within 3 px. Choose the limit for the project. If it is exceeded, the report and check render remain available and the command exits with code 2.
+
+~~~text
+python scripts/fotomaske.py arbeit/ausrichtung/fotokamera.blend arbeit/ohrmaske --objekt Ohr --faktor 2
+python scripts/fotokante.py museum.jpg ohrkontur.json arbeit/kantenpruefung
+~~~
+
+The mask shows the named object as seen by the active camera. Repeat `--objekt` (object) to form a combined outline. Geometry in front occludes the target. Select the frame, camera and view layer with `--frame`, `--kamera` and `--ebene`. The mask treats geometry as opaque and captures a sharp instant. Use a separate comparison that accounts for transparency, lens blur, compositing or cropping when these affect the image. The report records the camera, mask dimensions, visible pixel count and checksums of the scene and mask.
+
+~~~json
+{
+  "punkte_px": [[34,21],[31,32],[29,43]],
+  "masken": {"Ohr": "arbeit/ohrmaske/maske.png"},
+  "abnahme": {"min_anteil": 0.95, "masken": {"Ohr": {"p95_px": 2}}}
+}
+~~~
+
+Enter `punkte_px` (points in pixels) on the EXIF-oriented photo. Under `abnahme` (acceptance), `min_anteil` is the minimum fraction of the traced contour that must have a sufficient image gradient. Under `masken` (masks), `p95_px` limits the 95th percentile of the absolute distance to the mask boundary. You can also set `median_px` or `max_px`. A positive signed median means the photo points lie predominantly outside the model mask. The report separates measurements from the acceptance decision. An undetectable edge or missed target gives exit code 2. For a transparent mask, specify its file and channel as `{"datei":"ohr.png","kanal":"alpha"}`. Use `foto_sha256` in the plan and `sha256` on a mask to detect swapped images.

@@ -6,7 +6,7 @@
 
 Lokalstudio is a toolkit for local 3D production. Compare a model with a reference photograph, study a material under two lighting setups, or turn a Blender scene into a film with sound. Use it with any agent that can read local files and run commands, or run it directly with Python.
 
-The Windows installation and first-render guides, tool overview and skill entry point are available in English and German. Specialist guides and parts of the command-line output are still in German. [Track the English translation](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
+The installation instructions, quick start, specialist guides and material galleries are available in English and German. Parts of the command-line output are still in German. [Track the English translation](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Get started on Windows
 
@@ -16,12 +16,12 @@ The Windows installation and first-render guides, tool overview and skill entry 
 
 ### Choose a workflow
 
-- **Model and photograph.** Mark corresponding points in both, align the camera, then measure the visible outline in pixels. [Model planning](lokalstudio/references/modellplanung.md) · [Photo alignment](lokalstudio/references/filmwerkstatt.md)
-- **Material comparison.** Keep the camera and lighting fixed while you vary the surface. [Material studio](lokalstudio/references/materialstudio.md)
-- **Image sequence and sound.** Set the frame rate, shots and audio tracks in an edit plan, then export an MP4 with FFmpeg. [Film production](lokalstudio/references/produktion.md)
-- **Interactive model.** Explore a GLB with the keyboard-accessible camera controls in the included web viewer. [Web 3D](lokalstudio/references/web-engine.md)
+- **Model and photograph.** Mark corresponding points in both, align the camera, then measure the visible outline in pixels. [Model planning](lokalstudio/references/en/modellplanung.md) · [Photo alignment](lokalstudio/references/en/filmwerkstatt.md)
+- **Material comparison.** Keep the camera and lighting fixed while you vary the surface. [Material studio](lokalstudio/references/en/materialstudio.md)
+- **Image sequence and sound.** Set the frame rate, shots and audio tracks in an edit plan, then export an MP4 with FFmpeg. [Film production](lokalstudio/references/en/produktion.md)
+- **Interactive model.** Explore a GLB with the keyboard-accessible camera controls in the included web viewer. [Web 3D](lokalstudio/references/en/web-engine.md)
 
-For more tasks, examples and optional dependencies, see the [tool guide](TOOLS.md) and [runtime requirements (German)](lokalstudio/references/laufzeiten.md).
+For more tasks, examples and optional dependencies, see the [tool guide](TOOLS.md) and [runtime requirements](lokalstudio/references/en/laufzeiten.md).
 
 ### For AI agents
 
@@ -39,7 +39,7 @@ Original code and documentation are covered by the [MIT license](lokalstudio/LIC
 
 Lokalstudio ist ein Werkzeugkasten für lokale 3D-Produktion. Du kannst ein Modell mit einem Referenzfoto vergleichen, eine Oberfläche unter zwei Beleuchtungen beurteilen oder aus einer Blender-Szene einen Film mit Ton erstellen. Nutze den Skill mit einem Agenten, der lokale Dateien lesen und Befehle ausführen kann, oder direkt mit Python.
 
-Windows-Installation, Einstieg bis zum ersten Bild, Werkzeugübersicht und Skill-Einstieg sind auf Deutsch und Englisch verfügbar. Die Fachanleitungen und Teile der Konsolenausgabe sind weiterhin auf Deutsch. [Stand der englischen Übersetzung](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
+Installationsanleitung, Schnelleinstieg, Fachanleitungen und Materialgalerien sind auf Deutsch und Englisch verfügbar. Teile der Konsolenausgabe sind weiterhin auf Deutsch. [Stand der englischen Übersetzung](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Einstieg unter Windows
 
