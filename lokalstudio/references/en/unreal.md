@@ -1,5 +1,7 @@
 # Render a film directly in Unreal
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 For an existing Unreal scene, Movie Render Queue (MRQ) outputs individual frames at the image size and frame rate set in the preset or Level Sequence. The installation tested here was Unreal Engine 5.8.4 for Windows. The engine runs locally under Epic's licence.
 
 ## Make a film from a new project
@@ -7,7 +9,7 @@ For an existing Unreal scene, Movie Render Queue (MRQ) outputs individual frames
 The example command builds a map with a light, a camera and an animated cube, a one-second Level Sequence and a PNG preset. It generates 24 frames at 320 × 180 pixels. Providing the optional FFmpeg path also produces `clip.mp4`. The editable `.uproject` and its assets remain in the chosen folder. Use a new destination folder.
 
 ```powershell
-python scripts/unreal_example.py `
+python "$skill/scripts/unreal_example.py" `
   --editor (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source `
   --directory "arbeit/Mein neuer Testfilm" `
   --ffmpeg (Get-Command ffmpeg -ErrorAction Stop).Source
@@ -21,10 +23,10 @@ python scripts/unreal_example.py `
 
 ## Render
 
-Run this PowerShell example from the skill directory. Substitute the project, asset paths and log file for your job.
+Substitute the project, asset paths and log file for your job.
 
 ```powershell
-python scripts/unreal_render.py `
+python "$skill/scripts/unreal_render.py" `
   --editor (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source `
   --project "arbeit/MeinFilm.uproject" `
   --map /Game/Film/Set `

@@ -1,24 +1,27 @@
 # Atmosphäre und Umgebungsbau in Blender
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 Das lokale Beispiel erzeugt eine editierbare Küste mit vier Felsen, Wasser, Tageshimmel, einer rot-hellen Messlatte und animiertem Bodennebel. Die sichtbare Bewegung kommt aus den Nebelbänken. Das Beispiel benötigt Blender und verwendet ausschließlich prozedurale Geometrie und Shader.
 
 ## Küste als eigene Szene erzeugen
 
-Diese Befehle laufen in Git Bash aus dem Skill-Ordner. Blender arbeitet im Hintergrund. Die Ausgabe muss ein neuer Dateiname sein.
+Blender arbeitet im Hintergrund. Die Ausgabe muss ein neuer Dateiname sein.
 
-```bash
-BLENDER="${LOKALSTUDIO_BLENDER:-blender}"
-"$BLENDER" -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python scripts/landschaft.py -- --demo --output arbeit/kueste.blend
-python scripts/studio.py render arbeit/kueste.blend arbeit/kueste-start --start 1 --end 1 --scale 50 --samples 8
-python scripts/studio.py render arbeit/kueste.blend arbeit/kueste-ende --start 96 --end 96 --scale 50 --samples 8
+```powershell
+$blender = $env:LOKALSTUDIO_BLENDER
+if (-not $blender) { $blender = "blender" }
+& $blender -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python "$skill/scripts/landschaft.py" -- --demo --output arbeit/kueste.blend
+python "$skill/scripts/studio.py" render arbeit/kueste.blend arbeit/kueste-start --start 1 --end 1 --scale 50 --samples 8
+python "$skill/scripts/studio.py" render arbeit/kueste.blend arbeit/kueste-ende --start 96 --end 96 --scale 50 --samples 8
 ```
 
 Die Übung umfasst 96 Bilder bei 24 Bildern/s. Die Kamera bleibt stehen, sodass sich Änderungen zwischen Anfang und Ende den Nebelbänken zuordnen lassen. Für eine farblich identische Vergleichsszene ohne sichtbaren Nebel den Erzeugungsbefehl mit einem neuen Zielnamen und `--density 0` wiederholen. Bei einem Rendervergleich dieselbe Bildnummer, Auflösung und Abtastung verwenden.
 
 ## Einzelne Teile in ein eigenes Projekt übernehmen
 
-```bash
-"$BLENDER" -b --factory-startup --disable-autoexec --threads 4 arbeit/eigene.blend --python-exit-code 1 --python scripts/landschaft.py -- --parts nebel,massstab --density 0.09 --output arbeit/eigene-mit-nebel.blend
+```powershell
+& $blender -b --factory-startup --disable-autoexec --threads 4 arbeit/eigene.blend --python-exit-code 1 --python "$skill/scripts/landschaft.py" -- --parts nebel,massstab --density 0.09 --output arbeit/eigene-mit-nebel.blend
 ```
 
 Die neue Datei enthält eine eigene Sammlung **Lokalstudio · Küste**. Die verfügbaren Teile heißen `nebel`, `fels`, `wasser`, `himmel` und `massstab`. Explizit nur die benötigten Teile nennen. `himmel` setzt eine neue Welt für die aktive Szene. `--camera` aktiviert zusätzlich die mitgelieferte Küstenkamera. Ohne diese Option verwendet eine vorhandene Szene weiter ihre bisherige Kamera. Eigene Projekte mit externen Bibliotheken oder Texturen über ihre üblichen Blender-Projektpfade laden.

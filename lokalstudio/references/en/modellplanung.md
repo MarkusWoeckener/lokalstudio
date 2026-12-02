@@ -1,5 +1,7 @@
 # Modeling from reference images and dimension records
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 ## Multi-view references
 
 1. **Align the views.** Give the front, side and rear views a common baseline and scale. Use a known length or, if the object's size is unknown, the same reference height. Check left and right, pose and viewing direction. For perspective screenshots, [fit a camera to each view](filmwerkstatt.md#align-a-camera-to-a-photograph). For orthographic drawings, [specify the projections directly](passform-engine.md#fit-a-character-to-registered-views).
@@ -17,13 +19,13 @@ Both practice variants of this storage jar have the same height in the front vie
 
 These are median distances along short edge segments, measured in pixels of the 256 × 352 px reference crop. Oblique views foreshorten projected lengths, and an indistinct edge makes its position uncertain. These distances do not establish a physical diameter.
 
-From the skill folder, run the three contour plans against the supplied [initial](../examples/feature-measurement/before.png) and [revised masks](../examples/feature-measurement/after.png). Choose a fresh project folder for the output. In each `befund.json`, a positive `median_signiert_px` means the model edge lies too far inward in this comparison.
+Run the three contour plans against the supplied [initial](../examples/feature-measurement/before.png) and [revised masks](../examples/feature-measurement/after.png). Choose a fresh subfolder in the project for the output. In each `befund.json`, a positive `median_signiert_px` means the model edge lies too far inward in this comparison.
 
 ~~~powershell
-$example = 'references/examples/feature-measurement'
-$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Jar-contour-comparison'
+$example = "$skill/references/examples/feature-measurement"
+$comparison = 'arbeit/
 foreach ($part in 'neck', 'foot', 'belly') {
-    python scripts/fotokante.py "$example/front.png" "$example/$part.json" "$project/$part"
+    python "$skill/scripts/fotokante.py" "$example/front.png" "$example/$part.json" "$comparison/$part"
 }
 ~~~
 
@@ -31,9 +33,9 @@ foreach ($part in 'neck', 'foot', 'belly') {
 
 `modellplan.py` orders your modeling steps by dependency. Each step can record sources, design assumptions, target dimensions and an open visual question. Use the same plan to measure the Blender file later.
 
-~~~text
-python scripts/modellplan.py stuhl.json arbeit/planung
-python scripts/modellplan.py stuhl.json arbeit/messung --szene stuhl.blend
+~~~powershell
+python "$skill/scripts/modellplan.py" stuhl.json arbeit/planung
+python "$skill/scripts/modellplan.py" stuhl.json arbeit/messung --szene stuhl.blend
 ~~~
 
 ~~~json
@@ -67,9 +69,9 @@ The check projects evaluated mesh vertices onto the chosen world direction and m
 
 For a flat panel, relief background or plane of known scale, [photo alignment](filmwerkstatt.md#align-a-camera-to-a-photograph) accepts four distinct coplanar fit points when the effective focal length in pixels is known. The points must span an area. Reserve at least one independent check point. For a 3D object with unknown focal length, use at least six fit points distributed in three dimensions. With `--max-kontrollfehler-px 3`, each check point must fall within 3 px. Choose the limit for the project. If it is exceeded, the report and check render remain available and the command exits with code 2.
 
-~~~text
-python scripts/fotomaske.py arbeit/ausrichtung/fotokamera.blend arbeit/ohrmaske --objekt Ohr --faktor 2
-python scripts/fotokante.py museum.jpg ohrkontur.json arbeit/kantenpruefung
+~~~powershell
+python "$skill/scripts/fotomaske.py" arbeit/ausrichtung/fotokamera.blend arbeit/ohrmaske --objekt Ohr --faktor 2
+python "$skill/scripts/fotokante.py" museum.jpg ohrkontur.json arbeit/kantenpruefung
 ~~~
 
 The mask shows the named object as seen by the active camera. Repeat `--objekt` (object) to form a combined outline. Geometry in front occludes the target. Select the frame, camera and view layer with `--frame`, `--kamera` and `--ebene`. The mask treats geometry as opaque and captures a sharp instant. Use a separate comparison that accounts for transparency, lens blur, compositing or cropping when these affect the image. The report records the camera, mask dimensions, visible pixel count and checksums of the scene and mask.

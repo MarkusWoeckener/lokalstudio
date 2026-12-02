@@ -1,24 +1,27 @@
 # Atmosphere and environment building in Blender
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 This example creates an editable coast with four rocks, water, a daylight sky, a red-and-light-colored measuring rod and animated ground fog. The fog banks supply the visible motion. The example requires Blender and uses procedural geometry and shaders throughout.
 
 ## Create a coastal scene
 
-Run these commands in Git Bash from the skill folder. Blender runs in the background. Choose a new output filename.
+Blender runs in the background. Choose a new output filename.
 
-```bash
-BLENDER="${LOKALSTUDIO_BLENDER:-blender}"
-"$BLENDER" -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python scripts/landschaft.py -- --demo --output arbeit/kueste.blend
-python scripts/studio.py render arbeit/kueste.blend arbeit/kueste-start --start 1 --end 1 --scale 50 --samples 8
-python scripts/studio.py render arbeit/kueste.blend arbeit/kueste-ende --start 96 --end 96 --scale 50 --samples 8
+```powershell
+$blender = $env:LOKALSTUDIO_BLENDER
+if (-not $blender) { $blender = "blender" }
+& $blender -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python "$skill/scripts/landschaft.py" -- --demo --output arbeit/kueste.blend
+python "$skill/scripts/studio.py" render arbeit/kueste.blend arbeit/kueste-start --start 1 --end 1 --scale 50 --samples 8
+python "$skill/scripts/studio.py" render arbeit/kueste.blend arbeit/kueste-ende --start 96 --end 96 --scale 50 --samples 8
 ```
 
 The exercise has 96 frames at 24 fps. The fixed camera makes it possible to attribute the change from start to finish to the fog banks. For a comparison using the same colors in clear air, run the creation command again with a new output name and `--density 0`. Compare renders at the same frame, resolution and sample count.
 
 ## Add selected parts to your project
 
-```bash
-"$BLENDER" -b --factory-startup --disable-autoexec --threads 4 arbeit/eigene.blend --python-exit-code 1 --python scripts/landschaft.py -- --parts nebel,massstab --density 0.09 --output arbeit/eigene-mit-nebel.blend
+```powershell
+& $blender -b --factory-startup --disable-autoexec --threads 4 arbeit/eigene.blend --python-exit-code 1 --python "$skill/scripts/landschaft.py" -- --parts nebel,massstab --density 0.09 --output arbeit/eigene-mit-nebel.blend
 ```
 
 The new file contains a collection named **Lokalstudio · Küste** (coast). Pass the parts you need to `--parts` using their stored names: `nebel` (fog), `fels` (rock), `wasser` (water), `himmel` (sky) and `massstab` (measuring rod). Selecting `himmel` assigns a new world to the active scene. Use `--camera` to activate the supplied coastal camera. Otherwise an existing scene keeps its camera. Open projects with external textures or libraries using their usual Blender project paths.

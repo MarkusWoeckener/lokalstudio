@@ -1,5 +1,7 @@
 # Modellierung nach Bildvorlagen und Maßkarten
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 ## Mehransichtsvorlagen
 
 1. **Ansichten ausrichten.** Bringe Front, Seite und Rückseite auf dieselbe Grundlinie und denselben Maßstab. Nutze eine bekannte Strecke oder bei unbekannter Größe eine gemeinsame Bezugshöhe. Prüfe Links/Rechts, Pose und Blickrichtung. Für perspektivische Screenshots die [Kamera je Ansicht ausrichten](filmwerkstatt.md#kamera-am-foto-ausrichten). Bei orthografischen Zeichnungen lassen sich die [Projektionen direkt angeben](passform-engine.md#figur-an-registrierte-vorlagen-anpassen).
@@ -17,13 +19,13 @@ Beide Übungsvarianten des Vorratskrugs haben in der Vorderansicht dieselbe Höh
 
 Die Angaben sind Medianabstände entlang kurzer Kantenstücke, gemessen in Pixeln der 256 × 352 px großen Vorlage. Eine schräge Aufnahme verkürzt projizierte Strecken, ein unscharfer Rand macht seine Lage unsicher. Aus diesen Abständen lässt sich kein Gefäßdurchmesser in Zentimetern ableiten.
 
-Zum Nachmessen im Skill-Ordner die drei Konturpläne gegen die mitgelieferten [Ausgangs-](examples/feature-measurement/before.png) und [Korrekturmasken](examples/feature-measurement/after.png) ausführen. Für die Ausgabe einen neuen eigenen Projektordner wählen. In `befund.json` bedeutet ein positiver `median_signiert_px`, dass die Modellkante in diesem Vergleich zu weit innen liegt.
+Zum Nachmessen die drei Konturpläne gegen die mitgelieferten [Ausgangs-](examples/feature-measurement/before.png) und [Korrekturmasken](examples/feature-measurement/after.png) ausführen. Für die Ausgabe einen neuen Projektunterordner wählen. In `befund.json` bedeutet ein positiver `median_signiert_px`, dass die Modellkante in diesem Vergleich zu weit innen liegt.
 
 ~~~powershell
-$example = 'references/examples/feature-measurement'
-$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Krug-Konturvergleich'
+$example = "$skill/references/examples/feature-measurement"
+$comparison = 'arbeit/
 foreach ($part in 'neck', 'foot', 'belly') {
-    python scripts/fotokante.py "$example/front.png" "$example/$part.json" "$project/$part"
+    python "$skill/scripts/fotokante.py" "$example/front.png" "$example/$part.json" "$comparison/$part"
 }
 ~~~
 
@@ -31,9 +33,9 @@ foreach ($part in 'neck', 'foot', 'belly') {
 
 `modellplan.py` ordnet eigene Arbeitsschritte nach ihren Abhängigkeiten. In jedem Schritt lassen sich Quellen, gestalterische Annahmen, Sollmaße und eine offene Sichtfrage festhalten. Derselbe Plan dient später zur Messung an einer Blender-Datei.
 
-~~~text
-python scripts/modellplan.py stuhl.json arbeit/planung
-python scripts/modellplan.py stuhl.json arbeit/messung --szene stuhl.blend
+~~~powershell
+python "$skill/scripts/modellplan.py" stuhl.json arbeit/planung
+python "$skill/scripts/modellplan.py" stuhl.json arbeit/messung --szene stuhl.blend
 ~~~
 
 ~~~json
@@ -65,9 +67,9 @@ Die Maßprüfung projiziert die ausgewerteten Mesh-Vertices auf eine frei gewäh
 
 Für eine flache Tafel, einen Reliefgrund oder eine maßstäbliche Ebene akzeptiert die [Fotoausrichtung](filmwerkstatt.md#kamera-am-foto-ausrichten) vier verschiedene Passpunkte in der Ebene bei bekannter effektiver Brennweite in Pixeln. Die Punkte müssen eine Fläche aufspannen. Mindestens eine zurückgehaltene Kontrollmarke prüft die Lösung. Ein räumliches Objekt mit unbekannter Brennweite braucht weiterhin mindestens sechs räumlich verteilte Passpunkte. Mit `--max-kontrollfehler-px 3` darf jede Kontrollmarke höchstens 3 Pixel abweichen. Bei Überschreitung bleiben Bericht und Kontrollrender verfügbar, der Aufruf endet mit 2. Die Grenze ist projektspezifisch.
 
-~~~text
-python scripts/fotomaske.py arbeit/ausrichtung/fotokamera.blend arbeit/ohrmaske --objekt Ohr --faktor 2
-python scripts/fotokante.py museum.jpg ohrkontur.json arbeit/kantenpruefung
+~~~powershell
+python "$skill/scripts/fotomaske.py" arbeit/ausrichtung/fotokamera.blend arbeit/ohrmaske --objekt Ohr --faktor 2
+python "$skill/scripts/fotokante.py" museum.jpg ohrkontur.json arbeit/kantenpruefung
 ~~~
 
 Die Maske zeigt das mit der aktiven Kamera sichtbare benannte Objekt. Weitere `--objekt`-Argumente bilden eine gemeinsame Kontur. Eine davorliegende Fläche verdeckt das Ziel. `--frame`, `--kamera` und `--ebene` wählen Zeitpunkt, Kamera und Render-Ebene. Das Verfahren behandelt Geometrie als deckend, mit scharfer Momentaufnahme. Transparente Materialien, optische Unschärfe, Compositing und nachträgliche Bildausschnitte erfordern einen passenden separaten Vergleich. Der Bericht enthält Kamera, Maskengröße, Anzahl sichtbarer Pixel und Prüfsummen von Szene und Maske.

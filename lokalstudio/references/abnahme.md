@@ -1,6 +1,8 @@
 # Bildkritik und Modellabnahme
 
-Alle Befehle laufen lokal mit Python, Pillow und NumPy. Der Modelltest verwendet Blender im Hintergrund. Aus dem Paketverzeichnis starten und einen neuen Zielpfad wählen.
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
+Alle Befehle laufen lokal mit Python, Pillow und NumPy. Der Modelltest verwendet Blender im Hintergrund. Für die Ausgabe einen neuen Zielpfad wählen.
 
 ## Fachprobe nach einer Beanstandung
 
@@ -28,11 +30,11 @@ Eine Vorlage, mindestens zwei Kandidaten und dieselben Kriterien für jeden Prü
 {"reference":"Museum.png","candidates":{"Stand 1":"A.png","Korrektur":"B.png"},"reviewers":["A","B"],"criteria":["Ohrkontur","Halsmaterial"]}
 ```
 
-```text
-python scripts/abnahme.py blind vergleich.json runde
-python scripts/abnahme.py auswerten runde bericht.json
-python scripts/abnahme.py bildfolge bilder fundstellen.json --schnitt 0025.png
-python scripts/abnahme.py bildfolge film.mp4 alle-frames.json --schnitt 00000025.png
+```powershell
+python "$skill/scripts/abnahme.py" blind vergleich.json runde
+python "$skill/scripts/abnahme.py" auswerten runde bericht.json
+python "$skill/scripts/abnahme.py" bildfolge bilder fundstellen.json --schnitt 0025.png
+python "$skill/scripts/abnahme.py" bildfolge film.mp4 alle-frames.json --schnitt 00000025.png
 ```
 
 Jedem Prüfer ausschließlich seinen eigenen Unterordner P01, P02 usw. geben. Zuordnung und Fremdurteile bis zur Auswertung getrennt halten. Die PNG-Kopien haben neutrale Zufallsnamen und entfernte Dateimetadaten. Die Prüfer tragen je Kriterium in `urteil.json` den bevorzugten Code ohne Dateiendung, `gleichwertig` oder `unentscheidbar` ein. Als Beleg eine sichtbare Stelle oder Bildnummer angeben. Die Prüfer dürfen auch bei gleicher Präferenz unterschiedliche Mängel feststellen.
@@ -63,11 +65,11 @@ Die Prüfbilder berücksichtigen EXIF-Ausrichtung und Transparenz. Halbtranspare
 }
 ```
 
-```text
-python scripts/bildregie.py panel pruefplan.json pruefrunde --verbindlich
+```powershell
+python "$skill/scripts/bildregie.py" panel pruefplan.json pruefrunde --verbindlich
 ```
 
-`region` gibt x, y, Breite und Höhe in Bildanteilen ab links oben an. Bei anders gerahmter Vorlage lässt sich der Referenzausschnitt mit `region_vorlage` getrennt festlegen. Ohne Ausschnitte prüft das Werkzeug die ganze Ansicht. Die Prüfer erhalten je Kriterium ihre eigene Beschreibung des Referenzausschnitts und bewerten die sichtbaren Kandidatenausschnitte einzeln. Die tatsächlich gezeigten Ausschnitte bleiben in den Prüfordnern.
+`region` gibt links, oben, Breite und Höhe als Anteile der jeweiligen Bildbreite und Bildhöhe ab links oben an. Das Werkzeug rundet die vier Kanten auf ganze Pixel. Rechte und untere Kante sind ausgeschlossen. Bei anders gerahmter Vorlage lässt sich der Referenzausschnitt mit `region_vorlage` getrennt festlegen. Ohne Ausschnitte prüft das Werkzeug die ganze Ansicht. Die Prüfer erhalten je Kriterium ihre eigene Beschreibung des Referenzausschnitts und bewerten die sichtbaren Kandidatenausschnitte einzeln. Die tatsächlich gezeigten Ausschnitte bleiben in den Prüfordnern. [Ausschnitt für Auftrag und Bildvergleich umrechnen](produktionsrunde.md)
 
 Der Mindestwert für ein Kriterium beträgt standardmäßig 3 (deutlich). Je nach Bildziel sind auch 2 (teilweise) und 1 (schwach) zulässig. Jede Rolle muss den festgelegten Mindestwert erreichen. Beurteilen alle Rollen das Merkmal als zu schwach, steht beim Kandidaten `verfehlt`. Uneinigkeit über das Erreichen der Schwelle oder eine unklare Antwort führt beim Kriterium zu `Nachprüfung`. Unter `kandidaten` stehen die einzelnen Pflichtkriterien und das Gesamturteil je Fassung. Die vergleichende Präferenz steht separat in `criteria`. Ein Sieger kann seine Pflichtkriterien verfehlen.
 
@@ -79,9 +81,9 @@ Filmische Schnitt- und Bewegungsprüfung, Prüfung von CGI-Indizien mit positive
 
 ## Form und mehrere Fotovorlagen
 
-```text
-python scripts/abnahme.py rundblick figur.blend "Figur" rundum --anzahl 8
-python scripts/abnahme.py ansichten register.json bericht.json
+```powershell
+python "$skill/scripts/abnahme.py" rundblick figur.blend "Figur" rundum --anzahl 8
+python "$skill/scripts/abnahme.py" ansichten register.json bericht.json
 ```
 
 Der Rundblick isoliert die gewählte Sammlung und rendert gleichmäßig verteilte horizontale Blickrichtungen mit einer leichten Aufsicht. Die Geometrie wird anhand der ausgewerteten Vertices eingerahmt. Jede Richtung erhält ein Einzelbild und einen beschrifteten Platz auf dem Kontaktbogen. Bei fehlendem Licht zuerst eine Sichtbeleuchtung in der Quelldatei einrichten.
@@ -98,9 +100,9 @@ Die Ansichtsauswertung kontrolliert bei aktuellen Kameradateien zusätzlich die 
 
 ## Kleidung, Mechanik, Requisiten und Spielbudget
 
-```text
-python scripts/abnahme.py muster beispiel
-python scripts/abnahme.py modell beispiel/pruefmuster.blend beispiel/rezept.json ergebnis.json
+```powershell
+python "$skill/scripts/abnahme.py" muster beispiel
+python "$skill/scripts/abnahme.py" modell beispiel/pruefmuster.blend beispiel/rezept.json ergebnis.json
 ```
 
 Das erzeugte Beispiel enthält zwei modellierte, gefaltete Stofflagen mit offenen Säumen und Taillen, drei Posen, eine zweigeteilte gefaste Baugruppe mit Klappe und ein vereinfachtes Handmodell mit Messstab. Die editierbare Rezeptdatei ist zugleich eine vollständige Vorlage für eigene Assets.

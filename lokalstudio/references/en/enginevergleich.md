@@ -1,19 +1,21 @@
 # A cutscene for Unity and Unreal
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 Two characters pass a gold ball. The left hand reaches the ball at frame 13 and holds still through frame 18. The ball then moves to the right, the camera recoils sideways, and the film cuts to a second shot at frame 28. The film runs for two seconds at 24 frames per second. Both engines read the same character dimensions, motion keys and camera data.
 
 ## Create test projects
 
-On Windows you need a working local Unity Editor with Windows Build Support or an Unreal Editor with Movie Render Queue, plus FFmpeg and Python 3. The grooved prop also requires Blender. Run these PowerShell commands from the Lokalstudio skill directory. Choose new project directories and a new FBX output path. Each engine command creates a separate project, image sequence, soundtrack and finished MP4.
+On Windows you need a working local Unity Editor with Windows Build Support or an Unreal Editor with Movie Render Queue, plus FFmpeg and Python 3. The grooved prop also requires Blender. Choose new project directories and a new FBX output path. Each engine command creates a separate project, image sequence, soundtrack and finished MP4.
 
 ```powershell
 $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
 $unreal = (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source
 $blender = (Get-Command blender -ErrorAction Stop).Source
-& $blender -b --factory-startup -P scripts/engine_ball_blender.py -- Kugel.fbx
-python scripts/engine_encounter.py unity UnityFilm --prop Kugel.fbx --ffmpeg $ffmpeg
-python scripts/engine_encounter.py unreal UnrealFilm --editor $unreal --prop Kugel.fbx --ffmpeg $ffmpeg
-python scripts/engine_verify.py --unity UnityFilm --unreal UnrealFilm --ffmpeg $ffmpeg
+& $blender -b --factory-startup -P "$skill/scripts/engine_ball_blender.py" -- Kugel.fbx
+python "$skill/scripts/engine_encounter.py" unity UnityFilm --prop Kugel.fbx --ffmpeg $ffmpeg
+python "$skill/scripts/engine_encounter.py" unreal UnrealFilm --editor $unreal --prop Kugel.fbx --ffmpeg $ffmpeg
+python "$skill/scripts/engine_verify.py" --unity UnityFilm --unreal UnrealFilm --ffmpeg $ffmpeg
 ```
 
 Unity writes a standalone Windows player to `Player/Encounter.exe`. Distribute the entire `Player` folder. When launched manually, the player loops the sequence. The automated image test runs the player on its own hidden Windows desktop. Unreal creates the map `/Game/Film/Set`, the editable Level Sequence `/Game/Film/Clip` and the MRQ preset `/Game/Film/PNG`. Unreal also captures its frames on a separate Windows desktop. The working editor remains available during both workflows.

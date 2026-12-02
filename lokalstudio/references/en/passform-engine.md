@@ -1,9 +1,11 @@
 # Mesh fitting and custom engine capture checks
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 ## Fit a character to registered views
 
-~~~text
-python scripts/passform.py figur.blend figur.json arbeit/angepasst
+~~~powershell
+python "$skill/scripts/passform.py" figur.blend figur.json arbeit/angepasst
 ~~~
 
 Choose photo and mesh points that identify the same visible feature. The command triangulates each target position from the registered views, deforms the selected meshes around the fit points and saves a Blender file and a measurement report. Under `kameras` (cameras), enter relative paths to the outputs of `fotokamera.py`. For an orthographic camera, you can supply two affine projection rows in `orthografisch_px` (orthographic projection in pixels). Each row multiplies `[world X, world Y, world Z, 1]` to give one photo coordinate in pixels, measured from the top left.
@@ -33,8 +35,8 @@ Fixed points (`rolle` or role set to `fest`) hold registered locations in place.
 
 ## Fit a separate garment mesh to the body
 
-~~~text
-python scripts/passform.py arbeit/angepasst/passform.blend kleidung.json arbeit/angezogen
+~~~powershell
+python "$skill/scripts/passform.py" arbeit/angepasst/passform.blend kleidung.json arbeit/angezogen
 ~~~
 
 ~~~json
@@ -61,8 +63,8 @@ Both modes save an editable static mesh copy of the evaluated pose. The source f
 
 ## Define measurements for Unreal or Unity captures
 
-~~~text
-python scripts/engine_messung.py messplan.json arbeit/abnahme.json
+~~~powershell
+python "$skill/scripts/engine_messung.py" messplan.json arbeit/abnahme.json
 ~~~
 
 Use your own PNG, JPEG or other Pillow-readable image, or a frame from a film that FFmpeg can read. Choose the source and frame independently for each measurement. Frame numbers start at 0. A SHA-256 entry in the measurement plan pins a capture to a particular file version. The report records the hashes actually checked. A mismatch with a pinned hash stops the tool before image scoring.

@@ -1,17 +1,19 @@
 # Filmwerkstatt
 
-Alle Befehle laufen lokal im Paketverzeichnis. Blender und FFmpeg verwenden dieselben Programmpfade wie `studio.py`. Für die Bewegungsmessung nutzt das System-Python zusätzlich NumPy. Jeder Aufruf schreibt in ein neues Ausgabeverzeichnis.
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
+Blender und FFmpeg verwenden dieselben Programmpfade wie `studio.py`. Für die Bewegungsmessung nutzt das System-Python zusätzlich NumPy. Jeder Aufruf schreibt in ein neues Ausgabeverzeichnis.
 
 ## Produktionsplanung und Bildgestaltung
 
-```text
-python scripts/produktion.py plan --titel "Baudetail im Streiflicht" --ausgabe arbeit/dreh
-python scripts/produktion.py schnittplan arbeit/dreh/filmplan.json --ausgabe arbeit/zeit
+```powershell
+python "$skill/scripts/produktion.py" plan --titel "Baudetail im Streiflicht" --ausgabe arbeit/dreh
+python "$skill/scripts/produktion.py" schnittplan arbeit/dreh/filmplan.json --ausgabe arbeit/zeit
 ```
 
 Bearbeite `filmplan.json` zwischen den Aufrufen. Halte dort Ziel, Lichtstimmung, Herkunft der Bildreferenz und die am Bild zu beantwortende Frage fest. Pro Einstellung genügen Motiv, benannte Kamera, Brennweite, wirksame horizontale Sensorbreite, Bewegung und Anschluss an den nächsten Schnitt. Eine Totale zeigt Lage und Größenverhältnis, eine Detailaufnahme kann am selben Objekt eine Fuge oder Gravur lesbar machen. Für einen belegbaren Materialvergleich Bildausschnitt und Licht gleich lassen. Ist die Quelle eine Rekonstruktion, den gesicherten Befund beim Referenzeintrag vermerken.
 
-Die Quellbildnummern `start` und `end` sind eingeschlossen. `zeitplan.json` enthält Startzeit und Dauer jeder Einstellung auf der gemeinsamen Zeitachse sowie den horizontalen Bildwinkel eines geradlinig abbildenden Objektivs. Das setzt die zur Ausgabe passende horizontale Sensorbreite voraus. Der Bildwinkel im Plan ändert die gespeicherte Blender-Kamera nicht. `schnitt.json` kann direkt an `python scripts/studio.py cut arbeit/zeit/schnitt.json arbeit/film.mp4` gehen, sobald die Bildfolgen am im Plan angegebenen Ort vorliegen. Pfade im Filmplan sind relativ zu dessen Datei.
+Die Quellbildnummern `start` und `end` sind eingeschlossen. `zeitplan.json` enthält Startzeit und Dauer jeder Einstellung auf der gemeinsamen Zeitachse sowie den horizontalen Bildwinkel eines geradlinig abbildenden Objektivs. Das setzt die zur Ausgabe passende horizontale Sensorbreite voraus. Der Bildwinkel im Plan ändert die gespeicherte Blender-Kamera nicht. `schnitt.json` kann direkt an `python "$skill/scripts/studio.py" cut arbeit/zeit/schnitt.json arbeit/film.mp4` gehen, sobald die Bildfolgen am im Plan angegebenen Ort vorliegen. Pfade im Filmplan sind relativ zu dessen Datei.
 
 Optionales `grade` einer Einstellung und die Audio-Cues werden in den Schnittplan übernommen. Eine lokale `grade.lut` bezieht sich ebenso wie eine Audiodatei auf den Ordner des Filmplans.
 
@@ -26,12 +28,12 @@ Ein eigener Auftrag nimmt Titel, Bildziel, Bildrate und die Dauer jeder Einstell
    {"id":"detail","motiv":"Absatz","kamera":"Filmkamera","dauer_s":1.5,"brennweite_mm":65}]}
 ~~~
 
-~~~text
-python scripts/produktion.py plan --briefing arbeit/briefing.json --ausgabe arbeit/auftrag
-python scripts/atelier.py drehplan arbeit/dreh --szene arbeit/sockel.blend --shots arbeit/auftrag/filmplan.json --vorschau
-python scripts/studio.py render arbeit/dreh/einstellung-001.blend arbeit/dreh/bilder-001
-python scripts/studio.py render arbeit/dreh/einstellung-002.blend arbeit/dreh/bilder-002
-python scripts/studio.py cut arbeit/dreh/schnitt.json arbeit/sockel.mp4
+~~~powershell
+python "$skill/scripts/produktion.py" plan --briefing arbeit/briefing.json --ausgabe arbeit/auftrag
+python "$skill/scripts/atelier.py" drehplan arbeit/dreh --szene arbeit/sockel.blend --shots arbeit/auftrag/filmplan.json --vorschau
+python "$skill/scripts/studio.py" render arbeit/dreh/einstellung-001.blend arbeit/dreh/bilder-001
+python "$skill/scripts/studio.py" render arbeit/dreh/einstellung-002.blend arbeit/dreh/bilder-002
+python "$skill/scripts/studio.py" cut arbeit/dreh/schnitt.json arbeit/sockel.mp4
 ~~~
 
 Die Zeitplanung rundet aufgelaufene Schnittzeiten gemeinsam auf ganze Frames. Eine angegebene Gesamtdauer muss dieselbe Bildzahl ergeben. Mit `quellstart` lässt sich pro Einstellung eine konkrete Stelle der Originalanimation wählen, auch mehrfach oder in anderer Reihenfolge. Standard sind fortlaufende Quellbilder ab 1 und 36 mm horizontale Sensorbreite. Die Bildabsicht, der Referenzhinweis, Bewegung und Anschluss bleiben im bearbeitbaren Filmplan. Kamerabewegungen kommen in diesem Ablauf aus der ausgewählten Szenenkamera. Für neue Bewegungen den [Kameraschlüssel- und Referenzregieweg](regie-werkzeuge.md) verwenden.
@@ -40,8 +42,8 @@ Der Drehplan erzeugt eine bearbeitbare Szenenkopie je Einstellung mit den zugeh�
 
 ## Kamera am Foto ausrichten
 
-```text
-python scripts/fotokamera.py figur.blend museumsfoto.jpg passpunkte.json --ausgabe arbeit/fotokamera
+```powershell
+python "$skill/scripts/fotokamera.py" figur.blend museumsfoto.jpg passpunkte.json --ausgabe arbeit/fotokamera
 ```
 
 In `passpunkte.json` steht eine Liste unter `points`. Jeder Eintrag benötigt `name`, die Blender-Weltkoordinate `xyz`, die Pixelkoordinate `px` des gleichen Merkmals im aufrecht angezeigten Foto und `role` mit `fit` oder `check`. Ein Eintrag sieht beispielsweise so aus: `{"name":"Ohrspitze links","xyz":[0.08,-0.07,1.21],"px":[143,15],"role":"fit"}`. Als Pixelursprung gilt die Mitte des linken oberen Pixels. Modellpunkte lassen sich in Blender an benannten Merkmalen oder über einen Oberflächentreffer einer bekannten Modellansicht ablesen. Auf dem Foto die Punkte manuell zuordnen. Eine vollständige Eingabedatei liegt im übergebenen Anubis-Test bei.
@@ -52,8 +54,8 @@ Die Ausgabe enthält eine Szenenkopie mit aktiver Fotokamera, ein Rendering, die
 
 ## Renderzeiten je Einstellung
 
-```text
-python scripts/produktion.py renderzeiten szene.blend --bild 1 --skala 35 --wiederholungen 3 --ausgabe arbeit/renderzeiten
+```powershell
+python "$skill/scripts/produktion.py" renderzeiten szene.blend --bild 1 --skala 35 --wiederholungen 3 --ausgabe arbeit/renderzeiten
 ```
 
 Der Hintergrundprozess wärmt die Szene einmal auf. Für jede unterstützte aktive Einstellung rendert er dann Paare aus Ausgangswert und genau einer Änderung. Die Reihenfolge wechselt. Cycles untersucht Samplezahl, Entrauschung, indirekte Lichtpfade und gegebenenfalls Bewegungsunschärfe. EEVEE prüft die in der lokalen Blender-Version verfügbaren Eigenschaften für Samples, Raytracing, Schatten und Bewegungsunschärfe. Inaktive oder nicht verfügbare Varianten stehen separat im Bericht. Die Vergleichsbilder und Zeitangaben betreffen die angegebene Auflösung, Kamera und Bildnummer.
@@ -64,15 +66,15 @@ Der Hintergrundprozess wärmt die Szene einmal auf. Für jede unterstützte akti
 
 Für einen Form- oder Materialvergleich rendert `studio.py views` das gespeicherte Einzelbild aus mehreren vorhandenen Kameras. Ein Beispiel mit den Namen aus dem Anubis-Modell:
 
-```text
-python scripts/studio.py views Anubis.blend arbeit/figuransichten --camera "Front | Ohren und Brust" --camera "Kopf | Nordprofil" --collection "Anubis | Figur" --scale 50
+```powershell
+python "$skill/scripts/studio.py" views Anubis.blend arbeit/figuransichten --camera "Front | Ohren und Brust" --camera "Kopf | Nordprofil" --collection "Anubis | Figur" --scale 50
 ```
 
 Ohne `--collection` erscheint die gesamte Szene. Der Filter übernimmt die Objekte der Sammlung einschließlich Untersammlungen. Vorhandene Lampen und Weltbeleuchtung wirken weiter. Ausgeblendete Geometrie verliert auch ihre Schatten und Reflexionen. Ausgabe sind transparente PNGs, Kameranamen und Bildnummer in `ansichten.json` sowie eine offline lesbare `index.html` mit vergrößerbaren Einzelbildern. Sequenzeditor und Compositor sind für diese direkten Kameraansichten deaktiviert. Der Befehl benötigt einen neuen Ausgabeordner.
 
-```text
-python scripts/produktion.py varianten arbeit/bogen.blend --bild 24 --feld brennweite --werte 35 55 --skala 50 --ausgabe arbeit/objektivtest
-python scripts/produktion.py packen arbeit/bogen.blend --ausgabe arbeit/renderpaket
+```powershell
+python "$skill/scripts/produktion.py" varianten arbeit/bogen.blend --bild 24 --feld brennweite --werte 35 55 --skala 50 --ausgabe arbeit/objektivtest
+python "$skill/scripts/produktion.py" packen arbeit/bogen.blend --ausgabe arbeit/renderpaket
 ```
 
 Für zwei Bildausschnitte variiert `brennweite` die aktive Perspektivkamera bei identischem Standort. `belichtung` variiert die Belichtung in Blendenstufen, `samples` die Abtastung in Cycles. Das Berichtsfeld `sekunden` misst Rendern und Schreiben je Einzelbild in derselben Blender-Sitzung. Der erste Lauf kann etwa durch Shader-Aufbau länger dauern. Für eine Zeitentscheidung denselben Versuch mit umgekehrter Reihenfolge wiederholen. Die PNGs lassen sich über `studio.py compare` direkt vergleichen.
@@ -81,16 +83,16 @@ Für zwei Bildausschnitte variiert `brennweite` die aktive Perspektivkamera bei 
 
 ## Schnitt und Bewegung aus einem Referenzfilm
 
-```text
-python scripts/produktion.py referenz arbeit/referenz.mp4 --schwelle 10 --ausgabe arbeit/referenzmessung
+```powershell
+python "$skill/scripts/produktion.py" referenz arbeit/referenz.mp4 --schwelle 10 --ausgabe arbeit/referenzmessung
 ```
 
 `referenz.json` nennt zu jedem Bild die Präsentationszeit, die Helligkeitsänderung und den FFmpeg-Schnittwert. `schnittkandidaten` markiert starke Bildwechsel. Bei zu vielen Treffern die Schwelle erhöhen. Die Verschiebung wird über Phasenkorrelation auf einem Raster von 160 × 90 Pixeln geschätzt. Ein positives `dx` bedeutet Bildbewegung nach rechts, positives `dy` nach unten. Am Schnitt sowie bei schwachem Signal bleibt das Feld leer. Ein Lichtblitz kann einen Schnitt vortäuschen. Ein bewegter Vordergrund kann die Messung dominieren. Ob sich die Kamera oder das Motiv bewegt, entscheidet der Vergleich der betroffenen Bilder.
 
 ## Lokal mastern und Tonquellen dokumentieren
 
-```text
-python scripts/produktion.py master arbeit/mischung.wav --quellen arbeit/dreh/audioquellen.csv --lufs -23 --true-peak -1 --ausgabe arbeit/master
+```powershell
+python "$skill/scripts/produktion.py" master arbeit/mischung.wav --quellen arbeit/dreh/audioquellen.csv --lufs -23 --true-peak -1 --ausgabe arbeit/master
 ```
 
 Trage in der CSV pro Quelle Datei, Herkunft, Urheber, Lizenz oder eigene Aufnahme, Nachweis und Bearbeitung ein. Bei unbekannter Herkunft die Unsicherheit benennen. Das Protokoll dokumentiert die Angaben und ersetzt keine Rechteklärung. Bei einer fertigen Mischung gehören alle verwendeten Quellen hinein.

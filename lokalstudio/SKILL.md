@@ -7,7 +7,7 @@ description: Create and inspect local 3D models, Blender or Unreal films, soundt
 
 [Deutsch](SKILL.de.md)
 
-Load this skill through agent discovery or by its file path. Start with the user’s project. Run commands from the installed skill folder, where the reference guides’ relative paths resolve. Use explicit project paths for inputs and outputs. You need a local terminal and the tools for the chosen task. The examples are practice scenes. For historical reconstructions, take dimensions, material assignments and the state of the building from the project’s sources.
+Load this skill through agent discovery or by its file path. Start in the user’s project and keep its inputs, intermediate files and deliverables there. You need a local terminal and the tools for the chosen task. The examples are practice scenes. For historical reconstructions, take dimensions, material assignments and the state of the building from the project’s sources.
 
 ## First render
 
@@ -15,22 +15,30 @@ Run automated modeling and exports in a separate background Blender process. Pas
 
 For an explicitly requested live edit, check the connected session before the first write. Read `bpy.data.filepath`, resolve it to the intended project file, and inspect `bpy.data.is_dirty`. An empty path identifies an unsaved file. If the file differs, use a separate process for the intended input. If opening, reverting or replacing the scene would discard pending work, use a separate process or ask how to preserve the live edits.
 
-From PowerShell in the installed skill folder, use Python 3.11 or newer with Pillow and a local Blender installation. Choose an unused project folder for the output.
+Use PowerShell with Python 3.11 or newer, Pillow and Blender. Set `$skill` to the folder printed by the installer if you chose a custom destination. Choose an unused project folder, or open an existing project and use new output names.
 
 ```powershell
-$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio-Example'
-py -3.11 scripts/studio.py --help
-py -3.11 scripts/studio.py example "$project\arch.blend"
-py -3.11 scripts/studio.py render "$project\arch.blend" "$project\frames" --start 1 --end 1 --scale 25 --samples 2
+$skill = (Resolve-Path -LiteralPath "$env:USERPROFILE/.agents/skills/lokalstudio" -ErrorAction Stop).Path
+$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio Example'
+New-Item -ItemType Directory -Path $project -ErrorAction Stop | Out-Null
+Set-Location -LiteralPath $project -ErrorAction Stop
+py -3.11 "$skill/scripts/studio.py" example arch.blend
+py -3.11 "$skill/scripts/studio.py" render arch.blend frames --start 1 --end 1 --scale 25 --samples 2
 ```
 
 Verify that `frames/frame-000001.png` in the project opens as a 320 × 180 PNG. For an existing scene, start with `render`. For a film, render the required frames and use `cut` with an [edit plan](references/en/produktion.md#camera-and-editing) to create an MP4. The workflow runs locally without an agent, account or network connection.
 
+## Set up the specialist examples
+
+Keep `$skill` set as above and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `arbeit` there if needed with `New-Item -ItemType Directory -Path arbeit -Force`. Relative paths, including `arbeit/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
+
 ## Select a workflow
 
-The numbers match the project’s production areas. Run examples from the installed skill folder. Keep German command names, configuration keys and material IDs as shown.
+The numbers match the project’s production areas. Keep German command names, configuration keys and material IDs as shown.
 
-For drawings, character sheets or marked screenshots, [align and weight the reference views](references/en/modellplanung.md#multi-view-references) first. Identify the view that governs each feature and check visible deviations before approval. The same guide covers checking dimensions on the mesh and comparing outlines with photographs.
+For drawings, character sheets or marked screenshots, [align and weight the reference views](references/en/modellplanung.md#multi-view-references) first. Identify the view that governs each feature and check visible deviations before approval. The [storage-jar tutorial](references/en/storage-jar/tutorial.md) walks through a model based on a dimensioned drawing.
+
+For a reported visual defect, [repeat the disputed image with the original camera before producing the full series](references/en/abnahme.md#recheck-a-reported-defect).
 
 For a film spanning several areas, start with the [production workflow](references/en/atelier.md). It follows concept variants and a resumable journal through shot lists, render workers, audio tracks and the checked handoff package. Before writing the shot list, [apply look references, calculate lens choices, measure reveals or find similar passages in a reference film](references/en/gestaltung-index.md).
 
@@ -49,7 +57,7 @@ For a historical object photograph, [align the camera with independent control p
 | 08 Atmosphere | [Ground fog and moving fog banks](references/en/landschaft.md), [compare Cycles and EEVEE](references/en/atelier.md), [atmosphere in three.js](references/en/web-erweiterung.md) |
 | 09 Environments | [Modular rock, water and sky](references/en/landschaft.md), [build fracture shells and linked gears](references/en/regie-werkzeuge.md) |
 | 14 Modeling | [Model plan and dimension checks](references/en/modellplanung.md), [cross sections, grips, folds and GLB round trips](references/en/modellbau.md), [shape study](references/en/formstudie.md), [fit](references/en/passform-engine.md), [multiple views and game budgets](references/en/abnahme.md), [UV atlas](references/en/materialstudio.md#baking-and-handoff-to-game-engines) |
-| 15 Game engines | [Unreal and Unity with a standalone Windows player](references/en/enginevergleich.md), [Unreal film rendering](references/en/unreal.md), [apply measurement rules to engine captures](references/en/passform-engine.md) |
+| 15 Game engines | [Unreal and Unity with a standalone Windows player](references/en/enginevergleich.md), [Unreal film rendering](references/en/unreal.md), [Godot scene](references/en/web-engine.md#game-scene-in-godot), [Roblox export with Rojo](references/en/web-engine.md#generate-a-roblox-model-locally), [apply measurement rules to engine captures](references/en/passform-engine.md) |
 | 19 Interactive web 3D | [Offline viewer](references/en/web-engine.md), [scroll, touch, React Three Fiber, fallback view and budgets](references/en/web-erweiterung.md) |
 
 ## Runtime

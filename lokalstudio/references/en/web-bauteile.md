@@ -1,11 +1,13 @@
 # Build web sets and share materials with Blender
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 ## Build a web scene from a plan
 
 `web/werkstatt.json` is an editable workshop plan with a workbench, stool, shelf, curtain, book, jug and two plants. Coordinates are in metres with Y up. Render a film directly from a project file.
 
-~~~text
-node web/render.mjs arbeit/werkstattbilder 2 12 fahrt --bauplan web/werkstatt.json --radius 4.6 --target 0,.85,0
+~~~powershell
+node "$skill/web/render.mjs" arbeit/werkstattbilder 2 12 fahrt --bauplan "$skill/web/werkstatt.json" --radius 4.6 --target "0,.85,0"
 ~~~
 
 In the local viewer, `?scene=werkstatt` opens the workshop example. For a plan saved alongside the HTML file, use `?bauplan=mein-plan.json` (scene plan). Supply a matching static fallback image with `&poster=mein-plan.jpg`.
@@ -43,10 +45,10 @@ A custom receiver needs a single AO-compatible material, normals and non-overlap
 
 The library includes oak, walnut, brass, steel, bronze, painted iron, limestone, basalt, regolith, linen, wool, foliage, ceramic, glass, water, luminous joints, window strips, engraving and alabaster, plus portrait, architectural and artefact materials for Sahure and KV62. `materialfamilien.py liste` (list) prints all current keys. The local maps come from procedural recipes and documented surface scans. The six-tile atlas tool remains available for padded UV tiles.
 
-~~~text
-python scripts/materialfamilien.py liste
-python scripts/materialfamilien.py muster arbeit/materialbibliothek
-python scripts/materialfamilien.py zuweisen arbeit/meinmodell.blend arbeit/materialplan.json arbeit/mit-material
+~~~powershell
+python "$skill/scripts/materialfamilien.py" liste
+python "$skill/scripts/materialfamilien.py" muster arbeit/materialbibliothek
+python "$skill/scripts/materialfamilien.py" zuweisen arbeit/meinmodell.blend arbeit/materialplan.json arbeit/mit-material
 ~~~
 
 `muster` (samples) produces a Blender asset library with the current catalogue materials marked as assets, packed textures, a sample board with spheres, a PNG preview and a glTF export. `zuweisen` (assign) writes a new Blender file with each material in the requested slot on its target object. Texture-based materials need an active UV map. The native Blender alabaster uses metric object coordinates and includes milky light scattering. Web and glTF use the tileable colour sample, roughness and normal maps. A plan can assign multiple objects and slots.
@@ -55,4 +57,4 @@ python scripts/materialfamilien.py zuweisen arbeit/meinmodell.blend arbeit/mater
 [{"objekt":"Tabletop","material":"nussbaum","slot":0},{"objekt":"Handle","material":"messing","slot":0}]
 ~~~
 
-Here `objekt` names the object, `slot` is its material slot, and `material` is a stored key, such as `nussbaum` (walnut) or `messing` (brass). For custom web meshes, `await makeMaterials(["nussbaum","messing"])` from `web/werkstoffe.js` returns the materials under those same keys. Blender and web rendering share the base-colour, tangent-space normal and ORM textures. Green stores roughness and blue stores metallic. The luminous joint and window strip have additional emission maps. Transmission, index of refraction and clearcoat are defined in `web/werkstoffe.json` for both renderers. Lighting and colour management also affect the final image. Use `python scripts/materialfamilien.py karten NEUER_ORDNER` to regenerate the texture maps from their recipes (`karten` means maps, and `NEUER_ORDNER` is a new output directory).
+Here `objekt` names the object, `slot` is its material slot, and `material` is a stored key, such as `nussbaum` (walnut) or `messing` (brass). For custom web meshes, `await makeMaterials(["nussbaum","messing"])` from `web/werkstoffe.js` returns the materials under those same keys. Blender and web rendering share the base-colour, tangent-space normal and ORM textures. Green stores roughness and blue stores metallic. The luminous joint and window strip have additional emission maps. Transmission, index of refraction and clearcoat are defined in `web/werkstoffe.json` for both renderers. Lighting and colour management also affect the final image. Use `python "$skill/scripts/materialfamilien.py" karten NEUER_ORDNER` to regenerate the texture maps from their recipes (`karten` means maps, and `NEUER_ORDNER` is a new output directory).

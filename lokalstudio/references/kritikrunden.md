@@ -1,5 +1,7 @@
 # Filmkritik, CGI-Indizien und Korrekturrunden
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 ## Film durch Schnitt- und Bewegungsprüfer sichten
 
 Im normalen Blindmanifest wählt `filmframes` zwei bis acht aufsteigende Frameindizes ab null. Alle Fassungen und die Vorlage müssen diese Frames enthalten. Der lokale Bildprüfer sieht eine Tafel in Leserichtung mit den tatsächlichen Präsentationszeiten jeder Fassung. Er liest Änderungen im gewählten Ausschnitt und kann die sichtbare Abfolge beschreiben. Die Wahrnehmung flüssiger Bewegung bei Abspielgeschwindigkeit braucht eine eigene Sichtung.
@@ -12,8 +14,8 @@ Im normalen Blindmanifest wählt `filmframes` zwei bis acht aufsteigende Framein
                    {"frame":7,"merkmal":"grauwert","bereich":[0,2]}]}}}
 ~~~
 
-~~~text
-python scripts/bildregie.py panel filmplan.json arbeit/filmkritik --verbindlich
+~~~powershell
+python "$skill/scripts/bildregie.py" panel filmplan.json arbeit/filmkritik --verbindlich
 ~~~
 
 Für Filme starten standardmäßig `film-editor` und `motion`, für Einzelbilder `art-director` und `realism`. Eine eigene `reviewers`-Liste bleibt möglich. Über `rollenprofile` lässt sich einem benannten Prüfer eine konkrete Aufgabe zuordnen, etwa `{"Detailkontrolle":"verifier"}`. Weitere Profile sind `detail` und `verifier`. Ein Verifier überprüft nur den vereinbarten sichtbaren Befund. Jede Rolle nutzt einen eigenen Modellprozess. Frei gewählte Prüfernamen funktionieren weiterhin.
@@ -24,8 +26,8 @@ Wenn die Zahlen ein Kriterium vollständig definieren, kann in dessen Regel zus�
 
 ## Ein CGI-Indiz und seinen Ersatz im gesamten Film prüfen
 
-~~~text
-python scripts/cgipruefung.py materialfilm.mkv merkmale.json arbeit/filmcheck --breite 640 --verbindlich
+~~~powershell
+python "$skill/scripts/cgipruefung.py" materialfilm.mkv merkmale.json arbeit/filmcheck --breite 640 --verbindlich
 ~~~
 
 Ein Beispiel prüft, ob sich ein kontrastreiches Muster alle acht Pixel exakt wiederholt und ob stattdessen lokale Variation sichtbar wird.
@@ -46,8 +48,8 @@ Die möglichen Messgrößen sind Helligkeitsmittel `helligkeit`, Helligkeitsstre
 
 ## Wie der nächste Prüfschritt entsteht
 
-~~~text
-python scripts/kritikfolge.py folge.json arbeit/korrektur.json --verbindlich
+~~~powershell
+python "$skill/scripts/kritikfolge.py" folge.json arbeit/korrektur.json --verbindlich
 ~~~
 
 ~~~json

@@ -1,8 +1,10 @@
 # Technische Modelle, Griffmontage und GLB-Rückprüfung
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 ## Querschnittskörper
 
-`python scripts/modellbau.py querschnitte gehaeuse.json arbeit/gehaeuse` erzeugt ein Mesh, ein UV-Layout, die Blender-Datei und einen Befund zu jedem Bauabschnitt. Die Ringhöhen und XY-Koordinaten sind Meter. Jeder Ring verwendet dieselbe Anzahl Eckpunkte, beginnend am entsprechenden Punkt einer streng konvexen, gegen den Uhrzeigersinn geordneten Kontur. `xy` am Ring ersetzt bei Bedarf den Umfang dieses Querschnitts.
+`python "$skill/scripts/modellbau.py" querschnitte gehaeuse.json arbeit/gehaeuse` erzeugt ein Mesh, ein UV-Layout, die Blender-Datei und einen Befund zu jedem Bauabschnitt. Die Ringhöhen und XY-Koordinaten sind Meter. Jeder Ring verwendet dieselbe Anzahl Eckpunkte, beginnend am entsprechenden Punkt einer streng konvexen, gegen den Uhrzeigersinn geordneten Kontur. `xy` am Ring ersetzt bei Bedarf den Umfang dieses Querschnitts.
 
 ~~~json
 {
@@ -24,7 +26,7 @@ Weitere Teilkörper mit `vereinigen` benötigen einen Anschluss am bisherigen Ba
 
 ## Requisite am Handanker
 
-`python scripts/modellbau.py griff quelle.blend griff.json arbeit/montiert` erzeugt Kopien der am gewählten Frame ausgewerteten Meshes in einem gemeinsamen Griffkoordinatensystem. Die Ausgangsobjekte werden in der Ausgabedatei ausgeblendet. Die Montage folgt der Animation des Handankers.
+`python "$skill/scripts/modellbau.py" griff quelle.blend griff.json arbeit/montiert` erzeugt Kopien der am gewählten Frame ausgewerteten Meshes in einem gemeinsamen Griffkoordinatensystem. Die Ausgangsobjekte werden in der Ausgabedatei ausgeblendet. Die Montage folgt der Animation des Handankers.
 
 ~~~json
 {"name":"Gerätegriff","objekte":["Messgerät"],"handanker":"Handanker","frame":1,
@@ -35,7 +37,7 @@ Ursprung und Richtungen beschreiben die ursprüngliche Requisite in Weltkoordina
 
 ## Falten an einem vorhandenen Kleidungsmesh
 
-`python scripts/modellbau.py falten figur.blend stoff.json arbeit/stoff` legt auf der benannten Geometrie einen relativen Formschlüssel an. Dessen Wert 0 zeigt den Ausgangsstand, 1 den vollen Hub. Die Gewichte der optionalen Vertexgruppe begrenzen den Einfluss, etwa zum Fixieren des Bundes.
+`python "$skill/scripts/modellbau.py" falten figur.blend stoff.json arbeit/stoff` legt auf der benannten Geometrie einen relativen Formschlüssel an. Dessen Wert 0 zeigt den Ausgangsstand, 1 den vollen Hub. Die Gewichte der optionalen Vertexgruppe begrenzen den Einfluss, etwa zum Fixieren des Bundes.
 
 ~~~json
 {"objekt":"Schürze","gruppe":"Stoff","verlauf":[1,0,0],"hub":[0,0,1],
@@ -46,9 +48,9 @@ Verlauf und Hub sind senkrechte Weltrichtungen. Amplitude und Wellenlänge gelte
 
 ## GLB durch Rückimport prüfen
 
-~~~text
-python scripts/studio.py asset quelle.blend arbeit/export --prefix Messgerät --glb --views
-python scripts/modellbau.py rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät
+~~~powershell
+python "$skill/scripts/studio.py" asset quelle.blend arbeit/export --prefix Messgerät --glb --views
+python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät
 ~~~
 
 Jedes erwartete Mesh mit eigenem `--objekt` angeben. Der Test öffnet die GLB in einer leeren Blender-Szene. Er vergleicht Objektbestand, Weltursprünge, Dreieckszahl je Material, räumliche Eckpunkte in beiden Richtungen, Dreiecksorientierung und UVs an den Ecken. `--toleranz` gilt in Blender-Einheiten, voreingestellt 0,00001. Für die Flächennormalen gilt etwa ein Grad. Die Materialprüfung vergleicht direkt angebundene Principled-Basiskanäle, Konstanten und Bildinhalte unterstützter Farb-, Normalen- und Metall/Rauheitskarten mit 8-Bit-Präzision. Ein abweichender Kanal oder ein ungeklärtes Knotennetz erscheint als Befund. Der Status 2 kennzeichnet einen abgeschlossenen Vergleich mit Abweichung. Geprüft wird die statische Geometrie im aktuellen Frame. Erscheinungsbild im Zielrenderer und Animation benötigen eigene Abnahmen.

@@ -1,5 +1,7 @@
 # Bild, Raum und Modell
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 ## Bildgestaltung
 
 Entscheide vor der ersten Einstellung, welches Detail man erkennen soll und welche sichtbare Referenz den Maßstab vermittelt. Für die Wölbung eines Bogens zeigt eine frontale orthografische Ansicht die Kontur; eine seitlich versetzte Perspektivkamera macht zusätzlich die Tiefe der Steine lesbar. Ein identischer Kamerastandpunkt erlaubt den späteren Abgleich einer Variante. Referenz, Kameraposition, Brennweite und fachlich ungesicherte Details getrennt festhalten.
@@ -16,12 +18,12 @@ Mit dem [Materialstudio](materialstudio.md) lassen sich die Lichtaufbauten auf e
 
 Im Beispiel definiert `surface()` die Materialien und `area()` zwei voneinander unabhängige Leuchten. Die Rauheit beeinflusst die Breite der Reflexion. Das Noise-Signal steuert ausschließlich die kleinen Oberflächennormalen. Ein Materialtest kann daher die Rauheit ändern, während Grundfarbe, Bump, Kamera und Licht gleich bleiben. Bei historischen Materialien eine belegte Oberflächenart über ein geeignetes Referenzfoto prüfen.
 
-```text
-python scripts/studio.py example arbeit/matt.blend --roughness 0.85
-python scripts/studio.py example arbeit/glatt.blend --roughness 0.18
-python scripts/studio.py render arbeit/matt.blend arbeit/mattbild --start 36 --end 36
-python scripts/studio.py render arbeit/glatt.blend arbeit/glattbild --start 36 --end 36
-python scripts/studio.py compare arbeit/mattbild/frame-000036.png arbeit/glattbild/frame-000036.png arbeit/vergleich
+```powershell
+python "$skill/scripts/studio.py" example arbeit/matt.blend --roughness 0.85
+python "$skill/scripts/studio.py" example arbeit/glatt.blend --roughness 0.18
+python "$skill/scripts/studio.py" render arbeit/matt.blend arbeit/mattbild --start 36 --end 36
+python "$skill/scripts/studio.py" render arbeit/glatt.blend arbeit/glattbild --start 36 --end 36
+python "$skill/scripts/studio.py" compare arbeit/mattbild/frame-000036.png arbeit/glattbild/frame-000036.png arbeit/vergleich
 ```
 
 Für einen Beleuchtungstest stattdessen die Rotation, Fläche oder Leistung genau einer Leuchte variieren. Die gleiche View-Transform verwenden. Bei Streiflicht die Schatten vor allem an der vom Licht abgewandten Fugenkante prüfen.
@@ -42,8 +44,8 @@ Modelliere zunächst begehbare Ebene, Baukörper und Horizont in den vorgesehene
 
 `scripts/build_arch.py` enthält eine parametrisierte Keilsteinform. Die Kontur entsteht aus Innenradius, Außenradius und Winkelintervall. Beim Bauen eines eigenen Objekts die verwendeten Maße und Bezugspunkte am Modell festhalten. Kleine Fasen erst anbringen, wenn Silhouette und Anschlussflächen stimmen.
 
-```text
-python scripts/studio.py asset arbeit/bogen.blend arbeit/modellpruefung --prefix Keil --prefix Pfeiler --views --glb
+```powershell
+python "$skill/scripts/studio.py" asset arbeit/bogen.blend arbeit/modellpruefung --prefix Keil --prefix Pfeiler --views --glb
 ```
 
 Der Befehl verarbeitet die zum Präfix passenden Meshobjekte der aktuellen Szene am gespeicherten Bild. Ohne Präfix erfasst er alle Meshobjekte. `modell.json` enthält Weltkoordinaten-Grenzen nach Anwendung der Modifikatoren, Dreieckszahl, UV-Ebenen, Materialien, offene Kanten und flächenlose Polygone. Die Abmessungen sind in Blender-Einheiten angegeben; `scale_length` dokumentiert den eingestellten Maßstabsfaktor. Bei massiven Bauteilen sind offene Kanten ein Anlass zur Prüfung; bekanntermaßen offene Flächen können beabsichtigt sein.

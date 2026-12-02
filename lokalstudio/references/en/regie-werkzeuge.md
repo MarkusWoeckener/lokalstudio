@@ -1,36 +1,38 @@
 # Visual goals, image critique and direction from references
 
-Run the commands from the installed Lokalstudio skill folder. On Windows, CPU-based image review runs llama.cpp and Qwen3-VL-2B-Instruct locally. On another machine, run `python scripts/bildpruefer_setup.py --ziel PATH` once to install the pinned runtime and both model components with SHA-256 verification. Select the new path with `LOKALSTUDIO_VISION` or `--laufzeit`. Inference then runs offline. The model weights total about 1.55 GB. [Model and license](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
+On Windows, CPU-based image review runs llama.cpp and Qwen3-VL-2B-Instruct locally. On another machine, run `python "$skill/scripts/bildpruefer_setup.py" --ziel PATH` once to install the pinned runtime and both model components with SHA-256 verification. Select the new path with `LOKALSTUDIO_VISION` or `--laufzeit`. Inference then runs offline. The model weights total about 1.55 GB. [Model and license](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
 
 ## 00 and 01 · Select designs against visual goals
 
-~~~text
-python scripts/bildregie.py entwurf templates/atelier/bildziele.json arbeit/entscheidung tag.png nacht.png
+~~~powershell
+python "$skill/scripts/bildregie.py" entwurf "$skill/templates/atelier/bildziele.json" arbeit/entscheidung tag.png nacht.png
 ~~~
 
 The goal plan combines weighted measurements of image regions with visual yes/no questions in your own words. Define each region in normalized coordinates as x, y, width and height from the top left. In `ziele` (goals), set `merkmal` (metric) or `frage` (question) and optionally `gewicht` (weight). Metrics are `helligkeit` (brightness), `kontrast` (contrast), `kanten` (edge signal), `waerme` (warmth), `hell_clipping` and `dunkel_clipping` (light and dark clipping fractions). A weight of 2 counts twice. For each design, the report gives the individual findings and weighted goal attainment and reports a tie if applicable. Interpret the result against the stated goals and verify visual model judgments against the images.
 
 ## 01 and 05 · Transfer reference effects to a shot list
 
-~~~text
-python scripts/bildregie.py referenzregie referenz.mp4 arbeit/regie --bildanalyse
-python scripts/atelier.py shotliste arbeit/film --szene kulisse.blend --shots arbeit/regie/shots.json
+~~~powershell
+python "$skill/scripts/bildregie.py" referenzregie referenz.mp4 arbeit/regie --bildanalyse
+python "$skill/scripts/atelier.py" shotliste arbeit/film --szene kulisse.blend --shots arbeit/regie/shots.json
 ~~~
 
 The report measures cut times, sustained directional image motion, isolated flashes and continuous brightness changes. It generates corresponding keyframes for light movement and brightness changes. Optional image analysis (`--bildanalyse`) extracts a visible design idea per shot with evidence from the actual extracted frame. Set `--basis kamera.json` to supply the starting camera name, position, target, lens, focus and exposure (`camera`, `position`, `target`, `lens`, `focus`, `ev`). The default camera is named `Filmkamera`. A pan, a traveling camera and a moving subject can produce similar image motion. Treat the proposed camera keyframes as an editable draft and inspect very brief or similar-looking shots at the reported timestamps.
 
 ## 02 · Bake an existing Blender world sky
 
-~~~text
-python scripts/szenenwerkzeug.py himmel eigene-szene.blend arbeit/himmel --breite 1024 --bild 36
+~~~powershell
+python "$skill/scripts/szenenwerkzeug.py" himmel eigene-szene.blend arbeit/himmel --breite 1024 --bild 36
 ~~~
 
 At the selected frame (`--bild`), the command evaluates the active world with a 360° camera and writes a linear, 32-bit EXR with a 2:1 aspect ratio. `--breite` is the output width. Objects, compositing and the sequencer are disabled for the background pass. The resulting orientation can be reused as an equirectangular environment texture. Camera-independent light paths and reflection variants from a direction-dependent world shader may require separate settings.
 
 ## 05 · Check motion before rendering
 
-~~~text
-python scripts/szenenwerkzeug.py bewegung eigene-szene.blend bewegungsplan.json arbeit/vorpruefung
+~~~powershell
+python "$skill/scripts/szenenwerkzeug.py" bewegung eigene-szene.blend bewegungsplan.json arbeit/vorpruefung
 ~~~
 
 This plan checks frames `von` (from) through `bis` (to). `objekte` lists object names, `schnitte` lists cuts and `regeln` contains rules for `@kamera` (the camera) and each named object. `Wagen` is the example scene’s cart.
@@ -43,9 +45,9 @@ At every frame, the tool reads evaluated world transforms, the active camera and
 
 ## 07 · Automated review roles
 
-~~~text
-python scripts/bildregie.py einzelkritik render.png arbeit/kritik
-python scripts/bildregie.py panel blindplan.json arbeit/prüfrunde
+~~~powershell
+python "$skill/scripts/bildregie.py" einzelkritik render.png arbeit/kritik
+python "$skill/scripts/bildregie.py" panel blindplan.json arbeit/prüfrunde
 ~~~
 
 `einzelkritik` (single-image critique) takes exactly one image. Separate local model processes assess design, realism and detail. Use `--region 0.3 0.2 0.4 0.6` to review a crop. The three observations in `befund.json` are machine-generated suggestions. Establish historical identity, dimensions and materials from the project’s sources.
@@ -54,16 +56,16 @@ The panel uses a [blind review manifest with optional thresholds and crops](abna
 
 ## 09 · Build a fractured shell and a linked spur gear train
 
-~~~text
-python scripts/szenenwerkzeug.py mechanik templates/atelier/mechanik.json arbeit/mechanik
+~~~powershell
+python "$skill/scripts/szenenwerkzeug.py" mechanik "$skill/templates/atelier/mechanik.json" arbeit/mechanik
 ~~~
 
 Under `schale` (shell), set `oeffnung_grad` (opening angle in degrees), `radius_m` (radius) and `wand_m` (wall thickness in meters). The plan also controls sampling. The open edges have modeled wall faces. Under `getriebe` (gear train), list the tooth counts in `zaehne`. Module (`modul_m`), face width (`breite_m`) and bore radius (`bohrung_radius_m`) are in meters. The generator calculates tooth flanks with a 20° pressure angle, center distances and opposing rotation ratios. The first gear drives the others through Blender drivers. Use the model for 3D design and motion checks.
 
 ## 14 · Check a local photo crop
 
-~~~text
-python scripts/fotokante.py foto.jpg konturplan.json arbeit/kontur
+~~~powershell
+python "$skill/scripts/fotokante.py" foto.jpg konturplan.json arbeit/kontur
 ~~~
 
 Supply `punkte_px` (guide points in pixels) along the approximate path of the desired feature. Between these points, the tool searches along local normals for a continuous image edge. Optional keys are `suchradius_px` (search radius), `abstand_px` (spacing), `min_gradient` (minimum gradient), `richtung` (direction: `beide` for both, `hell` for light, `dunkel` for dark) and `masken` (map variant names to registered mask files). White indicates the model surface. Use the same crop and perspective for photo and masks. A higher-resolution mask is supported. Output includes photo points, edge strength, signed distances, median, P95, maximum and a visual check. Close neighbors such as an ear outline and an inlay edge may be confused. Weak edges are flagged.

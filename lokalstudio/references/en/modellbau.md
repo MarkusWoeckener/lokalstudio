@@ -1,8 +1,10 @@
 # Technical models, grip mounting and GLB round-trip checks
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 ## Build a solid from cross sections
 
-`python scripts/modellbau.py querschnitte gehaeuse.json arbeit/gehaeuse` creates a mesh, UV layout, Blender file and a report for each stage of construction. Enter ring heights and XY coordinates in meters. Each ring must use the same number of vertices, starting at corresponding points and following a strictly convex contour counterclockwise. Set `xy` on a ring to override its perimeter.
+`python "$skill/scripts/modellbau.py" querschnitte gehaeuse.json arbeit/gehaeuse` creates a mesh, UV layout, Blender file and a report for each stage of construction. Enter ring heights and XY coordinates in meters. Each ring must use the same number of vertices, starting at corresponding points and following a strictly convex contour counterclockwise. Set `xy` on a ring to override its perimeter.
 
 ~~~json
 {
@@ -24,7 +26,7 @@
 
 ## Mount a prop on a hand anchor
 
-`python scripts/modellbau.py griff quelle.blend griff.json arbeit/montiert` copies the meshes evaluated at the selected frame into a shared grip coordinate system. The output hides the original objects. The mounted prop follows the animated hand anchor.
+`python "$skill/scripts/modellbau.py" griff quelle.blend griff.json arbeit/montiert` copies the meshes evaluated at the selected frame into a shared grip coordinate system. The output hides the original objects. The mounted prop follows the animated hand anchor.
 
 ~~~json
 {"name":"Instrument grip","objekte":["Messgerät"],"handanker":"Handanker","frame":1,
@@ -35,7 +37,7 @@
 
 ## Add folds to an existing garment mesh
 
-`python scripts/modellbau.py falten figur.blend stoff.json arbeit/stoff` adds a relative shape key to the named geometry. A value of 0 shows the original shape and 1 applies the full displacement. Use optional vertex-group weights to restrict its influence, for example to pin the waistband.
+`python "$skill/scripts/modellbau.py" falten figur.blend stoff.json arbeit/stoff` adds a relative shape key to the named geometry. A value of 0 shows the original shape and 1 applies the full displacement. Use optional vertex-group weights to restrict its influence, for example to pin the waistband.
 
 ~~~json
 {"objekt":"Schürze","gruppe":"Stoff","verlauf":[1,0,0],"hub":[0,0,1],
@@ -46,9 +48,9 @@ Enter the mesh name in `objekt` and the vertex group in `gruppe`. Wave travel (`
 
 ## Verify a GLB by importing it again
 
-~~~text
-python scripts/studio.py asset quelle.blend arbeit/export --prefix Messgerät --glb --views
-python scripts/modellbau.py rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät
+~~~powershell
+python "$skill/scripts/studio.py" asset quelle.blend arbeit/export --prefix Messgerät --glb --views
+python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät
 ~~~
 
 Repeat `--objekt` for every expected mesh. The test imports the GLB into an empty Blender scene and compares the object inventory, world origins, triangle count per material, vertex positions in both directions, triangle winding and per-corner UVs. The positional tolerance (`--toleranz`) defaults to 0.00001 Blender units. Face normals have a tolerance of about one degree. The material check compares directly connected Principled base channels, constants and the image contents of supported color, normal and metallic/roughness maps at 8-bit precision. A mismatched channel or an unresolved node network appears in the findings. Exit code 2 means the comparison completed with discrepancies. This checks static geometry at the current frame. Check animation and appearance in the target renderer separately.

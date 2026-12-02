@@ -1,12 +1,14 @@
 # Material and lighting studio
 
-Run these commands from the skill folder. The tools launch Blender in the background. Save each variant to a separate file.
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
+The tools launch Blender in the background. Save each variant to a separate file.
 
 ## Inspect and modify six surfaces
 
-```text
-python scripts/look.py swatches arbeit/materialstudio.blend
-python scripts/studio.py render arbeit/materialstudio.blend arbeit/weich --samples 20
+```powershell
+python "$skill/scripts/look.py" swatches arbeit/materialstudio.blend
+python "$skill/scripts/studio.py" render arbeit/materialstudio.blend arbeit/weich --samples 20
 ```
 
 The six spheres share the same geometry. From left to right, the upper row shows limestone, oak and bronze. The lower row shows glass, glazed ceramic and painted iron. The white line behind the glass reveals refraction. Edit the materials in Blender or use **File → Append → Material** to bring them into another project.
@@ -20,8 +22,8 @@ The six spheres share the same geometry. From left to right, the upper row shows
 
 Apply a material to existing parts with:
 
-```text
-python scripts/look.py apply arbeit/bogen.blend arbeit/bronze.blend --object "Keil*" --material bronze --wear 0.72
+```powershell
+python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/bronze.blend --object "Keil*" --material bronze --wear 0.72
 ```
 
 `--object` accepts a name or pattern and can be repeated. Here `Keil*` matches names starting with “Keil” (wedge). The tool copies shared mesh data before replacing every material slot on matching meshes in the new file. To retain separate material regions on a part, assign the material to the intended slot in Blender.
@@ -38,26 +40,26 @@ Use the catalog keys with `look.py apply` or `materialfamilien.py zuweisen` (“
 
 ## Use surface photographs and PBR textures
 
-```text
-python scripts/look.py apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
+```powershell
+python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
 ```
 
 The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and treats roughness, the optional metallic map (`--metal-map`) and normals as data. Supply tangent-space normals with positive Y. `--tiling` sets repeats per UV unit. The tool embeds the selected images in the new Blender file. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.
 
 ## Compare lighting
 
-```text
-python scripts/look.py apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig streiflicht
-python scripts/look.py apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig gegenlicht
-python scripts/studio.py render arbeit/streif.blend arbeit/streif --samples 20
+```powershell
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig streiflicht
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig gegenlicht
+python "$skill/scripts/studio.py" render arbeit/streif.blend arbeit/streif --samples 20
 ```
 
 `Probe-*` matches the sample meshes. Select `weich` (soft light) for broad reflections and soft shadows, `streiflicht` (raking light) to bring out contours from the side, or `gegenlicht` (backlight) to emphasize the silhouette and transparent materials. The rig is positioned relative to the active camera and the extent of the selected meshes. The new file hides the original lights for rendering and uses a studio world. Emissive geometry still contributes. In animated scenes, check the lights and the selection at the frame chosen for comparison.
 
 Embed an equirectangular HDR or EXR panorama as world lighting. The default input color space is Linear Rec.709. For other encodings, pass the creator’s OCIO color space with `--env-space`. Use `--env-rotation` to rotate the panorama around Z and `--env-strength` to scale its brightness. Existing lights remain active if you do not select another rig.
 
-```text
-python scripts/look.py apply arbeit/materialstudio.blend arbeit/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
+```powershell
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
 ```
 
 To isolate exposure, copy the same scene with `--exposure -4`. This keeps the camera and lights in place. [Regional image critique](bildkritik.md)
@@ -76,8 +78,8 @@ For the surface check, these orthographic Cycles renders use the same framing an
 
 ## Baking and handoff to game engines
 
-```text
-python scripts/bake_asset.py arbeit/materialstudio.blend Probe-2-eiche arbeit/eiche-export --size 512
+```powershell
+python "$skill/scripts/bake_asset.py" arbeit/materialstudio.blend Probe-2-eiche arbeit/eiche-export --size 512
 ```
 
 The tool takes the static mesh with evaluated modifiers and builds a dedicated UV atlas. Cycles bakes albedo, roughness, metallic and tangent-space normals. The output contains three PNGs and `modell.glb` with embedded textures. In the combined map, green stores roughness and blue stores metallic. Import the GLB directly into the target engine.

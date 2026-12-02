@@ -1,11 +1,13 @@
 # Eigene Webkulissen und gemeinsame Werkstoffe
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 ## Webszene aus einem Bauplan
 
 `web/werkstatt.json` ist ein editierbarer Bauplan mit Werkbank, Hocker, Regal, Vorhang, Buch, Krug und zwei Pflanzen. Die Koordinaten sind Meter, Y zeigt nach oben. Ein eigener Film lässt sich direkt aus einer Projektdatei rendern.
 
-~~~text
-node web/render.mjs arbeit/werkstattbilder 2 12 fahrt --bauplan web/werkstatt.json --radius 4.6 --target 0,.85,0
+~~~powershell
+node "$skill/web/render.mjs" arbeit/werkstattbilder 2 12 fahrt --bauplan "$skill/web/werkstatt.json" --radius 4.6 --target "0,.85,0"
 ~~~
 
 Im lokalen Viewer öffnet `?scene=werkstatt` das Beispiel. Ein Bauplan neben der HTML-Datei ist unter `?bauplan=mein-plan.json` erreichbar. Eine passende statische Ersatzansicht kann mit `&poster=mein-plan.jpg` angegeben werden.
@@ -43,10 +45,10 @@ Ein eigener Empfänger braucht ein einzelnes AO-fähiges Material, Normalen und 
 
 Die Bibliothek enthält Eiche, Nussbaum, Messing, Stahl, Bronze, Lackeisen, Kalkstein, Basalt, Regolith, Leinen, Wolle, Laub, Keramik, Glas, Wasser, Leuchtfugen, Fensterband, Gravur und Alabaster sowie Porträt-, Bau- und Objektmaterialien für Sahure und KV62. `materialfamilien.py liste` gibt alle aktuellen Schlüssel aus. Die lokalen Karten stammen aus prozeduralen Rezepten und dokumentierten Oberflächenaufnahmen. Das vorhandene Sechs-Felder-Atlaswerkzeug ist weiterhin für gepolsterte UV-Kacheln verfügbar.
 
-~~~text
-python scripts/materialfamilien.py liste
-python scripts/materialfamilien.py muster arbeit/materialbibliothek
-python scripts/materialfamilien.py zuweisen arbeit/meinmodell.blend arbeit/materialplan.json arbeit/mit-material
+~~~powershell
+python "$skill/scripts/materialfamilien.py" liste
+python "$skill/scripts/materialfamilien.py" muster arbeit/materialbibliothek
+python "$skill/scripts/materialfamilien.py" zuweisen arbeit/meinmodell.blend arbeit/materialplan.json arbeit/mit-material
 ~~~
 
 `muster` liefert eine Blender-Assetbibliothek mit den markierten Materialien des aktuellen Katalogs, gepackten Texturen, einer Mustertafel mit Kugeln, PNG-Vorschau und glTF-Export. `zuweisen` schreibt eine neue Blender-Datei mit objektbezogener Zuweisung am gewünschten Materialslot. Texturbasierte Materialien brauchen eine aktive UV-Karte. Der native Blender-Alabaster verwendet metrische Objektkoordinaten. Seine milchige Lichtstreuung ist im Blender-Asset enthalten. Web und glTF verwenden die kachelbare Farbprobe, Rauheit und Normalkarte. Ein Materialplan kann mehrere Objekte und Slots enthalten.
@@ -55,4 +57,4 @@ python scripts/materialfamilien.py zuweisen arbeit/meinmodell.blend arbeit/mater
 [{"objekt":"Tischplatte","material":"nussbaum","slot":0},{"objekt":"Griff","material":"messing","slot":0}]
 ~~~
 
-Für eigene Web-Meshes gibt `await makeMaterials(["nussbaum","messing"])` aus `web/werkstoffe.js` die fertigen Materialien unter ihren Namen zurück. Blender und Web verwenden dieselben Basisfarben-, Tangentennormalen- und ORM-Texturen. Im grünen Kanal steht Rauheit, im blauen Metallanteil. Leuchtfuge und Fensterband haben eine zusätzliche Emissionskarte. Transmission, Brechungsindex und Klarlack stehen gemeinsam in `web/werkstoffe.json`. Die endgültigen Bildfarben hängen zusätzlich von Beleuchtung und Farbmanagement ab. `python scripts/materialfamilien.py karten NEUER_ORDNER` erzeugt die Texturkarten aus den Rezepten erneut.
+Für eigene Web-Meshes gibt `await makeMaterials(["nussbaum","messing"])` aus `web/werkstoffe.js` die fertigen Materialien unter ihren Namen zurück. Blender und Web verwenden dieselben Basisfarben-, Tangentennormalen- und ORM-Texturen. Im grünen Kanal steht Rauheit, im blauen Metallanteil. Leuchtfuge und Fensterband haben eine zusätzliche Emissionskarte. Transmission, Brechungsindex und Klarlack stehen gemeinsam in `web/werkstoffe.json`. Die endgültigen Bildfarben hängen zusätzlich von Beleuchtung und Farbmanagement ab. `python "$skill/scripts/materialfamilien.py" karten NEUER_ORDNER` erzeugt die Texturkarten aus den Rezepten erneut.
