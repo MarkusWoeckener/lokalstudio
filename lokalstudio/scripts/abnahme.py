@@ -35,6 +35,73 @@ def save(path, value):
     Path(path).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+class RenderSet:
+    def __init__(self, model):
+        self.model_sha256 = digest(model)
+        self.reports = {}
+
+    def verify(self, image, view, checksum):
+        # A frame and a still use the report written by their respective renderer.
+        frames = image.name.startswith("frame-")
+        path = image.parent / ("frames.json" if frames else "ansichten.json")
+        if path not in self.reports:
+            if not path.is_file():
+                raise ValueError(f"{image}: Rendernachweis fehlt ({path.name}).")
+            report = read(path)
+            if report.get("source_sha256") != self.model_sha256:
+                raise ValueError(f"{image}: Modelldatei stimmt nicht mit dem Auftrag überein.")
+            records = report["bildbelege" if frames else "views"]
+            index = {r.get("file"): r for r in records}
+            if len(index) != len(records):
+                raise ValueError(f"{image}: Mehrdeutiger Rendernachweis in {path.name}.")
+            self.reports[path] = index
+        record = self.reports[path].get(image.name)
+        if record is None or record.get("sha256") != checksum or view.get("sha256", checksum) != checksum:
+            raise ValueError(f"{image}: Bildprüfsumme stimmt nicht mit dem Rendernachweis überein.")
+        if (record.get("source_sha256") != self.model_sha256
+                or view.get("source_sha256", self.model_sha256) != self.model_sha256):
+            raise ValueError(f"{image}: Einzelbild gehört zu einer anderen Modellfassung.")
+        active = record.get("active_parts")
+        if not isinstance(active, list) or not all(isinstance(p, str) for p in active):
+            raise ValueError(f"{image}: Aktivierte Modellteile wurden beim Rendern nicht erfasst.")
+        for field in ("required_parts", "excluded_parts"):
+            names = view.get(field, [])
+            if not isinstance(names, list) or not all(isinstance(p, str) and p for p in names):
+                raise ValueError(f"{image}: {field} muss eine Liste von Objektnamen sein.")
+        missing = set(view.get("required_parts", [])) - set(active)
+        unwanted = set(view.get("excluded_parts", [])) & set(active)
+        if missing or unwanted:
+            raise ValueError(f"{image}: Fehlende Modellteile {sorted(missing)}, "
+                             f"unzulässig aktiviert {sorted(unwanted)}.")
+        return record
+
+
+def verified_set(root, model, views, dest, sheet_name=None):
+    if not views or len({v["name"] for v in views}) != len(views):
+        raise ValueError("Mindestens eine Ansicht und eindeutige Ansichtsnamen angeben.")
+    proof = RenderSet(model)
+    rows = []
+    if sheet_name:
+        columns = min(len(views), 4)
+        sheet = Image.new("RGB", (columns * 300, math.ceil(len(views) / columns) * 328), "#181818")
+    for i, view in enumerate(views):
+        image = root / view["render"]
+        raw = image.read_bytes()
+        record = proof.verify(image, view, hashlib.sha256(raw).hexdigest())
+        render_path = view["render"] if root == dest else str(image.resolve())
+        rows.append({**view, **record, "render": render_path})
+        if sheet_name:
+            x, y = i % columns * 300, i // columns * 328
+            with Image.open(io.BytesIO(raw)) as src:
+                tile = ImageOps.contain(src.convert("RGB"), (300, 300))
+                sheet.paste(tile, (x + (300 - tile.width) // 2, y + (300 - tile.height) // 2))
+            ImageDraw.Draw(sheet).text((x+8, y+303), view["name"], fill="white", font_size=18)
+    if sheet_name:
+        sheet.save(dest / sheet_name, quality=90)
+    save(dest / "pruefsatz.json", dict(model=str(model.resolve()), source_sha256=proof.model_sha256,
+                                       views=rows))
+
+
 def visible_rgb(image):
     """Composite hidden or partially visible pixels onto the same neutral background."""
     rgba = ImageOps.exif_transpose(image).convert("RGBA")
@@ -236,6 +303,7 @@ def scan(folder, output, cuts):
 def views(manifest, output):
     config = read(manifest)
     root = Path(manifest).resolve().parent
+    proof = RenderSet(root / config["model"]) if "model" in config else None
     required = config["required"]
     entries = config["views"]
     names = [entry["name"] for entry in entries]
@@ -248,6 +316,10 @@ def views(manifest, output):
             p = (root/entry[key]).resolve(strict=True)
             with Image.open(p) as img:
                 row[key] = dict(file=p.name, size=list(ImageOps.exif_transpose(img).size), sha256=digest(p))
+        if proof:
+            row["rendernachweis"] = proof.verify(root / entry["render"], entry, row["render"]["sha256"])
+        elif "required_parts" in entry or "excluded_parts" in entry:
+            raise ValueError(f"{entry['render']}: Für die Variantenprüfung fehlt model im Register.")
         if row["photo"]["sha256"] == row["render"]["sha256"]:
             raise ValueError("Vorlage und Renderbild identisch.")
         if "camera" in entry:
@@ -301,6 +373,10 @@ def main():
     orbit.add_argument("collection")
     orbit.add_argument("output")
     orbit.add_argument("--anzahl", type=int, default=8)
+    renders = sub.add_parser("rendersatz", help="Renderherkunft und Modellteile je Ansicht prüfen.")
+    renders.add_argument("auftrag", type=Path)
+    renders.add_argument("output")
+    renders.add_argument("--tafel", action="store_true")
     for cmd in ("blind", "auswerten", "bildfolge", "ansichten", "modell"):
         parser = sub.add_parser(cmd)
         parser.add_argument("input")
@@ -335,19 +411,29 @@ def main():
         run_blender("abnahme_muster.py", [dest])
     elif a.command == "rundblick":
         dest = new_path(a.output)
-        dest.mkdir()
-        run_blender("abnahme_rundblick.py", [a.collection,dest,a.anzahl], a.blend)
-        columns = min(a.anzahl,4)
-        sheet = Image.new("RGB",(columns*300,math.ceil(a.anzahl/columns)*328),"#181818")
-        for i,pic in enumerate(sorted(dest.glob("ansicht-*.png"))):
-            x,y = i%columns*300,i//columns*328
-            with Image.open(pic) as im:
-                sheet.paste(im.convert("RGB").resize((300,300)),(x,y))
-            ImageDraw.Draw(sheet).text((x+8,y+303),f"{i*360/a.anzahl:g} Grad",fill="white",font_size=18)
-        sheet.save(dest/"Rundblick.jpg",quality=90)
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            stage = Path(tmp) / "rundblick"
+            stage.mkdir()
+            run_blender("abnahme_rundblick.py", [a.collection,stage,a.anzahl], a.blend)
+            entries = [dict(name=f"{i*360/a.anzahl:g} Grad", render=f"ansicht-{i:02}.png")
+                       for i in range(a.anzahl)]
+            verified_set(stage, Path(a.blend), entries, stage, "Rundblick.jpg")
+            stage.rename(dest)
+    elif a.command == "rendersatz":
+        plan = read(a.auftrag)
+        dest = new_path(a.output)
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            stage = Path(tmp) / "satz"
+            stage.mkdir()
+            verified_set(a.auftrag.parent, a.auftrag.parent / plan["model"], plan["views"], stage,
+                         "Tafel.jpg" if a.tafel else None)
+            stage.rename(dest)
     else:
         run_blender("abnahme_blender.py", [Path(a.recipe).resolve(strict=True), new_path(a.output)], a.input)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        raise SystemExit(str(error))

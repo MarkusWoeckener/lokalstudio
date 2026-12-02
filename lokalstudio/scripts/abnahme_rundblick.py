@@ -1,10 +1,14 @@
 """Rendert die gewählte Collection in gleichmäßig verteilten Ansichten."""
 import math
+import json
 import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from renderherkunft import RenderProof
 
 collection, target, count = sys.argv[sys.argv.index("--")+1:]
 dest = Path(target)
@@ -49,10 +53,13 @@ scene.render.use_border = False
 scene.render.pixel_aspect_x = scene.render.pixel_aspect_y = 1
 scene.render.image_settings.file_format = "PNG"
 scene.cycles.samples = 4
+proof = RenderProof()
+views = []
 for i in range(count):
     angle = math.tau*i/count
     direction = Vector((math.cos(angle),math.sin(angle),.18)).normalized()
     cam.location = center+direction*radius*4
     cam.rotation_euler = (-direction).to_track_quat("-Z","Y").to_euler()
     scene.render.filepath = str(dest/f"ansicht-{i:02}.png")
-    bpy.ops.render.render(write_still=True)
+    views.append(proof.still(scene))
+(dest / "ansichten.json").write_text(json.dumps({**proof.source, "views": views}), encoding="utf-8")

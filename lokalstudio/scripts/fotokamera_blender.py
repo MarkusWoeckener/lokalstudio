@@ -1,5 +1,4 @@
 """Apply the calibrated pinhole camera and check Blender's actual projection."""
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -7,7 +6,11 @@ import bpy
 from mathutils import Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from renderherkunft import RenderProof
+
 dest=Path(sys.argv[-1])
+proof = RenderProof()
 file=dest/'kamera.json'
 data=json.loads(file.read_text(encoding='utf-8'))
 w,h=data['bildgroesse']
@@ -35,9 +38,9 @@ data['blender_projektionsdifferenz_max_px']=max(errors)
 r.image_settings.file_format='PNG'
 bpy.ops.file.make_paths_absolute()
 r.filepath='//modell.png'
-bpy.ops.wm.save_as_mainfile(filepath=str(dest/'fotokamera.blend'),compress=True,relative_remap=False)
+bpy.ops.wm.save_as_mainfile(filepath=str(dest/'fotokamera.blend'),compress=True,relative_remap=False,copy=True)
 r.filepath=str(dest/'modell.png')
-bpy.ops.render.render(write_still=True)
-with (dest/'modell.png').open('rb') as rendered:
-    data['render_sha256']=hashlib.file_digest(rendered,'sha256').hexdigest()
+record = proof.still(s)
+data['render_sha256'] = record['sha256']
+(dest/'ansichten.json').write_text(json.dumps({**proof.source, 'views': [record]}), encoding='utf-8')
 file.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
