@@ -128,9 +128,10 @@ def filmwerte(rule, measures):
     for gate in rule.get("filmgrenzen", []):
         marker = next(m for m in measures if m["frame"] == gate["frame"])
         value = marker[gate["merkmal"]]
+        label = {"grauwert": "gray level", "rgb_aenderung": "RGB change"}[gate["merkmal"]]
         lo, hi = gate["bereich"]
         details.append((value is not None and lo <= value <= hi,
-                        f"Frame {gate['frame']}, {gate['merkmal']}: {value}, required range [{lo}, {hi}]"))
+                        f"Frame {gate['frame']}, {label}: {value}, required range [{lo}, {hi}]"))
     return details
 
 
@@ -340,12 +341,12 @@ def reference_shots(a, dest):
         for j in range(1, len(group) - 1):
             diff = light[j] - (light[j - 1] + light[j + 1]) / 2
             if diff > 32 and light[j] - max(light[j - 1], light[j + 1]) > 25:
-                effects.append(dict(art="Lichtimpuls", sekunde=float(times[j]), messung=float(diff)))
+                effects.append(dict(art="Brightness spike", sekunde=float(times[j]), messung=float(diff)))
                 keys.update([j - 1, j, j + 1])
                 evs[j] = min(3, math.log2(max(1, light[j]) / max(1, (light[j - 1] + light[j + 1]) / 2)))
         l = light[-1] - light[0]
         if len(group) >= 4 and abs(l) > 28 and (np.diff(light) * np.sign(l) >= -3).mean() > 0.8:
-            effects.append(dict(art="Aufhellung" if l > 0 else "Abdunklung", messung=float(l)))
+            effects.append(dict(art="Brightening" if l > 0 else "Darkening", messung=float(l)))
             evs += np.linspace(
                 0, np.clip(math.log2(max(1, light[-1]) / max(1, light[0])), -3, 3), len(group)
             )
@@ -362,7 +363,7 @@ def reference_shots(a, dest):
                 shift = mean * len(v)
                 effects.append(
                     dict(
-                        art="Gerichtete Bildbewegung",
+                        art="Directional image motion",
                         dx_px=float(shift[0]),
                         dy_px=float(shift[1]),
                         raster=[160, 90],
@@ -398,7 +399,7 @@ def reference_shots(a, dest):
             )
         shots.append(
             dict(
-                name=f"Einstellung {i + 1}",
+                name=f"Shot {i + 1}",
                 start=startframe,
                 camera=basis["camera"],
                 keys=list(keyed.values()),

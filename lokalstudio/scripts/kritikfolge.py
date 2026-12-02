@@ -10,6 +10,17 @@ from abnahme import read, save
 from studio import digest, new_path
 
 
+DECISION_TEXT = {
+    "Kalibrierung nachprüfen": "Recheck the calibration.",
+    "Unklare oder strittige Beobachtung nachprüfen": "Recheck unclear or disputed observations.",
+    "Panelwiderspruch nachprüfen": "Recheck conflicting panel ratings.",
+    "Pflichtmerkmale erfüllt": "All required features passed.",
+    "Gleiche Fassung erneut gemessen": "The same revision was measured again.",
+    "Kein belegter Fortschritt": "No measurable progress.",
+    "Priorisierte Korrektur": "Correct the following features in priority order.",
+}
+
+
 def evaluation(root, item):
     path = (root / item["bericht"]).resolve(strict=True)
     filehash = digest(path)
@@ -206,6 +217,7 @@ def compare(root, plan):
         else:
             action = "Priorisierte Korrektur"
         row["entscheidung"] = action
+        row["finding"] = DECISION_TEXT[action]
     return dict(
         runden=rounds,
         kalibrierung=controls,
@@ -224,16 +236,7 @@ def main():
     report = compare(a.plan.resolve().parent, read(a.plan))
     save(new_path(a.bericht), report)
     last = report["runden"][-1]
-    messages = {
-        "Kalibrierung nachprüfen": "Recheck the calibration.",
-        "Unklare oder strittige Beobachtung nachprüfen": "Recheck unclear or disputed observations.",
-        "Panelwiderspruch nachprüfen": "Recheck conflicting panel ratings.",
-        "Pflichtmerkmale erfüllt": "All required features passed.",
-        "Gleiche Fassung erneut gemessen": "The same revision was measured again.",
-        "Kein belegter Fortschritt": "No measurable progress.",
-        "Priorisierte Korrektur": "Correct the following features in priority order.",
-    }
-    print(messages[last["entscheidung"]], *last["naechste_merkmale"], sep="\n")
+    print(last["finding"], *last["naechste_merkmale"], sep="\n")
     return 2 if a.verbindlich and last["entscheidung"] != "Pflichtmerkmale erfüllt" else 0
 
 

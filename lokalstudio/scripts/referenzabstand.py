@@ -122,6 +122,7 @@ def main():
     )
     data = dict(
         status=status,
+        finding=f"Matching passages: {len(spans)}." if measurable else "Insufficient footage for comparison.",
         referenz_sha256=digest(a.referenz),
         film_sha256=digest(a.film),
         takt=a.takt,
@@ -134,7 +135,7 @@ def main():
         staged = Path(tmp) / "vergleich.json"
         staged.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
         staged.rename(target)
-    print(f"Matching passages: {len(spans)}." if measurable else "Insufficient footage for comparison.")
+    print(data["finding"])
     return 2 if spans or not measurable else 0
 
 

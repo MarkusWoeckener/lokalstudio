@@ -414,7 +414,7 @@ def main():
             stage = Path(tmp) / "rundblick"
             stage.mkdir()
             run_blender("abnahme_rundblick.py", [a.collection,stage,a.anzahl], a.blend)
-            entries = [dict(name=f"{i*360/a.anzahl:g} Grad", render=f"ansicht-{i:02}.png")
+            entries = [dict(name=f"{i*360/a.anzahl:g}°", render=f"ansicht-{i:02}.png")
                        for i in range(a.anzahl)]
             verified_set(stage, Path(a.blend), entries, stage, "Rundblick.jpg")
             stage.rename(dest)
