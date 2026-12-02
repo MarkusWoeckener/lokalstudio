@@ -6,13 +6,13 @@
 
 Lokalstudio is a toolkit for local 3D production. Compare a model with a reference photograph, study a material under two lighting setups, or turn a Blender scene into a film with sound. Use it with any agent that can read local files and run commands, or run it directly with Python.
 
-This README is available in English and German. The detailed guides and parts of the tools are still in German. [Track the English translation](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
+The Windows installation and first-render guides, tool overview and skill entry point are available in English and German. Specialist guides and parts of the command-line output are still in German. [Track the English translation](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Get started on Windows
 
 1. Open [Releases](https://github.com/MarkusWoeckener/lokalstudio/releases?q=draft%3Afalse), choose the most recent Nightly and extract `Lokalstudio-Windows.zip`.
-2. From the extracted folder, run `py -3.11 installieren.py`. The installer verifies the files and prints the skill folder. Use Python 3.11 or later with Pillow. The example below also needs Blender. Alternatively, open the extracted folder in your agent and use the [installation prompt](INSTALLATIONSPROMPT.txt). [Installation guide](INSTALLATION.md)
-3. Open your project folder in your agent and ask: “Use the Lokalstudio skill to create the example arch scene and render the first frame in the background. Give me the path to the PNG.” The [user guide](ANLEITUNG.md) shows the equivalent terminal commands.
+2. Open the extracted folder in your agent and paste the [installation prompt](INSTALL-PROMPT.txt), or run `py -3.11 installieren.py` in PowerShell there. The installer verifies the files and prints the skill folder. The arch example requires Python 3.11 or newer, Pillow and Blender. [Installation guide](INSTALL.md)
+3. Open your project folder in the agent and ask it to create the example arch and render frame 1 in the background. The [first-render guide](USER-GUIDE.md) gives the full agent request, equivalent PowerShell commands and the expected 320 × 180 PNG.
 
 ### Choose a workflow
 
@@ -21,7 +21,7 @@ This README is available in English and German. The detailed guides and parts of
 - **Image sequence and sound.** Set the frame rate, shots and audio tracks in an edit plan, then export an MP4 with FFmpeg. [Film production](lokalstudio/references/produktion.md)
 - **Interactive model.** Explore a GLB with the keyboard-accessible camera controls in the included web viewer. [Web 3D](lokalstudio/references/web-engine.md)
 
-For more tasks, examples and optional dependencies, see the [tool guide](WERKZEUGE.md) and [runtime requirements](lokalstudio/references/laufzeiten.md).
+For more tasks, examples and optional dependencies, see the [tool guide](TOOLS.md) and [runtime requirements (German)](lokalstudio/references/laufzeiten.md).
 
 ### For AI agents
 
@@ -39,7 +39,7 @@ Original code and documentation are covered by the [MIT license](lokalstudio/LIC
 
 Lokalstudio ist ein Werkzeugkasten für lokale 3D-Produktion. Du kannst ein Modell mit einem Referenzfoto vergleichen, eine Oberfläche unter zwei Beleuchtungen beurteilen oder aus einer Blender-Szene einen Film mit Ton erstellen. Nutze den Skill mit einem Agenten, der lokale Dateien lesen und Befehle ausführen kann, oder direkt mit Python.
 
-Diese README ist auf Deutsch und Englisch verfügbar. Die Übersetzung der Fachanleitungen und Werkzeuge läuft. [Stand der englischen Übersetzung](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
+Windows-Installation, Einstieg bis zum ersten Bild, Werkzeugübersicht und Skill-Einstieg sind auf Deutsch und Englisch verfügbar. Die Fachanleitungen und Teile der Konsolenausgabe sind weiterhin auf Deutsch. [Stand der englischen Übersetzung](https://github.com/MarkusWoeckener/lokalstudio/labels/translation).
 
 ### Einstieg unter Windows
 

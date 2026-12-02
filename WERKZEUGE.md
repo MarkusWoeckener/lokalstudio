@@ -1,5 +1,7 @@
 # Lokalstudio – welches Werkzeug für welche Aufgabe?
 
+[English](TOOLS.md)
+
 Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufnahmen etwas herstellen oder überprüfen möchtest. Öffne in deinem Agenten den Ordner mit deinem Material. Nenne den Skill Lokalstudio, nenne die Dateien und beschreibe das gewünschte Ergebnis. Die Werkzeugnamen brauchst du nur, wenn du selbst in der Konsole arbeitest.
 
 ## Vier typische Aufträge
