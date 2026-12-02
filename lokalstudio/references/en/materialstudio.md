@@ -62,6 +62,18 @@ python scripts/look.py apply arbeit/materialstudio.blend arbeit/hoflicht.blend -
 
 To isolate exposure, copy the same scene with `--exposure -4`. This keeps the camera and lights in place. [Regional image critique](bildkritik.md)
 
+## Inspect both faces of a relief
+
+First match a physical landmark shared by the reference and the model, such as a clipped corner, hinge or foot. Record the face, viewing direction and what points up. If a mirrored reproduction or a hidden landmark leaves two plausible assignments, record both and the view needed to resolve them.
+
+In this [plaque design](../examples/relief/design.svg), A has a clipped upper right corner and a ring. B has the same corner at upper left and two chevrons. With local +Y up, inspect face A from +Z looking toward −Z, then face B from −Z looking toward +Z. Turning the plaque about its vertical axis puts the corner on the expected side in each view.
+
+For the surface check, these orthographic Cycles renders use the same framing and a light about 16° above the face, from the upper left of each image. Follow the raised edges and their cast shadows, then inspect the flat fields beyond the shadows. On A the ring casts a curved shadow. On B each chevron casts its own angular shadow. The broad fields below and beside the motifs show a gradual change in brightness with no repeated ridges.
+
+![Face A, clipped upper right corner and raised ring on a smooth field](../examples/relief/ring.png)
+
+![Face B, clipped upper left corner and two raised chevrons with clear fields below them](../examples/relief/chevrons.png)
+
 ## Baking and handoff to game engines
 
 ```text
