@@ -37,6 +37,7 @@ def check_package(archive, project):
     extracted = project / "extracted"
     with ZipFile(archive) as package:
         package.extractall(extracted)
+    print((extracted / "CHANGELOG.md").read_text(encoding="utf-8"), flush=True)
     skill = project / "installed skill" / "lokalstudio"
     subprocess.run([sys.executable, "installieren.py", "--ziel", skill], cwd=extracted, check=True)
     assert (skill / "SKILL.md").is_file()
