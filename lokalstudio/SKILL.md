@@ -11,6 +11,10 @@ Load this skill through agent discovery or by its file path. Start with the user
 
 ## First render
 
+Run automated modeling and exports in a separate background Blender process. Pass the intended project input and a new output path explicitly. The commands below use this workflow.
+
+For an explicitly requested live edit, check the connected session before the first write. Read `bpy.data.filepath`, resolve it to the intended project file, and inspect `bpy.data.is_dirty`. An empty path identifies an unsaved file. If the file differs, use a separate process for the intended input. If opening, reverting or replacing the scene would discard pending work, use a separate process or ask how to preserve the live edits.
+
 From PowerShell in the installed skill folder, use Python 3.11 or newer with Pillow and a local Blender installation. Choose an unused project folder for the output.
 
 ```powershell

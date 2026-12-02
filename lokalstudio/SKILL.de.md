@@ -8,6 +8,10 @@ Alle Befehle in den Referenzen sind relativ zu diesem Skill-Ordner. Die Werkzeug
 
 ## Arbeitsbereich wählen
 
+Automatische Modellierung und Exporte in einem eigenen Blender-Hintergrundprozess ausführen. Die gewünschte Projekteingabe und einen neuen Ausgabepfad ausdrücklich angeben. Die Lokalstudio-Befehle für Blender verwenden diesen Ablauf.
+
+Bei einer ausdrücklich beauftragten Live-Bearbeitung vor dem ersten Schreibzugriff die verbundene Sitzung prüfen. `bpy.data.filepath` auslesen, den aufgelösten Pfad mit der gewünschten Projektdatei vergleichen und `bpy.data.is_dirty` abfragen. Ein leerer Pfad bezeichnet eine ungespeicherte Datei. Bei abweichender Datei die gewünschte Eingabe in einem eigenen Prozess öffnen. Würden beim Öffnen, Zurücksetzen oder Ersetzen der Szene Änderungen verloren gehen, einen eigenen Prozess verwenden oder klären, wie die Live-Änderungen erhalten werden sollen.
+
 Die Nummern entsprechen den 13 angeforderten Bereichen und dienen zur Zuordnung.
 
 Für Modelle nach Zeichnungen, Character-Sheets oder markierten Screenshots zuerst die [Mehransichtsvorlagen im Modellplan ausrichten und gewichten](references/modellplanung.md#mehransichtsvorlagen). Dort steht, welche Ansicht ein Merkmal bestimmt und wie die sichtbare Abweichung vor der Freigabe geprüft wird. Für Maßkarten und Fotos führt der Modellplan auch zur Maßprüfung am Mesh und zum Konturvergleich.
