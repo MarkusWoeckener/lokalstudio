@@ -1,0 +1,72 @@
+"""Exercise the extracted Windows ZIP on a fresh runner with Blender and Edge."""
+import json
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from zipfile import ZipFile
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+
+def check_viewer(web):
+    handler = partial(SimpleHTTPRequestHandler, directory=str(web))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            browser = pw.chromium.launch(channel="msedge", headless=True,
+                                         args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+            page = browser.new_page()
+            page.goto(f"http://127.0.0.1:{server.server_port}/?model=modell.glb")
+            page.get_by_text("Model loaded.", exact=True).wait_for()
+            triangles = page.evaluate("window.studioStats.triangles")
+            assert triangles > 2, triangles  # The viewer's ground plane alone has two.
+            print(f"Edge {browser.version}: Model loaded. Rendered {triangles} triangles.")
+            browser.close()
+        finally:
+            server.shutdown()
+
+
+def check_package(archive, project):
+    extracted = project / "extracted"
+    with ZipFile(archive) as package:
+        package.extractall(extracted)
+    skill = project / "installed skill" / "lokalstudio"
+    subprocess.run([sys.executable, "installieren.py", "--ziel", skill], cwd=extracted, check=True)
+    assert (skill / "SKILL.md").is_file()
+
+    def studio(*args):
+        subprocess.run([sys.executable, "scripts/studio.py", *args], cwd=skill, check=True)
+
+    studio("--help")
+    poster = "web/interior-poster.jpg"
+    studio("compare", poster, poster, project / "comparison")
+    comparison = json.loads((project / "comparison/vergleich.json").read_text())
+    assert comparison["identical"] is True
+    scene = project / "arch.blend"
+    frames = project / "frames"
+    studio("example", scene)
+    studio("render", scene, frames, "--start", "1", "--end", "1", "--scale", "25", "--samples", "2")
+    with Image.open(frames / "frame-000001.png") as frame:
+        frame.load()
+        assert (frame.format, frame.size) == ("PNG", (320, 180))
+    report = json.loads((frames / "frames.json").read_text(encoding="utf-8"))
+    print(f"Blender {report['blender']}: frame 1 decoded, PNG 320 x 180. Identical image comparison passed.")
+
+    studio("asset", scene, project / "asset", "--glb")
+    web = project / "viewer"
+    shutil.copytree(skill / "web", web)
+    shutil.copy2(project / "asset/modell.glb", web)
+    check_viewer(web)
+
+
+if __name__ == "__main__":
+    print(platform.platform(), sys.version, flush=True)
+    with tempfile.TemporaryDirectory() as project:
+        check_package(Path(sys.argv[1]).resolve(strict=True), Path(project))

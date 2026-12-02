@@ -1,0 +1,44 @@
+name: Windows ZIP acceptance
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-beta.yml'
+      - 'tests/windows_beta.py'
+
+permissions:
+  contents: read
+
+jobs:
+  quick-start:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build the Windows release ZIP
+        run: |
+          py -3.11 tools/paket.py --ausgabe "$env:RUNNER_TEMP/Lokalstudio-Windows.zip"
+          Get-FileHash "$env:RUNNER_TEMP/Lokalstudio-Windows.zip" | Format-List
+      - name: Install prerequisites on the fresh runner
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          py -3.11 -m venv "$env:RUNNER_TEMP/beta-env"
+          & "$env:RUNNER_TEMP/beta-env/Scripts/python.exe" -m pip install Pillow playwright
+          $archive = "$env:RUNNER_TEMP/blender.zip"
+          curl.exe --fail --location --retry 3 --output $archive https://download.blender.org/release/Blender4.5/blender-4.5.3-windows-x64.zip
+          if ((Get-FileHash $archive).Hash -ne '6b657c8bdd3a7b65b07b9e1ae17eb4be7dd4aa23121da7f3d3354fc2551330a7') { throw 'Blender checksum mismatch' }
+          tar.exe -xf $archive -C $env:RUNNER_TEMP
+          "LOKALSTUDIO_BLENDER=$env:RUNNER_TEMP/blender-4.5.3-windows-x64/blender.exe" >> $env:GITHUB_ENV
+      - name: Follow the English quick start from the ZIP
+        run: |
+          & "$env:RUNNER_TEMP/beta-env/Scripts/python.exe" tests/windows_beta.py "$env:RUNNER_TEMP/Lokalstudio-Windows.zip"
+      - name: Keep the tested package for download
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-beta
+          path: ${{ runner.temp }}/Lokalstudio-Windows.zip
+          compression-level: 0
+          retention-days: 3
