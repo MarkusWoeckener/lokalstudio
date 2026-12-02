@@ -1,6 +1,6 @@
 # Production briefs and review rounds
 
-Intake suggests two to four local starting points based on the visual goal, input file and reference. Selecting a product explicitly takes precedence. With no inputs, intake starts with an editable film brief. `--bestand` takes an existing local file. Repeat `--referenz` for multiple references. When the journal starts, it hashes local reference files and records web addresses as source links. Image comparison needs the actual image file.
+Intake suggests two to four local starting points based on the visual goal, input file and reference. Automatic selection looks for terms such as `interaktiv` (interactive) and `modell` (model). For an English brief, set the intended product explicitly, for example `--produkt webansicht` for an interactive view. With no inputs, intake starts with an editable film brief. `--bestand` takes an existing local file. Repeat `--referenz` for multiple references. When the journal starts, it hashes local reference files and records web addresses as source links. Image comparison needs the actual image file.
 
 ~~~text
 python scripts/filmjournal.py arbeit/film.db aufnahme arbeit/aufnahme --ziel "Make a film from the existing scene" --bestand zimmer.blend
@@ -19,7 +19,7 @@ Before starting, edit `auftrag.json` for your subject. Use the stored `produkt` 
 }
 ~~~
 
-In this brief, `ziel` is the goal, `referenzen` the references, `rundenbudget` the round limit and `qualitaet` the quality settings, including `skala` (resolution percentage). The rectangle starts at x0, y0 and excludes x1, y1. Each pair of limits gives a minimum and maximum. Brightness and contrast (`kontrast`) are the mean and standard deviation of grayscale values from 0 to 255. Sharpness is the variance of the discrete Laplacian in the image interior. Edge density (`kantendichte`) is the fraction of interior pixels with a central brightness gradient of at least 16 gray levels per pixel. Noise, material detail and resolution affect these metrics. Before setting binding thresholds, measure an accepted reference and a deliberately degraded variant at the same resolution. The journal tests measured criteria. Use the image panel or photo review to judge what a detail communicates.
+In this brief, `ziel` is the goal, `referenzen` the references, `rundenbudget` the round limit and `qualitaet` the quality settings, including `skala` (resolution percentage). The rectangle starts at x0, y0 and excludes x1, y1. Each pair of limits gives a minimum and maximum. Brightness (`helligkeit`) and contrast (`kontrast`) are the mean and standard deviation of grayscale values from 0 to 255. Sharpness (`schaerfe`) is the variance of the discrete Laplacian in the image interior. Edge density (`kantendichte`) is the fraction of interior pixels with a central brightness gradient of at least 16 gray levels per pixel. Noise, material detail and resolution affect these metrics. Before setting binding thresholds, measure an accepted reference and a deliberately degraded variant at the same resolution. The journal tests measured criteria. Use the image panel or photo review to judge what a detail communicates.
 
 ~~~text
 python scripts/studio.py render zimmer.blend arbeit/bilder --start 1 --end 2 --scale 50
