@@ -25,6 +25,6 @@ Running the installer again verifies the existing package files. If a file is mi
 - **Models and rendered images.** Install Blender. The main CLI checks the search path and standard Windows installation folders. For a custom installation, set `$env:LOKALSTUDIO_BLENDER` in the current PowerShell session to the full path of your `blender.exe`. [Blender downloads](https://www.blender.org/download/)
 - **Editing and sound.** Use FFmpeg with H.264 and AAC support. Put `ffmpeg.exe` on the search path or set `LOKALSTUDIO_FFMPEG` to the executable. [FFmpeg downloads](https://ffmpeg.org/download.html)
 - **Photo alignment, measurement and film analysis.** The relevant tools also need NumPy and SciPy. Install them with `py -3.11 -m pip install numpy scipy`.
-- **Web, game engines and specialist tools.** Check the relevant guide for bundled libraries, programs and machine-specific paths. [Runtime requirements (German)](lokalstudio/references/laufzeiten.md)
+- **Web, game engines and specialist tools.** Check the relevant guide for bundled libraries, programs and machine-specific paths. [Runtime requirements](lokalstudio/references/en/laufzeiten.md)
 
 Copying and verifying the skill works offline. Missing programs and Python packages require a download or installation files transferred in advance.
