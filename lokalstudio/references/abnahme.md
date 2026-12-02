@@ -2,6 +2,14 @@
 
 Alle Befehle laufen lokal mit Python, Pillow und NumPy. Der Modelltest verwendet Blender im Hintergrund. Aus dem Paketverzeichnis starten und einen neuen Zielpfad wählen.
 
+## Fachprobe nach einer Beanstandung
+
+1. Die gespeicherte Korrekturfassung öffnen und zuerst das beanstandete Bild mit der ursprünglichen Prüfkamera wiederholen. Bildnummer oder Pose, Brennweite, Ausschnitt, Licht und Ausgabegröße vom Ausgangsbild übernehmen. Für direkte [Einzelbilder aus benannten Kameras](filmwerkstatt.md#einzelbildvarianten-und-renderübergabe) eignet sich `studio.py views`. Hängt der Befund etwa vom Compositing ab, denselben Produktionsweg wie beim Ausgangsbild verwenden. Der [Produktionsablauf](produktion.md) beschreibt den Rendernachweis.
+2. Ausgangsbild und neues Einzelbild an der beanstandeten Stelle vergleichen. Bleibt wegen Verdeckung, Tiefe oder Kontakt eine Frage offen, gezielt einen benachbarten Blickwinkel ergänzen, aus dem die fragliche Stelle sichtbar ist. Bleibt der Befund unklar oder besteht der Mangel fort, die Frage offenhalten und die nächste Korrektur wieder mit der ursprünglichen Kamera prüfen.
+3. Als **Teilbefund** festhalten, welches Merkmal in welcher Ansicht geklärt ist und was offenbleibt. Im [Journal](atelier.md#entscheidungen-und-gestaltung) lassen sich mit `runde` die Vergleichsbilder als Belege und der sichtbare Befund erfassen. Bei einem [Produktionsauftrag](produktionsrunde.md) die zugehörige Regienotiz erst nach Klärung mit dem Korrekturbild abschließen. Dazu bei `probe` die Notiznummer mit `--erledigt` angeben.
+
+Erst wenn die Beanstandung geklärt ist, die vereinbarte Vollserie aus derselben Korrekturfassung erzeugen. Die **Gesamtfreigabe** setzt die Prüfung aller vereinbarten Ansichten und Kriterien voraus.
+
 ## Unabhängiger Bildvergleich
 
 Eine Vorlage, mindestens zwei Kandidaten und dieselben Kriterien für jeden Prüfer in einer JSON-Datei registrieren. Bildpfade beziehen sich auf diese Datei.
