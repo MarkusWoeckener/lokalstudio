@@ -12,6 +12,7 @@ from PIL import Image
 from scipy import ndimage
 from bildpruefer_setup import ROOT, MODEL, PROJECTOR
 from filmpruefung import analyse
+from image_region import fractional_extent
 from studio import new_path
 from abnahme import visible_rgb
 
@@ -62,14 +63,7 @@ def model(image, prompt, runtime, limit=100, *, grammar=None):
 
 
 def crop(image, roi):
-    x, y, w, h = roi
-    if min(x, y) < 0 or min(w, h) <= 0 or x + w > 1.000001 or y + h > 1.000001:
-        raise ValueError("Specify the ROI as normalized x,y,width,height.")
-    iw, ih = image.size
-    box = (round(x * iw), round(y * ih), round((x + w) * iw), round((y + h) * ih))
-    if box[2] <= box[0] or box[3] <= box[1]:
-        raise ValueError("The image region is smaller than one pixel.")
-    return image.crop(box)
+    return image.crop(fractional_extent(image.size, roi))
 
 
 def metrics(im):
@@ -458,7 +452,8 @@ def main():
     c = sub.add_parser("einzelkritik")
     c.add_argument("bild", type=Path)
     c.add_argument("ausgabe")
-    c.add_argument("--region", nargs=4, type=float)
+    c.add_argument("--region", nargs=4, type=float, metavar=("X", "Y", "WIDTH", "HEIGHT"),
+                   help="Fractions of image size from the top left. Right and bottom edges are exclusive.")
     e = sub.add_parser("entwurf")
     e.add_argument("plan", type=Path)
     e.add_argument("ausgabe")
