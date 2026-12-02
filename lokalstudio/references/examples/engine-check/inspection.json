@@ -1,0 +1,176 @@
+{
+  "source": "Blender 5.3",
+  "target": "Lokalstudio three.js GLB viewer",
+  "unit": "metre in Blender and GLB before viewer normalization",
+  "versions": {
+    "before": {
+      "latch_width_m": 0.22,
+      "bracket_front_minus_plate_rear_m": -0.11,
+      "loaded_meshes": {
+        "Back": {
+          "mesh": "BackMesh",
+          "material": "Graphite"
+        },
+        "Base": {
+          "mesh": "BaseMesh",
+          "material": "Graphite"
+        },
+        "Bracket": {
+          "mesh": "BracketMesh",
+          "material": "Blue"
+        },
+        "Faceplate": {
+          "mesh": "FaceplateMesh",
+          "material": "Ivory"
+        },
+        "Latch": {
+          "mesh": "LatchMesh",
+          "material": "Ochre"
+        },
+        "Side1": {
+          "mesh": "Side1Mesh",
+          "material": "Graphite"
+        },
+        "Side-1": {
+          "mesh": "Side-1Mesh",
+          "material": "Graphite"
+        },
+        "Top": {
+          "mesh": "TopMesh",
+          "material": "Graphite"
+        }
+      }
+    },
+    "after": {
+      "latch_width_m": 0.64,
+      "bracket_front_minus_plate_rear_m": 0.03,
+      "loaded_meshes": {
+        "Back": {
+          "mesh": "BackMesh",
+          "material": "Graphite"
+        },
+        "Base": {
+          "mesh": "BaseMesh",
+          "material": "Graphite"
+        },
+        "Bracket": {
+          "mesh": "BracketMesh",
+          "material": "Blue"
+        },
+        "Faceplate": {
+          "mesh": "FaceplateMesh",
+          "material": "Ivory"
+        },
+        "Latch": {
+          "mesh": "LatchMesh",
+          "material": "Ochre"
+        },
+        "Side1": {
+          "mesh": "Side1Mesh",
+          "material": "Graphite"
+        },
+        "Side-1": {
+          "mesh": "Side-1Mesh",
+          "material": "Graphite"
+        },
+        "Top": {
+          "mesh": "TopMesh",
+          "material": "Graphite"
+        }
+      }
+    }
+  },
+  "unchanged_source_meshes": [
+    "Back",
+    "Base",
+    "Faceplate",
+    "Side-1",
+    "Side1",
+    "Top"
+  ],
+  "capture": {
+    "width": 960,
+    "height": 540,
+    "shot": "wide",
+    "time_s": 0,
+    "angle_deg": 11,
+    "radius": 3.9,
+    "target": [
+      0,
+      0.8,
+      0
+    ],
+    "camera_matrix_world": [
+      0.981627183447664,
+      0,
+      -0.1908089953765448,
+      0,
+      -0.05482856136848873,
+      0.9578262852211514,
+      -0.28206849557813335,
+      0,
+      0.18276187122829576,
+      0.28734788556634544,
+      0.9402283185937776,
+      0,
+      0.7441550819685248,
+      1.97,
+      3.8283460154458893,
+      1
+    ],
+    "camera_projection": [
+      1.7311969896610804,
+      0,
+      0,
+      0,
+      0,
+      3.0776835371752536,
+      0,
+      0,
+      0,
+      0,
+      -1.0003333888981496,
+      -1,
+      0,
+      0,
+      -0.020003333888981494,
+      0
+    ],
+    "lights": [
+      [
+        "HemisphereLight",
+        0.95,
+        [
+          1,
+          0.913098651791473,
+          0.7011018919268015
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      [
+        "DirectionalLight",
+        2.2,
+        [
+          1,
+          0.8468732315065057,
+          0.5271151256969157
+        ],
+        [
+          -3,
+          5,
+          4
+        ]
+      ]
+    ]
+  },
+  "sha256": {
+    "before.glb": "62188eb40f1541102249610f3f6ee4fc7d53e9ee18d4dbf3318986072ac41b16",
+    "after.glb": "5c371dd3600e0ecbcd2f3b4b6449479ab14194b368802e70807799dc3db2a326",
+    "before.png": "3c1299d1049a4bf6fc1b349193517ca0d9138d8fb5147bc91a267d63116105e9",
+    "after.png": "0d0a7ddeebd7fdae5e2f1370d4bf86b65008278325caa6ccd8eb82fe736aea12"
+  }
+}

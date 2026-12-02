@@ -24,6 +24,16 @@ Unity erzeugt einen eigenständigen Windows-Player unter `Player/Encounter.exe`.
 
 Der Kontaktton entsteht lokal per Synthese und liegt als WAV und als Tonspur im fertigen Film vor. Unity lädt ihn als AudioClip, Unreal als SoundWave auf einer Sequencer-Tonspur. Die MP4-Fassung mischt die getaktete WAV mit FFmpeg zu den Engine-Bildern. Die Abnahme misst den Toneinsatz aus der decodierten AAC-Spur. Die Wiedergabe über Lautsprecher gehört nicht zum Messverfahren.
 
+## Ein Asset in der gespeicherten Szene ersetzen
+
+1. Das betroffene Merkmal vor dem Austausch in der vollständigen Szene aufnehmen. Szenenfassung, Kamerapose und Brennweite, Ausschnitt, Auflösung, Licht und Belichtung zum Bild festhalten. Bei Animationen auch Bildnummer oder Zeitpunkt angeben.
+2. Das Quellmodell im Modellierungsprogramm erneut öffnen. Das geänderte Merkmal nach Anwendung von Modifikatoren und Transformationen in Projekteinheiten messen. Enthält der Export weitere Objekte, die vom Export berührten Eigenschaften mit der Ausgangsfassung vergleichen, etwa Geometrie, Transformation oder Materialslots.
+3. Die Änderung importieren, die Zielszene speichern und neu öffnen. An der eingebauten Instanz das tatsächlich verwendete Mesh und das Material der betroffenen Fläche einschließlich etwaiger Überschreibungen prüfen. Die ursprüngliche Aufnahme wiederholen und daran Merkmal, Materialwirkung und Sichtbarkeit im Umfeld beurteilen.
+
+**Gehäuseriegel.** Der Riegel auf der elfenbeinfarbenen Frontplatte war in der ursprünglichen Blender-Datei 22 cm und in der geänderten Datei 64 cm breit. Bei den fünf Gehäuseteilen blieben Eckpunkte, Abmessungen, Positionen und Materialien gleich. Beide gespeicherten GLB-Dateien wurden im [three.js-Viewer](web-engine.md) neu geladen. In der Endfassung verwendet die Instanz `Latch` das Mesh `LatchMesh` mit `Ochre`, die Frontplatte `Faceplate` das Material `Ivory`. Der breitere orangefarbene Riegel ist im selben Bildausschnitt von 960 × 540 Pixeln links der Mitte zu sehen.
+
+[Ausgangsbild](examples/engine-check/before.png) · [Endfassung](examples/engine-check/after.png) · [GLB vorher](examples/engine-check/before.glb) · [GLB nachher](examples/engine-check/after.glb) · [Messwerte, Kamera und Dateiprüfsummen](examples/engine-check/inspection.json)
+
 ## Messung
 
 `engine_verify.py` verwendet Pillow und NumPy. Für die mitgelieferte Studie prüft es alle 48 PNGs und decodiert anschließend jeden Film. Es misst die Handbewegung, die Bildruhe während des Kontakts, die Verschiebung der goldenen Kugel, die Kamerareaktion am unbewegten Kopf der linken Figur und den Wechsel auf die zweite Kamera. Einige Pixel können in Unreal trotz ruhender Figuren zwischen Einzelbildern durch die Bildberechnung wechseln. Die Abnahme gestattet höchstens 25 von 230.400 Pixeln mit einer Kanalabweichung über acht Stufen während der Kontaktpause. Der Test ist auf diese Studie abgestimmt.
