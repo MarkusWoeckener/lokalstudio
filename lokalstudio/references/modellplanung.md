@@ -7,6 +7,26 @@
 3. **Eine Kontrollstelle zurückhalten.** Wähle vor dem Anpassen einen gut sichtbaren Punkt auf der fraglichen Form. Verwende ihn weder zur Ausrichtung noch zur Formanpassung. Vergleiche anschließend die entsprechende Modellstelle in derselben Projektion mit der Vorlage, etwa als Überlagerung oder mit einer Kontrollmarke im Passformbericht.
 4. **Den sichtbaren Befund benennen.** Halte für die geprüfte Modellfassung Ansicht, Stelle, Richtung und Ausmaß der Abweichung fest. Ein Beispiel wäre „In der Seitenansicht liegt die obere Lehnenecke im Render 6 px weiter hinten als in der Zeichnung.“ Entscheide vor der fachlichen Freigabe anhand des Bildvergleichs und einer gegebenenfalls vereinbarten Toleranz, ob das Merkmal passt oder korrigiert werden muss.
 
+### Beispiel: Hals und Fuß getrennt messen
+
+Beide Übungsvarianten des Vorratskrugs haben in der Vorderansicht dieselbe Höhe. Vergleiche ihre rechte Außenkante mit der illustrierten [Frontvorlage](examples/feature-measurement/front.png), einem Ausschnitt aus dem [Vorlagenblatt](en/storage-jar/reference.png). Für beide orthografischen Blender-Masken liegen die Gefäßachse bei x = 127,5 px, die Standlinie bei y = 342,5 px und die Höhe bei rund 334 px. Nur Hals und Fuß wurden für den Vergleich angepasst. Der rechte Bauchrand auf halber Höhe blieb als unabhängige Kontrollstelle außerhalb der Ausrichtung und Korrektur.
+
+- **Hals:** Die Modellkante lag zuerst 6,5 px zu weit innen. Nach dem Verbreitern liegt sie noch 0,2 px zu weit innen.
+- **Fuß:** Die Modellkante lag zuerst 14,1 px zu weit außen. Nach dem Verschmälern liegt sie noch 1,3 px zu weit außen.
+- **Kontrolle am Bauch:** Beide Fassungen liegen 16,8 px zu weit außen. Die Korrektur verbessert die zwei bearbeiteten Stellen. Der Bauch weicht in dieser Ansicht weiterhin von der Illustration ab.
+
+Die Angaben sind Medianabstände entlang kurzer Kantenstücke, gemessen in Pixeln der 256 × 352 px großen Vorlage. Eine schräge Aufnahme verkürzt projizierte Strecken, ein unscharfer Rand macht seine Lage unsicher. Aus diesen Abständen lässt sich kein Gefäßdurchmesser in Zentimetern ableiten.
+
+Zum Nachmessen im Skill-Ordner die drei Konturpläne gegen die mitgelieferten [Ausgangs-](examples/feature-measurement/before.png) und [Korrekturmasken](examples/feature-measurement/after.png) ausführen. Für die Ausgabe einen neuen eigenen Projektordner wählen. In `befund.json` bedeutet ein positiver `median_signiert_px`, dass die Modellkante in diesem Vergleich zu weit innen liegt.
+
+~~~powershell
+$example = 'references/examples/feature-measurement'
+$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Krug-Konturvergleich'
+foreach ($part in 'neck', 'foot', 'belly') {
+    python scripts/fotokante.py "$example/front.png" "$example/$part.json" "$project/$part"
+}
+~~~
+
 ## Ein Modell vor dem Bau planen und danach vermessen
 
 `modellplan.py` ordnet eigene Arbeitsschritte nach ihren Abhängigkeiten. In jedem Schritt lassen sich Quellen, gestalterische Annahmen, Sollmaße und eine offene Sichtfrage festhalten. Derselbe Plan dient später zur Messung an einer Blender-Datei.

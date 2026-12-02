@@ -1,0 +1,16 @@
+{
+  "punkte_px": [
+    [
+      178,
+      42
+    ],
+    [
+      178,
+      50
+    ]
+  ],
+  "masken": {
+    "before": "before.png",
+    "after": "after.png"
+  }
+}
