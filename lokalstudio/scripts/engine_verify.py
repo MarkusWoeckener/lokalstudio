@@ -14,10 +14,10 @@ def check(project,ffmpeg):
     pictures=sorted((project/"frames").glob("clip_*.png"))
     expected=[f"clip_{frame:04}.png" for frame in range(score["length"])]
     if [path.name for path in pictures]!=expected:
-        raise ValueError("Unvollständige Bildfolge")
+        raise ValueError("Incomplete frame sequence")
     frames=np.stack([np.asarray(Image.open(p).convert("RGB")) for p in pictures])
     if frames.shape!=(48,360,640,3):
-        raise ValueError("Der Vergleich erwartet die mitgelieferte 48-Bilder-Testszene")
+        raise ValueError("Use the bundled 48-frame test scene for this comparison")
     def changed(a,b):
         return int(np.any(np.abs(frames[a].astype(int)-frames[b])>8,axis=2).sum())
     def center(frame):
@@ -30,7 +30,7 @@ def check(project,ffmpeg):
         gold[:,370:]=False
         y,x=np.where(gold)
         if len(x)<100:
-            raise ValueError(f"Kein klarer Goldbereich in Bild {frame}")
+            raise ValueError(f"No distinct gold region in frame {frame}")
         return round(float(np.median(x)),1)
     def left_head(frame):
         # Silhouette against the dark background, clear of the animated hand.
@@ -56,7 +56,7 @@ def check(project,ffmpeg):
         abs(result["head_x_reaction"][1]-result["head_x_reaction"][0])<3 or
         abs(result["head_x_reaction"][3]-result["head_x_reaction"][0])>1 or
         abs(onset-score["cue"]/score["fps"])>.01):
-        raise ValueError(f"Bewegungs- oder Audioprüfung fehlgeschlagen: {result}")
+        raise ValueError(f"Motion or audio check failed: {result}")
     return result
 
 
@@ -73,11 +73,11 @@ if __name__=="__main__":
         if file=="StudioProp.fbx" and not left.exists() and not right.exists():
             continue
         if left.read_bytes()!=right.read_bytes():
-            raise ValueError(f"Unterschiedliche Szeneneingabe: {file}")
+            raise ValueError(f"Scene inputs differ: {file}")
         result[file+"_sha256"]=hashlib.sha256(left.read_bytes()).hexdigest()
     if (args.unity/"StudioProp.fbx").exists():
         if "Imported prop vertices " not in (args.unity/"player.log").read_text(errors="replace"):
-            raise ValueError("Unity-Player hat die importierte Requisite nicht bestätigt")
+            raise ValueError("The Unity player did not confirm the imported prop")
         if "Imported studio prop /Game/" not in (args.unreal/"build.log").read_text(errors="replace"):
-            raise ValueError("Unreal hat die importierte Requisite nicht bestätigt")
+            raise ValueError("Unreal did not confirm the imported prop")
     print(json.dumps(result,indent=2))

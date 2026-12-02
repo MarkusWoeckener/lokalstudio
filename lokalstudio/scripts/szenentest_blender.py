@@ -25,7 +25,7 @@ glass = [
 def find(pattern):
     names = sorted(o.name for o in s.objects if fnmatch.fnmatchcase(o.name, pattern))
     if not names:
-        raise ValueError("Kein passendes Objekt: " + pattern)
+        raise ValueError("No matching object: " + pattern)
     return names
 
 
@@ -59,7 +59,7 @@ def draw(name, disabled, settings):
 
 for i, variant in enumerate(cfg.get("varianten", []), 1):
     if not variant["name"].isidentifier():
-        raise ValueError("Ungültiger Variantenname")
+        raise ValueError("Invalid variant name")
     hidden = {n for pat in variant.get("aus", []) for n in find(pat)}
     draw(variant["name"], hidden, variant)
 if "halbieren" in cfg:

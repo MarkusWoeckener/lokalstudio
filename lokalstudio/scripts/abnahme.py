@@ -1,4 +1,4 @@
-"""Lokale Blindprüfung, Bildfolgen- und Blender-Modellabnahme."""
+"""Run a blind review, check an image sequence or verify a Blender model."""
 import argparse
 import hashlib
 import io
@@ -46,39 +46,38 @@ class RenderSet:
         path = image.parent / ("frames.json" if frames else "ansichten.json")
         if path not in self.reports:
             if not path.is_file():
-                raise ValueError(f"{image}: Rendernachweis fehlt ({path.name}).")
+                raise ValueError(f"{image}: Missing render record ({path.name}).")
             report = read(path)
             if report.get("source_sha256") != self.model_sha256:
-                raise ValueError(f"{image}: Modelldatei stimmt nicht mit dem Auftrag überein.")
+                raise ValueError(f"{image}: Model file does not match the job.")
             records = report["bildbelege" if frames else "views"]
             index = {r.get("file"): r for r in records}
             if len(index) != len(records):
-                raise ValueError(f"{image}: Mehrdeutiger Rendernachweis in {path.name}.")
+                raise ValueError(f"{image}: Ambiguous render record in {path.name}.")
             self.reports[path] = index
         record = self.reports[path].get(image.name)
         if record is None or record.get("sha256") != checksum or view.get("sha256", checksum) != checksum:
-            raise ValueError(f"{image}: Bildprüfsumme stimmt nicht mit dem Rendernachweis überein.")
+            raise ValueError(f"{image}: Image checksum does not match the render record.")
         if (record.get("source_sha256") != self.model_sha256
                 or view.get("source_sha256", self.model_sha256) != self.model_sha256):
-            raise ValueError(f"{image}: Einzelbild gehört zu einer anderen Modellfassung.")
+            raise ValueError(f"{image}: Frame belongs to a different model revision.")
         active = record.get("active_parts")
         if not isinstance(active, list) or not all(isinstance(p, str) for p in active):
-            raise ValueError(f"{image}: Aktivierte Modellteile wurden beim Rendern nicht erfasst.")
+            raise ValueError(f"{image}: Enabled model parts were not recorded during rendering.")
         for field in ("required_parts", "excluded_parts"):
             names = view.get(field, [])
             if not isinstance(names, list) or not all(isinstance(p, str) and p for p in names):
-                raise ValueError(f"{image}: {field} muss eine Liste von Objektnamen sein.")
+                raise ValueError(f"{image}: {field} must be a list of object names.")
         missing = set(view.get("required_parts", [])) - set(active)
         unwanted = set(view.get("excluded_parts", [])) & set(active)
         if missing or unwanted:
-            raise ValueError(f"{image}: Fehlende Modellteile {sorted(missing)}, "
-                             f"unzulässig aktiviert {sorted(unwanted)}.")
+            raise ValueError(f"{image}: Missing model parts {sorted(missing)}, unexpectedly enabled parts {sorted(unwanted)}.")
         return record
 
 
 def verified_set(root, model, views, dest, sheet_name=None):
     if not views or len({v["name"] for v in views}) != len(views):
-        raise ValueError("Mindestens eine Ansicht und eindeutige Ansichtsnamen angeben.")
+        raise ValueError("Provide at least one view and give each view a unique name.")
     proof = RenderSet(model)
     rows = []
     if sheet_name:
@@ -117,44 +116,44 @@ def packets(manifest, output, *, panel=False):
                                           else ["art-director","realism"]) if panel else [])
     criteria = config["criteria"]
     if len(set(reviewers)) != len(reviewers) or len(reviewers) < 2:
-        raise ValueError("Mindestens zwei verschiedene Prüfer angeben.")
+        raise ValueError("Specify at least two different reviewers.")
     if len(sources) < (1 if panel else 2):
-        raise ValueError("Kandidaten fehlen." if panel else "Mindestens zwei Kandidaten angeben.")
+        raise ValueError("No candidates supplied." if panel else "Provide at least two candidates.")
     if set(sources) & {"reference", "gleichwertig", "unentscheidbar"}:
-        raise ValueError("Reservierter Kandidatenname.")
+        raise ValueError("Choose a candidate name that is not reserved.")
     if not criteria or len(set(criteria)) != len(criteria):
-        raise ValueError("Eindeutige Kriterien angeben.")
+        raise ValueError("Give each criterion a unique name.")
     root = Path(manifest).resolve().parent
     settings = config.get("panelregeln", {}) if panel else {}
     if set(settings) - set(criteria):
-        raise ValueError("Panelregel ohne zugehöriges Kriterium.")
+        raise ValueError("Each panel rule needs a matching criterion.")
     for name, rule in settings.items():
         if set(rule) - {"minimum", "region", "region_vorlage", "schweregrad", "filmgrenzen", "filmwertung"}:
-            raise ValueError("Unbekannte Panelregel: " + name)
+            raise ValueError("Unknown panel rule: " + name)
         if "filmwertung" in rule and (rule["filmwertung"] != "messung" or not rule.get("filmgrenzen")):
-            raise ValueError("Eine reine Filmwertung 'messung' benötigt ausdrücklich festgelegte Filmgrenzen.")
+            raise ValueError("A measurement-only film score ('messung') requires explicit film limits.")
         for gate in rule.get("filmgrenzen", []):
             lo, hi = gate["bereich"]
             if (gate["frame"] not in config.get("filmframes",[]) or gate["merkmal"] not in ("grauwert","rgb_aenderung")
                     or not math.isfinite(lo) or not math.isfinite(hi) or not 0 <= lo <= hi <= 255):
-                raise ValueError("Filmgrenze benötigt einen gewählten Frame und einen Bereich von 0 bis 255.")
+                raise ValueError("Each film limit needs a selected frame and a range within 0 to 255.")
         if rule.get("schweregrad", "erheblich") not in ("gering", "erheblich", "kritisch"):
-            raise ValueError("Unbekannter Schweregrad in der Prüfregel: " + name)
+            raise ValueError("Unknown severity in review rule: " + name)
         minimum = rule.get("minimum", 3)
         if type(minimum) is not int or not 1 <= minimum <= 3:
-            raise ValueError("Der Mindestwert muss 1, 2 oder 3 sein.")
+            raise ValueError("The minimum score must be 1, 2 or 3.")
     inputs = {}
     secret = {"criteria": criteria, "reviewers": {}, "quellen": {}}
     film = "filmframes" in config
     if film:
         if any("region" in rule or "region_vorlage" in rule for rule in settings.values()):
-            raise ValueError("Im Filmpanel den gemeinsamen Ausschnitt filmregion je Einzelbild angeben.")
+            raise ValueError("Specify the shared crop (filmregion) for each frame in the film panel.")
         secret["filmproben"] = {}
     if panel:
         secret["panelregeln"] = settings
         profiles = config.get("rollenprofile", {})
         if set(profiles)-set(reviewers) or any(v not in PROFILES for v in profiles.values()):
-            raise ValueError("Unbekanntes Rollenprofil oder Rollenname außerhalb der Prüfrunde.")
+            raise ValueError("Unknown role profile or role name outside this review round.")
         secret["rollenprofile"] = {role:profiles.get(role,role if role in PROFILES else None)
                                   for role in reviewers}
     for key, name in {"reference": config["reference"], **sources}.items():
@@ -202,15 +201,15 @@ def resolve(folder, output):
     for packet, entry in rules["reviewers"].items():
         for file, expected in entry["sha256"].items():
             if digest(folder/packet/file) != expected:
-                raise ValueError("Prüfbild seit der Ausgabe verändert: " + packet)
+                raise ValueError("Review image changed after export: " + packet)
         verdict = read(folder / packet / "urteil.json")
         items = verdict["observations"]
         if verdict["reviewer"] != entry["reviewer"] or sorted(x["criterion"] for x in items) != sorted(rules["criteria"]):
-            raise ValueError("Prüfer oder Kriteriensatz passt nicht: " + packet)
+            raise ValueError("Reviewer or set of criteria does not match: " + packet)
         for item in items:
             choice, severity = item["preferred"], item["severity"]
             if not item["evidence"].strip() or severity not in ("gering", "erheblich", "kritisch"):
-                raise ValueError("Beleg und Schweregrad fehlen: " + packet)
+                raise ValueError("Missing evidence or severity: " + packet)
             if choice in ("gleichwertig", "unentscheidbar"):
                 candidate = choice
             else:
@@ -220,10 +219,10 @@ def resolve(folder, output):
             if "panelregeln" in rules:
                 scores = item["einzelbewertungen"]
                 if sorted(row["code"] for row in scores) != sorted(entry["codes"]):
-                    raise ValueError("Fehlende oder zusätzliche Einzelbewertung: " + packet)
+                    raise ValueError("Missing or extra individual rating: " + packet)
                 if any((row["wert"] is not None and (type(row["wert"]) is not int or not 0 <= row["wert"] <= 3))
                        or not row["beleg"].strip() for row in scores):
-                    raise ValueError("Ungültige Einzelbewertung: " + packet)
+                    raise ValueError("Invalid individual rating: " + packet)
                 record["bewertungen"] = {entry["codes"][row["code"]]: {"wert":row["wert"], "beleg":row["beleg"]}
                                          for row in scores}
                 record["referenzbeschreibung"] = item["referenzbeschreibung"]
@@ -269,10 +268,10 @@ def resolve(folder, output):
 def scan(folder, output, cuts):
     files = sorted(p for p in Path(folder).iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".tif", ".bmp"))
     if len(files) < 2:
-        raise ValueError("Mindestens zwei lexikalisch geordnete Bilder erforderlich.")
+        raise ValueError("Provide at least two images in lexicographic order.")
     cuts = set(cuts)
     if not cuts.issubset(p.name for p in files[1:]):
-        raise ValueError("Ein deklarierter Schnitt liegt außerhalb der Bildfolge.")
+        raise ValueError("A declared cut is outside the image sequence.")
     previous, previous_edges, results = None, None, []
     for file in files:
         with Image.open(file) as img:
@@ -308,7 +307,7 @@ def views(manifest, output):
     entries = config["views"]
     names = [entry["name"] for entry in entries]
     if not required or len(set(names)) != len(names) or len(set(required)) != len(required):
-        raise ValueError("Leere oder doppelte Ansichten.")
+        raise ValueError("Provide nonempty, distinct views.")
     rows = []
     for entry in entries:
         row = dict(name=entry["name"], state="Sichtvergleich", observations=entry["observations"])
@@ -319,32 +318,32 @@ def views(manifest, output):
         if proof:
             row["rendernachweis"] = proof.verify(root / entry["render"], entry, row["render"]["sha256"])
         elif "required_parts" in entry or "excluded_parts" in entry:
-            raise ValueError(f"{entry['render']}: Für die Variantenprüfung fehlt model im Register.")
+            raise ValueError(f"{entry['render']}: Set model in the register to check variants.")
         if row["photo"]["sha256"] == row["render"]["sha256"]:
-            raise ValueError("Vorlage und Renderbild identisch.")
+            raise ValueError("Reference and render are identical.")
         if "camera" in entry:
             camera = read(root/entry["camera"])
             if camera["quelle_foto"] != row["photo"]["file"] or camera["bildgroesse"] != row["photo"]["size"]:
-                raise ValueError("Kamera gehört nicht zu dieser Fotodatei.")
+                raise ValueError("Camera registration belongs to a different photo.")
             binding = {}
             for key, field in (("photo","foto_sha256"), ("render","render_sha256")):
                 if field in camera and camera[field] != row[key]["sha256"]:
-                    raise ValueError(f"{key}: Prüfsumme der Kameraregistrierung passt nicht zur Datei.")
+                    raise ValueError(f"{key}: Camera registration checksum does not match the file.")
                 binding[key] = "SHA-256 geprüft" if field in camera else "Altnachweis ohne Prüfsumme"
             row["kameranachweis"] = binding
             row["kamera_kontrollgrenze_bestanden"] = camera.get("abnahme", {}).get("bestanden")
             if row["render"]["size"] != camera["bildgroesse"]:
-                raise ValueError("Kalibrierte Projektion und Renderbild haben unterschiedliche Abmessungen.")
+                raise ValueError("The calibrated projection and render have different dimensions.")
             checks = [p for p in camera["points"] if p["role"] == "check"]
             if not checks:
-                raise ValueError("Unabhängige Kontrollpunkte fehlen.")
+                raise ValueError("Provide independent control points.")
             errors = [math.dist(p["projiziert_px"],p["px"]) for p in checks]
             if not all(math.isfinite(e) for e in errors):
-                raise ValueError("Ungültiger Bildabstand.")
+                raise ValueError("Invalid image distance.")
             rms = math.sqrt(sum(e*e for e in errors)/len(errors))
             limit = entry["maximum_rms_px"]
             if not math.isfinite(limit) or limit < 0:
-                raise ValueError("RMS-Grenze muss endlich und nichtnegativ sein.")
+                raise ValueError("The RMS limit must be finite and nonnegative.")
             row.update(rms_px=rms,limit_px=limit,held_out=len(checks),worst=checks[errors.index(max(errors))]["name"],
                        max_px=max(errors), focal_at_search_limit=camera["brennweite_an_suchgrenze"],
                        state="innerhalb Pixelgrenze" if rms <= limit else "Pixelgrenze überschritten")
@@ -373,7 +372,7 @@ def main():
     orbit.add_argument("collection")
     orbit.add_argument("output")
     orbit.add_argument("--anzahl", type=int, default=8)
-    renders = sub.add_parser("rendersatz", help="Renderherkunft und Modellteile je Ansicht prüfen.")
+    renders = sub.add_parser("rendersatz", help="Verify render provenance and model parts for each view.")
     renders.add_argument("auftrag", type=Path)
     renders.add_argument("output")
     renders.add_argument("--tafel", action="store_true")

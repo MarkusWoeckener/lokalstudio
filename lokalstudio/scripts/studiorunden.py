@@ -26,23 +26,23 @@ METRICS = {"helligkeit", "kontrast", "schaerfe", "kantendichte"}
 
 
 def arguments(sub):
-    intake = sub.add_parser("aufnahme", help="Editierbarer Auftrag mit lokalem Werkzeugweg und Startprobe.")
+    intake = sub.add_parser("aufnahme", help="Create an editable brief with a local tool workflow and an initial trial.")
     intake.add_argument("ausgabe")
     intake.add_argument("--produkt", choices=["auto", *ROUTES], default="auto")
-    intake.add_argument("--bestand", type=Path, help="Vorhandenes Modell, Film oder Projekt")
-    intake.add_argument("--referenz", action="append", default=[], help="Lokales Foto/Video oder Quellen-URL")
+    intake.add_argument("--bestand", type=Path, help="Existing model, film or project")
+    intake.add_argument("--referenz", action="append", default=[], help="Local photo/video or source URL")
     intake.add_argument("--ziel", default="Form und sichtbare Oberfläche in der ersten Ansicht lesbar machen.")
     intake.add_argument("--motiv", default="Freie Formstudie")
     sub.add_parser("fortschritt")
     director = sub.add_parser("regienotiz")
     director.add_argument("--shot", required=True)
     director.add_argument("text")
-    sample = sub.add_parser("probe", help="Eine Bildvariante gegen die deklarierten Grenzen prüfen.")
+    sample = sub.add_parser("probe", help="Check an image variant against the declared limits.")
     sample.add_argument("shot")
     sample.add_argument("bild", type=Path)
     sample.add_argument("--renderbericht", type=Path)
     sample.add_argument("--erledigt", action="append", type=int, default=[])
-    series = sub.add_parser("probenliste", help="Vorhandene Varianten bis zur Erfüllung oder Rundengrenze prüfen.")
+    series = sub.add_parser("probenliste", help="Check existing variants until one passes or the round limit is reached.")
     series.add_argument("liste", type=Path)
 
 
@@ -100,24 +100,24 @@ def intake(a):
 def declared(path):
     plan = json.loads(path.read_text("utf-8-sig"))
     if plan["produkt"] not in ROUTES or not all(isinstance(plan[k], str) and plan[k].strip() for k in ("ziel", "look")):
-        raise ValueError("Produkt, Ziel und Look prüfen.")
+        raise ValueError("Check the product, goal and look.")
     if type(plan["rundenbudget"]) is not int or plan["rundenbudget"] < 1:
-        raise ValueError("Positives Rundenbudget angeben.")
+        raise ValueError("Specify a positive round budget.")
     shots = plan["shots"]
     if not shots or len({s["id"] for s in shots}) != len(shots):
-        raise ValueError("Mindestens eine Einstellung mit eindeutiger ID erforderlich.")
+        raise ValueError("Provide at least one shot with a unique ID.")
     for s in shots:
         if (not s["id"].strip() or not s["frage"].strip() or not s["grenzen"] or
                 type(s["risiko"]) is not int or s["risiko"] < 0 or set(s["grenzen"]) - METRICS):
-            raise ValueError("Einstellungs-ID, Risiko, Prüffrage und bekannte Messgrößen angeben.")
+            raise ValueError("Provide a shot ID, risk, review question and known metrics.")
         for lo, hi in s["grenzen"].values():
             if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
-                raise ValueError("Messbereich muss endlich und geordnet sein.")
+                raise ValueError("The measurement range must be finite and ordered.")
         if "region" in s and (len(s["region"]) != 4 or not all(type(i) is int for i in s["region"])):
-            raise ValueError("Region als vier Pixelkoordinaten x0,y0,x1,y1 angeben.")
+            raise ValueError("Specify the region as four pixel coordinates x0,y0,x1,y1.")
     quality = plan.get("qualitaet", {})
     if set(quality) - {"engine", "skala", "samples", "bildgroesse", "farbansicht", "look", "belichtung", "gamma"}:
-        raise ValueError("Unbekanntes Qualitätsfeld.")
+        raise ValueError("Unknown quality field.")
     plan["quellen"] = []
     for entry in plan.get("referenzen", []):
         if urlsplit(entry).scheme in {"https","http"} and urlsplit(entry).netloc:
@@ -181,13 +181,13 @@ def measured(path, box):
         if box is not None:
             x, y, right, bottom = box
             if not (0 <= x < right <= im.width and 0 <= y < bottom <= im.height):
-                raise ValueError("Messregion liegt außerhalb des Belegbildes.")
+                raise ValueError("Measurement region falls outside the evidence image.")
             im = im.crop(box)
         # Transparent RGB values must not contribute invisible evidence.
         matte = Image.new("RGBA", im.size, (128,128,128,255))
         lum = np.asarray(Image.alpha_composite(matte, im).convert("L"), dtype=float)
     if min(lum.shape) < 3:
-        raise ValueError("Die Messregion braucht mindestens 3 × 3 Bildpunkte.")
+        raise ValueError("The measurement region needs at least 3 × 3 pixels.")
     mid = lum[1:-1,1:-1]
     lap = lum[:-2,1:-1] + lum[2:,1:-1] + lum[1:-1,:-2] + lum[1:-1,2:] - 4 * mid
     dx = (lum[1:-1,2:] - lum[1:-1,:-2]) / 2
@@ -204,14 +204,14 @@ def append(db, action, data):
 def sample(db, plan, root, shot, image, render_report, close):
     state = status(db, plan, root)
     if not state["verbleibend"]:
-        raise ValueError("Deklariertes Rundenbudget ist ausgeschöpft.")
+        raise ValueError("The declared round budget has been exhausted.")
     if not state["runden"] and shot != state["fokus"]:
-        raise ValueError(f"Erste Probe auf das höchste deklarierte Risiko richten: {state['fokus']}.")
+        raise ValueError(f"Focus the first trial on the highest declared risk: {state['fokus']}.")
     item = next((s for s in plan["shots"] if s["id"] == shot), None)
     if not item:
-        raise ValueError("Unbekannte Einstellung: " + shot)
+        raise ValueError("Unknown shot: " + shot)
     if any(i not in state["offene_regie"] or state["offene_regie"][i]["shot"] != shot for i in close):
-        raise ValueError("Regienotiz fehlt oder gehört zu einer anderen Einstellung.")
+        raise ValueError("The direction note is missing or belongs to a different shot.")
     raw = image.read_bytes()
     metrics = measured(io.BytesIO(raw), item.get("region"))
     sha = hashlib.sha256(raw).hexdigest()
@@ -221,7 +221,7 @@ def sample(db, plan, root, shot, image, render_report, close):
         rendered = json.loads(render_report.read_text("utf8"))
         frame = next((r for r in rendered.get("bildbelege", []) if r["sha256"] == sha), None)
         if frame is None:
-            raise ValueError("Qualitätsbericht gehört zu einem anderen Bild oder enthält keine Bildprüfsumme.")
+            raise ValueError("The quality report belongs to a different image or lacks an image checksum.")
         qualities = frame["qualitaet"]
     for key, target in plan.get("qualitaet", {}).items():
         if qualities.get(key) != target:
@@ -243,7 +243,7 @@ def sample(db, plan, root, shot, image, render_report, close):
                 copy.write_bytes(raw)
                 copy.replace(keeper)
         elif digest(keeper) != sha:
-            raise ValueError("Gesicherter Bildstand stimmt nicht mit seiner Prüfsumme überein.")
+            raise ValueError("Saved image does not match its checksum.")
         result["gesichert"] = str(keeper.relative_to(root))
     append(db, "probe", result)
     return result
@@ -253,18 +253,18 @@ def run(db, a):
     root = a.journal.resolve().parent
     plan = current(db)
     if not plan:
-        raise ValueError("Dieser Journalmodus benötigt einen mit start --auftrag angelegten Produktionsauftrag.")
+        raise ValueError("This journal mode requires a production brief created with start --auftrag.")
     db.execute("begin immediate")
     if a.action == "regienotiz":
         if a.shot not in {s["id"] for s in plan["shots"]} or not a.text.strip():
-            raise ValueError("Einstellung und Regiewortlaut angeben.")
+            raise ValueError("Specify the shot and the wording of the direction note.")
         append(db, a.action, dict(shot=a.shot, text=a.text))
     elif a.action == "probe":
         print(json.dumps(sample(db,plan,root,a.shot,a.bild,a.renderbericht,a.erledigt), ensure_ascii=False))
     elif a.action == "probenliste":
         entries = json.loads(a.liste.read_text("utf-8-sig"))
         if not isinstance(entries,list) or not entries:
-            raise ValueError("Mindestens eine Variante als Liste angeben.")
+            raise ValueError("Provide at least one variant as a list.")
         while entries:
             state = status(db,plan,root)
             if state["status"] != "offen":

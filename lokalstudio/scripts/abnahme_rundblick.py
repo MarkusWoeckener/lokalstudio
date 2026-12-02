@@ -14,7 +14,7 @@ collection, target, count = sys.argv[sys.argv.index("--")+1:]
 dest = Path(target)
 count = int(count)
 if not 4 <= count <= 72:
-    raise ValueError("4 bis 72 Ansichten wählen.")
+    raise ValueError("Choose 4 to 72 views.")
 scene = bpy.context.scene
 objects = set(bpy.data.collections[collection].all_objects)
 graph = bpy.context.evaluated_depsgraph_get()
@@ -33,7 +33,7 @@ for obj in objects:
     finally:
         evaluated.to_mesh_clear()
 if not math.isfinite(low.x):
-    raise ValueError("Keine Geometrie in der Sammlung.")
+    raise ValueError("The collection contains no geometry.")
 center = (low+high)/2
 radius = (high-low).length/2
 cam = bpy.data.objects.new("Prüfkamera",bpy.data.cameras.new("Prüfkamera"))

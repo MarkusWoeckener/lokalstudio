@@ -173,7 +173,7 @@ def load_material_asset(name):
     with bpy.data.libraries.load(str(path), link=False) as (source, target):
         material_name = "Lokalstudio · " + name
         if material_name not in source.materials:
-            raise ValueError("Material fehlt in der Bibliothek: " + material_name)
+            raise ValueError("Material missing from the library: " + material_name)
         target.materials = [material_name]
     return target.materials[0]
 
@@ -188,7 +188,7 @@ def studio_rig(scene, objects, style):
     center, span = (lo + hi) / 2, max((hi - lo).length * 0.5, 0.02)
     if not scene.camera:
         raise ValueError(
-            "Ein kameraorientiertes Studio-Licht braucht eine aktive Kamera."
+            "Camera-relative studio lighting requires an active camera."
         )
     basis = scene.camera.matrix_world.to_quaternion()
     for old in scene.objects:
@@ -333,27 +333,27 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     subs = p.add_subparsers(dest="mode", required=True)
     demo = subs.add_parser(
-        "swatches", help="Materialprüfstand als editierbare Szene erstellen"
+        "swatches", help="Create an editable material test scene"
     )
     apply = subs.add_parser(
-        "apply", help="Material oder Licht an einer Szenenkopie ändern"
+        "apply", help="Change the material or lighting in a copy of the scene"
     )
     apply.add_argument("source", type=Path)
     apply.add_argument(
         "--object",
         required=True,
         action="append",
-        help="Objektname oder Glob, wiederholbar",
+        help="Object name or glob pattern (repeatable)",
     )
     source = apply.add_mutually_exclusive_group()
     source.add_argument("--material", choices=(*RECIPES, *native_materials()))
     source.add_argument(
-        "--albedo", type=Path, help="Lokales Farbbild für ein UV-Material"
+        "--albedo", type=Path, help="Local color image for a UV material"
     )
     apply.add_argument("--roughness-map", type=Path)
     apply.add_argument("--metal-map", type=Path)
     apply.add_argument(
-        "--normal-map", type=Path, help="Tangentenraum, positive Y-Achse (OpenGL)"
+        "--normal-map", type=Path, help="Tangent space, positive Y axis (OpenGL)"
     )
     apply.add_argument("--tiling", type=float, default=1)
     apply.add_argument("--wear", type=float, default=0.32)
@@ -361,44 +361,44 @@ def main():
         sub.add_argument("output", type=Path)
         sub.add_argument("--rig", choices=RIGS)
         sub.add_argument(
-            "--exposure", type=float, help="Absoluter Belichtungswert in Blendenstufen"
+            "--exposure", type=float, help="Absolute exposure in stops"
         )
         sub.add_argument(
             "--environment",
             type=Path,
-            help="Lokales equirektangulares HDR/EXR-Panorama",
+            help="Local equirectangular HDR/EXR panorama",
         )
         sub.add_argument("--env-strength", type=float, default=1)
-        sub.add_argument("--env-space", default="Linear Rec.709", help="OCIO-Eingangsfarbraum des Panoramas")
+        sub.add_argument("--env-space", default="Linear Rec.709", help="OCIO input color space of the panorama")
         sub.add_argument(
-            "--env-rotation", type=float, default=0, help="Panoramadrehung in Grad"
+            "--env-rotation", type=float, default=0, help="Panorama rotation in degrees"
         )
     argv = sys.argv[sys.argv.index("--") + 1 :] if in_blender else sys.argv[1:]
     a = p.parse_args(argv)
     dest = a.output.resolve()
     if dest.exists() or dest.suffix.lower() != ".blend":
-        p.error("Als Ausgabe eine neue .blend-Datei angeben.")
+        p.error("Choose a new .blend file for output.")
     if a.mode == "apply":
         if not 0 <= a.wear <= 1 or not (
             a.material or a.albedo or a.rig or a.environment or a.exposure is not None
         ):
             p.error(
-                "Material, Bildtextur, Licht oder Belichtung wählen; Schichtanteil zwischen 0 und 1."
+                "Select a material, image texture, lighting or exposure. Use a layer fraction between 0 and 1."
             )
         if (
             a.normal_map or a.metal_map or a.roughness_map or a.tiling != 1
         ) and not a.albedo:
-            p.error("Ein Texturset benötigt --albedo.")
+            p.error("A texture set requires --albedo.")
         if not math.isfinite(a.tiling) or a.tiling <= 0:
-            p.error("--tiling muss positiv sein.")
+            p.error("--tiling must be positive.")
     if a.exposure is not None and (
         not math.isfinite(a.exposure) or abs(a.exposure) > 32
     ):
-        p.error("Belichtung muss zwischen -32 und 32 EV liegen.")
+        p.error("Exposure must be between -32 and 32 EV.")
     if not math.isfinite(a.env_rotation) or not 0 <= a.env_strength <= 10000:
-        p.error("Stärke und Winkel des Umgebungslichts prüfen.")
+        p.error("Check the environment light strength and angle.")
     if (a.env_strength != 1 or a.env_rotation != 0) and not a.environment:
-        p.error("Panoramadrehung und -stärke benötigen --environment.")
+        p.error("Panorama rotation and strength require --environment.")
     if not in_blender:
         from studio import run_blender
 
@@ -415,11 +415,11 @@ def main():
             if o.type == "MESH" and any(fnmatchcase(o.name, pat) for pat in a.object)
         ]
         if not targets:
-            p.error("Kein passendes Mesh gefunden.")
+            p.error("No matching mesh found.")
         if a.material or a.albedo:
             needs_uv = a.albedo or native_materials().get(a.material, {}).get("braucht_uv")
             if needs_uv and any(not o.data.uv_layers.active for o in targets):
-                p.error("Für Bildtexturen benötigt jedes gewählte Mesh ein UV-Layout.")
+                p.error("Each selected mesh needs a UV layout for image textures.")
             mat = texture_material(a) if a.albedo else make_material(a.material, a.wear)
             for o in targets:
                 if o.data.users > 1:

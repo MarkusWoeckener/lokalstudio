@@ -1,4 +1,4 @@
-"""Modellierschritte aus Quellen und Annahmen ordnen und Sollmaße am Blender-Modell prüfen."""
+"""Order modeling steps by sources and assumptions, and check target dimensions on a Blender model."""
 
 import argparse
 import json
@@ -13,7 +13,7 @@ from studio import digest, new_path, run_blender
 def priority(values, order, sources):
     if (not values or set(values) - set(sources) or len(order) != len(set(order)) or
             set(order) != set(values)):
-        raise ValueError("Alle beteiligten Schrittquellen müssen im Quellenvorrang aufgeführt sein.")
+        raise ValueError("List all sources used by the step in quellenvorrang.")
     return order[0]
 
 
@@ -24,53 +24,53 @@ def prepare(path):
         source = (path.parent / value["datei"]).resolve(strict=True)
         sha = digest(source)
         if value.get("sha256", sha) != sha:
-            raise ValueError("Quelle hat sich geändert: " + key)
+            raise ValueError("Source has changed: " + key)
         refs[key] = dict(datei=str(source), sha256=sha, fundstelle=value.get("fundstelle", ""))
     steps = {}
     for s in data["schritte"]:
         name = s["name"]
         if not name.strip() or name in steps or not s["arbeit"].strip():
-            raise ValueError("Jeder Modellierschritt braucht einen eigenen Namen und Arbeitsauftrag.")
+            raise ValueError("Each modeling step needs a unique name and a work description (arbeit).")
         if set(s.get("quellen", [])) - refs.keys():
-            raise ValueError("Unbekannte Quelle in " + name)
+            raise ValueError("Unknown source in " + name)
         if not s.get("quellen") and not s.get("annahme", "").strip():
-            raise ValueError("Quellen oder die gestalterische Annahme angeben: " + name)
+            raise ValueError("Provide sources (quellen) or a design assumption (annahme): " + name)
         for feature, rule in s.get("befunde", {}).items():
             evidence = rule["aussagen"]
             source = priority(evidence, rule["quellenvorrang"], s.get("quellen", []))
             if not feature.strip() or not all(isinstance(v,str) and v.strip() for v in evidence.values()):
-                raise ValueError("Ein Merkmal und eine konkrete Beobachtung je Quelle angeben.")
+                raise ValueError("Specify a feature and a concrete observation for each source.")
             rule.update(massgebliche_quelle=source, arbeitsvorgabe=evidence[source])
         measures = s.get("masse", [])
         if len({item["name"] for item in measures}) != len(measures):
-            raise ValueError("Maßnamen innerhalb eines Schritts eindeutig wählen.")
+            raise ValueError("Use unique measurement names within each step.")
         for m in measures:
             if "belege_cm" in m:
                 values = m["belege_cm"]
                 order = m.get("quellenvorrang", [])
                 preferred = priority(values, order, s.get("quellen", []))
                 if any(not math.isfinite(v) or v<=0 for v in values.values()):
-                    raise ValueError("Quellenmaße müssen positiv und endlich sein.")
+                    raise ValueError("Source measurements must be positive and finite.")
                 if "soll_cm" in m and m["soll_cm"] != values[preferred]:
-                    raise ValueError("Sollmaß widerspricht der vorrangigen Quelle: " + preferred)
+                    raise ValueError("Target dimension conflicts with the highest-priority source: " + preferred)
                 m.update(soll_cm=values[preferred], massquelle=preferred)
             if not m["name"].strip() or not m["objekte"] or not all(isinstance(v, str) and v for v in m["objekte"]):
-                raise ValueError("Maßname und Blender-Objekte angeben.")
+                raise ValueError("Specify a measurement name and Blender objects.")
             axis = m["richtung"]
             if not isinstance(axis, list) or len(axis) != 3 or not all(math.isfinite(v) for v in axis) or math.hypot(*axis) == 0:
-                raise ValueError("Messrichtung als dreidimensionalen Weltvektor angeben.")
+                raise ValueError("Specify the measurement direction as a three-dimensional world vector.")
             if not(math.isfinite(m["soll_cm"]) and m["soll_cm"] > 0 and math.isfinite(m["toleranz_cm"]) and m["toleranz_cm"] >= 0):
-                raise ValueError("Positives Sollmaß und nichtnegative Toleranz in Zentimetern angeben.")
+                raise ValueError("Specify a positive target and a nonnegative tolerance in centimetres.")
         steps[name] = s
     if not steps:
-        raise ValueError("Mindestens einen Modellierschritt angeben.")
+        raise ValueError("Provide at least one modeling step in schritte.")
     deps = {k: v.get("nach", []) for k, v in steps.items()}
     if any(set(before) - steps.keys() for before in deps.values()):
-        raise ValueError("Unbekannter Vorgänger im Modellplan.")
+        raise ValueError("Unknown predecessor in the model plan.")
     try:
         order = list(TopologicalSorter(deps).static_order())
     except CycleError as e:
-        raise ValueError(f"Zirkuläre Modellierschritte: {e.args[1]}") from e
+        raise ValueError(f"Cycle in modeling steps: {e.args[1]}") from e
     return dict(ziel=data["ziel"], quellen=refs, schritte=[steps[k] for k in order], plan_sha256=digest(path))
 
 
@@ -78,11 +78,11 @@ def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("plan", type=Path)
     args.add_argument("ausgabe")
-    args.add_argument("--szene", type=Path, help="Vorhandenes Modell zusätzlich vermessen.")
-    args.add_argument("--frame", type=int, help="Pose für die Messung, Standard ist der gespeicherte Frame.")
+    args.add_argument("--szene", type=Path, help="Also measure an existing model.")
+    args.add_argument("--frame", type=int, help="Pose to measure (defaults to the saved frame).")
     a = args.parse_args()
     if a.frame is not None and a.szene is None:
-        args.error("--frame benötigt --szene.")
+        args.error("--frame requires --szene.")
     target = new_path(a.ausgabe)
     data = prepare(a.plan)
     data["masspruefung_bestanden"] = None
@@ -92,7 +92,7 @@ def main():
         record = stage / "modellplan.json"
         if a.szene:
             if not any(s.get("masse") for s in data["schritte"]):
-                args.error("Für die Messung mindestens ein Sollmaß im Plan angeben.")
+                args.error("To measure the model, include at least one target dimension in the plan.")
             data.update(szene=str(a.szene.resolve()), szene_sha256=digest(a.szene), frame=a.frame)
         record.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
         if a.szene:
@@ -102,19 +102,19 @@ def main():
         for nr, s in enumerate(data["schritte"], 1):
             lines.append(f"{nr}. {s['name']} – {s['arbeit']}")
             for ref in s.get("quellen", []):
-                lines.append(f"   Quelle {ref} · {data['quellen'][ref]['fundstelle']}")
+                lines.append(f"   Source {ref} · {data['quellen'][ref]['fundstelle']}")
             if s.get("annahme"):
-                lines.append("   Annahme: " + s["annahme"])
+                lines.append("   Assumption: " + s["annahme"])
             for feature, rule in s.get("befunde", {}).items():
                 lines.append(f"   {feature} · {rule['massgebliche_quelle']} · {rule['arbeitsvorgabe']}")
             for m in s.get("masse", []):
-                status = f"{m['ist_cm']:.3f} cm · {'erfüllt' if m['bestanden'] else 'abweichend'}" if "ist_cm" in m else "ausstehend"
+                status = f"{m['ist_cm']:.3f} cm · {'within tolerance' if m['bestanden'] else 'outside tolerance'}" if "ist_cm" in m else "pending"
                 lines.append(f"   {m['name']}: {m['soll_cm']} ± {m['toleranz_cm']} cm · {status}")
                 if "belege_cm" in m:
-                    lines.append("   Maßquelle " + m["massquelle"] + " · Belegwerte " +
+                    lines.append("   Measurement source " + m["massquelle"] + " · Source values " +
                                  ", ".join(f"{key} {m['belege_cm'][key]} cm" for key in m["quellenvorrang"]))
             if s.get("sichtfrage"):
-                lines.append("   Offene Sichtprüfung: " + s["sichtfrage"])
+                lines.append("   Open visual check: " + s["sichtfrage"])
         summary = "\n".join(lines) + "\n"
         (stage / "modellplan.txt").write_text(summary, encoding="utf8")
         stage.rename(target)

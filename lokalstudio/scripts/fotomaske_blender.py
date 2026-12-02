@@ -13,7 +13,7 @@ scene = bpy.context.scene
 scene.frame_set(scene.frame_current if data["frame"] is None else data["frame"])
 camera = scene.objects.get(data["kamera"]) if data["kamera"] else scene.camera
 if camera is None or camera.type != "CAMERA":
-    raise ValueError("Die gewünschte Kamera fehlt.")
+    raise ValueError("The requested camera is missing.")
 scene.camera = camera
 enabled = [layer for layer in scene.view_layers if layer.use]
 if data["ebene"]:
@@ -23,16 +23,16 @@ elif scene.render.use_single_layer:
 elif len(enabled) == 1:
     layer = enabled[0]
 else:
-    raise ValueError("Bei mehreren Render-Ebenen die gewünschte mit --ebene wählen.")
+    raise ValueError("For multiple render layers, select one with --ebene.")
 targets = set(data["objekte"])
 missing = targets - {obj.name for obj in scene.objects}
 if missing:
-    raise ValueError("Fehlende Objekte: " + ", ".join(sorted(missing)))
+    raise ValueError("Missing objects: " + ", ".join(sorted(missing)))
 if any(scene.objects[name].type not in {"MESH", "CURVE", "SURFACE", "FONT", "META"} for name in targets):
-    raise ValueError("Die Auswahl muss direkt renderbare Geometrie enthalten.")
+    raise ValueError("Select geometry that can be rendered directly.")
 render = scene.render
 if render.use_border or render.use_multiview:
-    raise ValueError("Die Konturmessung erwartet ein unbeschnittenes Einzelkamerabild.")
+    raise ValueError("Contour measurement requires an uncropped image from a single camera.")
 
 # Use an object-index shader for both the target and all opaque occluders.
 # Never save the scene being measured.

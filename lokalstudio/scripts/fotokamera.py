@@ -24,7 +24,7 @@ def planar_pose(world, rays):
     equations[::2, 6:] = -rays[:, :1] * plane
     equations[1::2, 6:] = -rays[:, 1:] * plane
     if np.linalg.matrix_rank(equations) < 8:
-        raise ValueError("Die Passpunkte bestimmen keine ebene Perspektivabbildung.")
+        raise ValueError("Fit points do not determine a planar perspective mapping.")
     h = np.linalg.svd(equations)[2][-1].reshape(3, 3)
     h *= np.sign(h[2, 2]) * 2 / (np.linalg.norm(h[:, 0]) + np.linalg.norm(h[:, 1]))
     pose = np.column_stack((h[:, 0], h[:, 1], np.cross(h[:, 0], h[:, 1]))) @ basis.T
@@ -38,16 +38,16 @@ def solve(xyz, pixels, size, fixed_focal=None):
     model_scale = np.linalg.norm(xyz - origin, axis=1).max()
     rank = np.linalg.matrix_rank(xyz - origin)
     if rank < 2:
-        raise ValueError("Die Weltpunkte liegen auf einer Geraden.")
+        raise ValueError("The world points lie on a straight line.")
     if rank == 2 and fixed_focal is None:
-        raise ValueError("Für ebene Passpunkte die kalibrierte Brennweite in Pixeln angeben.")
+        raise ValueError("For coplanar fit points, specify the calibrated focal length in pixels.")
     world = (xyz - origin) / model_scale
     if np.linalg.matrix_rank(pixels-pixels.mean(axis=0)) < 2:
-        raise ValueError("Bildpunkte liegen auf einer Geraden.")
+        raise ValueError("Image points lie on a straight line.")
     # Initialize rotation by weak perspective. Fit a proper right-handed basis.
     axes = np.linalg.lstsq(world, pixels - pixels.mean(axis=0), rcond=None)[0].T
     if np.linalg.matrix_rank(axes)<2:
-        raise ValueError("Die Punkte bestimmen keine Blickrichtung.")
+        raise ValueError("The points do not determine a viewing direction.")
     a,b = axes / np.linalg.norm(axes,axis=1)[:,None]
     u,_,vt = np.linalg.svd([a,b,np.cross(a,b)])
     rot = Rotation.from_matrix(u@vt)
@@ -80,7 +80,7 @@ def solve(xyz, pixels, size, fixed_focal=None):
         if fit.success and np.all((R.apply(world)+t)[:,2]>0):
             solutions.append((fit.cost,R,t,f))
     if not solutions:
-        raise ValueError("Keine Kameralösung vor dem Motiv. Punktzuordnung prüfen.")
+        raise ValueError("No camera solution in front of the subject. Check point correspondences.")
     _,R,t,f = min(solutions,key=lambda item:item[0])
     return R.as_matrix(), model_scale*t-R.apply(origin), float(f), (
         fixed_focal is None and (f<lower*1.001 or f>upper*.999))
@@ -90,12 +90,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("blend",type=Path); p.add_argument("foto",type=Path); p.add_argument("punkte",type=Path)
     p.add_argument("--ausgabe",required=True); p.add_argument("--brennweite-px",type=float)
-    p.add_argument("--max-kontrollfehler-px", type=float, help="Zulässiger größter Fehler an einer zurückgehaltenen Kontrollmarke")
+    p.add_argument("--max-kontrollfehler-px", type=float, help="Maximum allowed error at a held-out control point")
     args=p.parse_args()
     if args.max_kontrollfehler_px is not None and not (np.isfinite(args.max_kontrollfehler_px) and args.max_kontrollfehler_px >= 0):
-        p.error("Kontrollgrenze muss endlich und nichtnegativ sein.")
+        p.error("The check limit must be finite and nonnegative.")
     if args.brennweite_px is not None and not (np.isfinite(args.brennweite_px) and args.brennweite_px>0):
-        p.error("Die Brennweite muss positiv und endlich sein.")
+        p.error("Focal length must be positive and finite.")
     with Image.open(args.foto) as im:
         size = ImageOps.exif_transpose(im).size
     data=json.loads(args.punkte.read_text(encoding="utf-8-sig"))
@@ -105,22 +105,22 @@ def main():
     if (world.shape!=(len(rows),3) or pixels.shape!=(len(rows),2) or
             not np.isfinite(world).all() or not np.isfinite(pixels).all() or
             np.any(pixels<0) or np.any(pixels>=size)):
-        p.error("Drei endliche Weltkoordinaten und zwei Pixelkoordinaten innerhalb des Fotos je Punkt angeben.")
+        p.error("For each point provide three finite world coordinates and two pixel coordinates within the photo.")
     if any(v['role'] not in ('fit','check') or not v['name'] for v in rows) or len({v['name'] for v in rows}) != len(rows):
-        p.error("Name und Rolle fit/check je Punkt angeben.")
+        p.error("Give each point a name and a role (fit or check).")
     use=np.array([v['role']=='fit' for v in rows],dtype=bool)
     if not use.any() or not (~use).any():
-        p.error("Passpunkte und eine separate Kontrollmarke angeben.")
+        p.error("Provide fit points and a separate check point.")
     planar = np.linalg.matrix_rank(world[use] - world[use].mean(axis=0)) == 2
     minimum = 4 if planar and args.brennweite_px is not None else 6
     if len(np.unique(world[use],axis=0))<minimum or len(np.unique(pixels[use],axis=0))<minimum:
-        p.error(f"Mindestens {minimum} verschiedene Passpunkte erforderlich. Vier ebene Punkte benötigen --brennweite-px.")
+        p.error(f"At least {minimum} distinct fit points are required. Four coplanar points require --brennweite-px.")
     if set(map(tuple,world[use])) & set(map(tuple,world[~use])) or set(map(tuple,pixels[use])) & set(map(tuple,pixels[~use])):
-        p.error("Pass- und Kontrollpunkte müssen getrennt sein.")
+        p.error("Fit points and check points must be distinct.")
     R,t,f,limit=solve(world[use],pixels[use],size,args.brennweite_px)
     camera=world@R.T+t
     if (camera[:,2]<=0).any():
-        p.error("Mindestens ein Punkt liegt hinter der Kamera.")
+        p.error("At least one point is behind the camera.")
     projected=f*camera[:,:2]/camera[:,2:]+(np.asarray(size)-1)/2
     error=np.linalg.norm(projected-pixels,axis=1)
     for row,xy,e in zip(rows,projected,error):
@@ -146,9 +146,9 @@ def main():
         shutil.copyfile(args.punkte,staged/'passpunkte.json')
         run_blender('fotokamera_blender.py',[staged],args.blend)
         staged.rename(dest)
-    print(f"Kontrollpunkte: {report['check']['n']}, RMS {report['check']['rmse_px']:.2f} Pixel.")
+    print(f"Check points: {report['check']['n']}, RMS {report['check']['rmse_px']:.2f} pixels.")
     if report["abnahme"]["bestanden"] is False:
-        print(f"Kontrollgrenze überschritten: {report['check']['max_px']:.2f} > {bound:.2f} Pixel.",file=sys.stderr)
+        print(f"Check limit exceeded: {report['check']['max_px']:.2f} > {bound:.2f} pixels.",file=sys.stderr)
         return 2
     return 0
 

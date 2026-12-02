@@ -1,4 +1,4 @@
-"""Lokale Einstellungen planen, Varianten rendern, Referenzbewegung messen und Ton mastern."""
+"""Plan shots locally, render variants, measure motion in reference footage and master audio."""
 import argparse
 import csv
 import json
@@ -26,31 +26,31 @@ def plan(args, staging):
     if args.briefing:
         film = json.loads(args.briefing.read_text(encoding="utf-8-sig"))
         if not film["titel"].strip() or not film["gestaltung"]["ziel"].strip() or not film["einstellungen"]:
-            raise ValueError("Ein Briefing braucht Titel, Bildziel und Einstellungen.")
+            raise ValueError("A brief needs a title, a visual goal and shots.")
         fps = float(film["fps"])
         if not 0.01 <= fps <= 240:
-            raise ValueError("Bildrate zwischen 0,01 und 240 angeben.")
+            raise ValueError("Specify a frame rate between 0.01 and 240.")
         elapsed, previous, names = 0.0, 0, set()
         for index, shot in enumerate(film["einstellungen"], 1):
             for field in ("id", "kamera", "motiv"):
                 if not shot[field].strip():
-                    raise ValueError("Leeres Feld in Einstellung " + str(index) + ": " + field)
+                    raise ValueError("Empty field in shot " + str(index) + ": " + field)
             if shot["id"] in names:
-                raise ValueError("Doppelte Einstellungs-ID: " + shot["id"])
+                raise ValueError("Duplicate shot ID: " + shot["id"])
             names.add(shot["id"])
             duration = float(shot["dauer_s"])
             if not math.isfinite(duration) or duration <= 0:
-                raise ValueError("Ungültige Dauer: " + shot["id"])
+                raise ValueError("Invalid duration: " + shot["id"])
             elapsed += duration
             boundary = math.floor(elapsed * fps + 0.5)
             count = boundary - previous
             first = shot.get("quellstart", previous + 1)
             if count < 1 or type(first) is not int or first < 0:
-                raise ValueError("Einstellung hat keinen gültigen Quellbildbereich: " + shot["id"])
+                raise ValueError("Shot has no valid source frame range: " + shot["id"])
             shot.setdefault("sensor_horizontal_mm", 36)
             if not all(math.isfinite(float(shot[k])) and float(shot[k]) > 0
                        for k in ("brennweite_mm", "sensor_horizontal_mm")):
-                raise ValueError("Brennweite und Sensorbreite prüfen: " + shot["id"])
+                raise ValueError("Check focal length and sensor width: " + shot["id"])
             shot.setdefault("bewegung", "")
             shot.setdefault("anschluss", "")
             shot.update(start=first, end=first + count - 1, frames=f"bilder-{index:03d}")
@@ -58,7 +58,7 @@ def plan(args, staging):
         if "dauer_s" in film:
             goal = float(film["dauer_s"])
             if not math.isfinite(goal) or goal <= 0 or math.floor(goal * fps + 0.5) != previous:
-                raise ValueError("Zieldauer und Summe der Einstellungen ergeben verschiedene Bildzahlen.")
+                raise ValueError("Target duration and total shot durations give different frame counts.")
         # Preserve media paths when the briefing and generated plan live in different folders.
         for cue in film.get("audio", []):
             cue["file"] = str((args.briefing.parent / cue["file"]).resolve())
@@ -77,19 +77,19 @@ def cut_plan(args, staging):
     film = json.loads(path.read_text(encoding="utf-8-sig"))
     fps = float(film["fps"])
     if not 0 < fps <= 240:
-        raise ValueError("Ungültige Bildrate")
+        raise ValueError("Invalid frame rate")
     shots, timeline, names = [], [], set()
     frame = 0
     for shot in film["einstellungen"]:
         label, first, last = shot["id"], shot["start"], shot["end"]
         if (not label or label in names or type(first) is not int or
                 type(last) is not int or last < first):
-            raise ValueError(f"Ungültige oder doppelte Einstellung: {label}")
+            raise ValueError(f"Invalid or duplicate shot: {label}")
         names.add(label)
         length = last - first + 1
         lens, sensor = float(shot["brennweite_mm"]), float(shot["sensor_horizontal_mm"])
         if not all(math.isfinite(v) and v > 0 for v in (lens, sensor)):
-            raise ValueError(f"Objektiv und Sensor prüfen: {label}")
+            raise ValueError(f"Check the lens and sensor: {label}")
         fov = math.degrees(2 * math.atan(sensor / (2 * lens)))
         timeline.append({"id":label, "motiv":shot["motiv"], "kamera":shot["kamera"],
                          "bewegung":shot["bewegung"], "anschluss":shot["anschluss"],
@@ -106,7 +106,7 @@ def cut_plan(args, staging):
         shots.append(item)
         frame += length
     if not shots:
-        raise ValueError("Die Shotliste ist leer.")
+        raise ValueError("The shot list is empty.")
     audio = [dict(cue, file=str((path.parent / cue["file"]).resolve())) for cue in film.get("audio", [])]
     save_json(staging / "schnitt.json", {"fps":fps, "shots":shots, "audio":audio})
     save_json(staging / "zeitplan.json", {"titel":film["titel"], "gestaltung":film["gestaltung"],
@@ -115,7 +115,7 @@ def cut_plan(args, staging):
 
 def variant(args, staging):
     if len(args.werte) < 2 or len(set(args.werte)) != len(args.werte) or not 1 <= args.skala <= 100:
-        raise ValueError("Mindestens zwei unterschiedliche Werte und eine Skala 1–100 angeben.")
+        raise ValueError("Provide at least two distinct values and a scale from 1 to 100.")
     run_blender("produktion_blender.py", ["varianten", staging, "--field", args.feld,
                 "--frame", args.bild, "--scale", args.skala, "--values", *args.werte], args.blend)
 
@@ -127,7 +127,7 @@ def pack(args, staging):
 def benchmark(args, staging):
     from PIL import Image, ImageChops, ImageStat
     if not 1 <= args.skala <= 100 or args.wiederholungen < 2:
-        raise ValueError("Skala 1–100 und mindestens zwei Messpaare wählen.")
+        raise ValueError("Choose a scale from 1 to 100 and at least two measurement pairs.")
     options = ["renderzeiten", staging, "--scale", args.skala, "--repeats", args.wiederholungen]
     if args.bild is not None:
         options += ["--frame", args.bild]
@@ -168,7 +168,7 @@ def reference(args, staging):
     import numpy as np
     source = args.video.resolve(strict=True)
     if not 0 <= args.schwelle <= 100:
-        raise ValueError("Schnittschwelle 0–100 wählen.")
+        raise ValueError("Choose a cut threshold from 0 to 100.")
     width, height = 160, 90
     window = np.outer(np.hanning(height), np.hanning(width))
     chain = (f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
@@ -186,7 +186,7 @@ def reference(args, staging):
             try:
                 while raw := proc.stdout.read(width*height):
                     if len(raw) != width*height:
-                        raise ValueError("Unvollständiges dekodiertes Bild")
+                        raise ValueError("Incomplete decoded frame")
                     image = np.frombuffer(raw, dtype=np.uint8).reshape(height, width)
                     change = None if previous is None else float(np.abs(image.astype(float)-previous).mean())
                     frames.append({"bild":len(frames), "mittlere_grauaenderung":None if change is None else round(change,2),
@@ -214,7 +214,7 @@ def reference(args, staging):
         if line.startswith("frame:"):
             match = re.search(r"frame:(\d+).*?pts_time:\s*([\d.eE+-]+)", line)
             if not match:
-                raise ValueError("Unlesbare FFmpeg-Zeitmarke")
+                raise ValueError("Unreadable FFmpeg timestamp")
             index = int(match[1])
             frames[index]["zeit_s"] = float(match[2])
         elif line.startswith("lavfi.scd.score="):
@@ -224,7 +224,7 @@ def reference(args, staging):
             frames[index]["verschiebung_vor_schnittpruefung"] = frames[index]["verschiebung"]
             frames[index]["verschiebung"] = None
     if not frames or any("zeit_s" not in f for f in frames):
-        raise ValueError("Bildanzahl und Zeitachse stimmen nicht überein.")
+        raise ValueError("Frame count does not match the timeline.")
     save_json(staging/"referenz.json", {"quelle":str(source), "analyseraster":[width,height],
         "schnittschwelle":args.schwelle, "schnittkandidaten":cuts, "bilder":frames})
 
@@ -239,28 +239,28 @@ def loudness(path, initial, output=None):
         raise ValueError(run.stderr[-1700:])
     parts = re.findall(r'\{\s*"input_i"[^}]+\}', run.stderr)
     if not parts:
-        raise ValueError("FFmpeg lieferte keine Lautheitsmessung.")
+        raise ValueError("FFmpeg returned no loudness measurement.")
     return json.loads(parts[-1])
 
 
 def master(args, staging):
     source, ledger = args.audio.resolve(strict=True), args.quellen.resolve(strict=True)
     if not -70 <= args.lufs <= -5 or not -9 <= args.true_peak <= 0:
-        raise ValueError("Ziel-Lautheit −70 bis −5 LUFS und True Peak −9 bis 0 dBTP angeben.")
+        raise ValueError("Specify target loudness from −70 to −5 LUFS and true peak from −9 to 0 dBTP.")
     with ledger.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle, delimiter=";")
         columns = ["datei","herkunft","urheber","lizenz_oder_eigene_aufnahme","nachweis","bearbeitung"]
         if reader.fieldnames != columns:
-            raise ValueError("Quellenliste wie in templates/film/audioquellen.csv anlegen.")
+            raise ValueError("Use the source list format in templates/film/audioquellen.csv.")
         credits = list(reader)
     if not credits or any(not all(str(entry.get(key) or "").strip() for key in columns[:4]) for entry in credits):
-        raise ValueError("Mindestens eine Quelle mit Datei, Herkunft, Urheber und Lizenzangabe erfassen.")
+        raise ValueError("Record at least one source with its file, origin, author and license.")
     base = f"I={args.lufs}:TP={args.true_peak}:LRA=11"
     first = loudness(source, base)
     mapping = {"input_i":"measured_I","input_lra":"measured_LRA","input_tp":"measured_TP",
                "input_thresh":"measured_thresh","target_offset":"offset"}
     if any(not math.isfinite(float(first[key])) for key in mapping):
-        raise ValueError("Kein messbares Programm (z. B. Stille oder Signal zu kurz).")
+        raise ValueError("No measurable program audio (signal may be silent or too short).")
     second = base + "".join(f":{out}={first[key]}" for key, out in mapping.items()) + ":linear=true"
     wav = staging / "master.wav"
     processing = loudness(source, second, wav)
@@ -275,35 +275,35 @@ def master(args, staging):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="aktion", required=True)
-    p = sub.add_parser("plan", help="Bearbeitbare Vorlage mit Shotliste und Quellenliste")
+    p = sub.add_parser("plan", help="Editable template with a shot list and source list")
     source = p.add_mutually_exclusive_group(required=True)
-    source.add_argument("--titel", help="Titel der bearbeitbaren Beispielvorlage")
-    source.add_argument("--briefing", type=Path, help="Eigener Auftrag mit Ziel und Einstellungsdauern")
+    source.add_argument("--titel", help="Title of the editable example template")
+    source.add_argument("--briefing", type=Path, help="Custom brief with a goal and shot durations")
     p.set_defaults(func=plan)
-    p = sub.add_parser("schnittplan", help="Zeitachse, Bildwinkel und Schnittdatei aus der Shotliste")
+    p = sub.add_parser("schnittplan", help="Generate a timeline, fields of view and an edit plan from the shot list")
     p.add_argument("plan", type=Path)
     p.set_defaults(func=cut_plan)
-    p = sub.add_parser("varianten", help="Genau einen Parameter variieren und echte Renderzeiten messen")
+    p = sub.add_parser("varianten", help="Vary one parameter and measure actual render times")
     p.add_argument("blend", type=Path)
     p.add_argument("--bild", required=True, type=int)
     p.add_argument("--feld", required=True, choices=["brennweite","belichtung","samples"])
     p.add_argument("--werte", required=True, nargs="+", type=float)
     p.add_argument("--skala", default=50, type=int)
     p.set_defaults(func=variant)
-    p = sub.add_parser("renderzeiten", help="Aktive Blender-Einstellungen einzeln messen und mit dem Ausgangsbild vergleichen")
+    p = sub.add_parser("renderzeiten", help="Measure active Blender settings individually and compare with the baseline image")
     p.add_argument("blend", type=Path)
     p.add_argument("--bild", type=int)
     p.add_argument("--skala", default=50, type=int)
     p.add_argument("--wiederholungen", default=3, type=int)
     p.set_defaults(func=benchmark)
-    p = sub.add_parser("packen", help="Selbständige Blender-Datei mit eingebetteten Ressourcen")
+    p = sub.add_parser("packen", help="Create a self-contained Blender file with embedded resources")
     p.add_argument("blend", type=Path)
     p.set_defaults(func=pack)
-    p = sub.add_parser("referenz", help="Schnittkandidaten und zweidimensionale Verschiebung aus Video messen")
+    p = sub.add_parser("referenz", help="Identify potential cuts and measure two-dimensional motion in a video")
     p.add_argument("video", type=Path)
     p.add_argument("--schwelle", default=10.0, type=float)
     p.set_defaults(func=reference)
-    p = sub.add_parser("master", help="Zweipass-Lautheitsnormalisierung mit Quellenprotokoll")
+    p = sub.add_parser("master", help="Apply two-pass loudness normalization and record the sources")
     p.add_argument("audio", type=Path)
     p.add_argument("--quellen", required=True, type=Path)
     p.add_argument("--lufs", default=-23.0, type=float)

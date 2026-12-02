@@ -32,13 +32,13 @@ def streams(path):
         cmd, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, encoding="utf8", errors="replace"
     )
     if res.returncode:
-        raise ValueError(path.name + " scheitert beim Decodieren: " + res.stderr[-900:])
+        raise ValueError(path.name + " failed to decode: " + res.stderr[-900:])
     first = res.stderr.split("Stream mapping:")[0]
     v = next((l for l in first.splitlines() if "Stream #" in l and "Video:" in l), "")
     dims = re.search(r"(?:^|, )([1-9]\d*)x([1-9]\d*)\b", v)
     rate = re.search(r"([\d.]+) fps", v)
     if not dims:
-        raise ValueError("Bildgröße fehlt im Stream.")
+        raise ValueError("Missing frame dimensions in the stream.")
     aud = next((l for l in first.splitlines() if "Stream #" in l and "Audio:" in l), "")
     result = dict(
         bildgroesse=list(map(int, dims.groups())), fps=float(rate[1]) if rate else None, ton=bool(aud)
@@ -130,23 +130,23 @@ def compare(target, ref, threshold, limit_t, limit_motion, need_audio):
     cuts = candidate["schnitte_s"]
     other = base["schnitte_s"]
     if len(cuts) != len(other) or any(abs(x - y) > limit_t for x, y in zip(cuts, other)):
-        issues.append("Schnittfolge")
+        issues.append("Cut sequence")
     if abs(candidate["dauer_s"] - base["dauer_s"]) > limit_t:
-        issues.append("Laufzeit")
+        issues.append("Duration")
     if candidate["bilder"] != base["bilder"] or not candidate["zeitachse_monoton"]:
-        issues.append("Bildfolge")
+        issues.append("Frame sequence")
     if candidate["bildgroesse"] != base["bildgroesse"]:
-        issues.append("Bildgröße")
+        issues.append("Frame dimensions")
     if not candidate["ton"] and (need_audio or base["ton"]):
-        issues.append("Tonspur fehlt")
+        issues.append("Missing audio track")
     if candidate["ton"] and abs(candidate["tondauer_s"] - candidate["dauer_s"]) > max(limit_t, 0.10):
-        issues.append("Bild-/Tonlänge")
+        issues.append("Video/audio duration")
     if (
         candidate["ton"]
         and candidate["ton_rms"] < 0.0001
         and (need_audio or base.get("ton_rms", 0) > 0.0001)
     ):
-        issues.append("Stumme Tonspur")
+        issues.append("Silent audio track")
     diffs = []
     unmatched = 0
     for a, b in zip(cf, bf):
@@ -159,11 +159,11 @@ def compare(target, ref, threshold, limit_t, limit_motion, need_audio):
             diffs.append(float(np.hypot(x["dx"] - y["dx"], x["dy"] - y["dy"])))
     p95 = float(np.percentile(diffs, 95)) if diffs else None
     if p95 is not None and p95 > limit_motion:
-        issues.append("Bewegungsverlauf")
+        issues.append("Motion path")
     if unmatched > max(1, 0.1 * len(bf)):
-        issues.append("Abweichende messbare Bewegung")
+        issues.append("Measurable motion differs")
     if len(candidate["identische_folgebilder"]) > len(base["identische_folgebilder"]) + 1:
-        issues.append("Zusätzliche Standbilder")
+        issues.append("Extra still frames")
     return dict(
         bestanden=not issues,
         befunde=issues,
@@ -190,7 +190,7 @@ def main():
         a.film, a.referenz, a.schnittschwelle, a.zeitfehler, a.bewegungsfehler, a.ton_erforderlich
     )
     target.write_text(json.dumps(result, indent=2, ensure_ascii=False), "utf8")
-    print("Bestanden" if result["bestanden"] else ", ".join(result["befunde"]))
+    print("Passed" if result["bestanden"] else ", ".join(result["befunde"]))
     if not result["bestanden"]:
         raise SystemExit(2)
 

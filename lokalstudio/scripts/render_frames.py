@@ -23,12 +23,12 @@ scene = bpy.context.scene
 start = scene.frame_start if args.start is None else args.start
 end = scene.frame_end if args.end is None else args.end
 if start > end or not scene.camera:
-    parser.error("Kamera und gültigen Bildbereich prüfen")
+    parser.error("Check the camera and specify a valid frame range")
 if args.scale is not None:
     scene.render.resolution_percentage = args.scale
 if args.samples is not None:
     if scene.render.engine != "CYCLES":
-        parser.error("--samples wird nur für Cycles unterstützt")
+        parser.error("--samples requires Cycles")
     scene.cycles.samples = args.samples
 scene.render.image_settings.file_format = "PNG"
 scene.render.use_file_extension = True
@@ -43,7 +43,7 @@ for frame in range(start, end + 1):
     with Path(scene.render.filepath).open("rb") as image:
         header = image.read(24)
         if header[:8] != b"\x89PNG\r\n\x1a\n":
-            raise ValueError("Renderausgabe ist kein PNG.")
+            raise ValueError("Render output is not a PNG.")
         width, height = struct.unpack(">II", header[16:24])
     record["qualitaet"] = dict(
         engine=scene.render.engine, skala=scene.render.resolution_percentage,

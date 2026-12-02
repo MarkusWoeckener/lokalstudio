@@ -1,4 +1,4 @@
-"""Lokale Einzelbildkritik, Zielvergleich und Effekt-/Shotliste aus einem Referenzfilm."""
+"""Review a frame locally, compare it with targets or extract effects and shots from a reference film."""
 
 import argparse
 import json
@@ -25,7 +25,7 @@ ROLES = {
 def model(image, prompt, runtime, limit=100, *, grammar=None):
     binaries = list((runtime / "llama").rglob("llama-mtmd-cli.exe"))
     if len(binaries) != 1 or not all((runtime / k).is_file() for k in (MODEL, PROJECTOR)):
-        raise ValueError("Lokale Bildprüfung mit bildpruefer_setup.py einrichten.")
+        raise ValueError("Set up local image review with bildpruefer_setup.py.")
     cmd = [
         str(binaries[0]),
         "-m",
@@ -64,11 +64,11 @@ def model(image, prompt, runtime, limit=100, *, grammar=None):
 def crop(image, roi):
     x, y, w, h = roi
     if min(x, y) < 0 or min(w, h) <= 0 or x + w > 1.000001 or y + h > 1.000001:
-        raise ValueError("ROI als normiertes x,y,Breite,Höhe angeben.")
+        raise ValueError("Specify the ROI as normalized x,y,width,height.")
     iw, ih = image.size
     box = (round(x * iw), round(y * ih), round((x + w) * iw), round((y + h) * ih))
     if box[2] <= box[0] or box[3] <= box[1]:
-        raise ValueError("Bildregion kleiner als ein Pixel.")
+        raise ValueError("The image region is smaller than one pixel.")
     return image.crop(box)
 
 
@@ -111,16 +111,16 @@ def review(a, dest):
 
 def validate(goals):
     if not goals:
-        raise ValueError("Mindestens ein messbares Bildziel oder eine semantische Frage angeben.")
+        raise ValueError("Provide at least one measurable image target or a semantic question.")
     for g in goals:
         if not math.isfinite(g.get("gewicht", 1)) or g.get("gewicht", 1) <= 0:
-            raise ValueError("Zielgewicht muss positiv sein.")
+            raise ValueError("Target weight must be positive.")
         if "frage" in g:
             if not g["frage"].strip():
-                raise ValueError("Leere Zielfrage.")
+                raise ValueError("The target question is empty.")
         else:
             if not all(math.isfinite(g[k]) for k in ("min", "max")) or g["min"] > g["max"]:
-                raise ValueError("Ungültiger Zielbereich.")
+                raise ValueError("Invalid target range.")
 
 
 def filmwerte(rule, measures):
@@ -169,7 +169,7 @@ def panel(a, dest):
             if measure_only:
                 checks = filmwerte(rule, mapping["filmproben"]["reference"]["zeitmarken"])
                 if not all(ok for ok,_ in checks):
-                    raise ValueError("Die Filmvorlage verfehlt die angegebenen Messgrenzen: " + criterion)
+                    raise ValueError("The reference film falls outside the specified measurement limits: " + criterion)
                 ref = "Pixelmessung · " + " / ".join(text for _,text in checks)
             else:
                 ref = model(
@@ -252,7 +252,7 @@ def choose(a, dest):
     goals = cfg["ziele"]
     validate(goals)
     if len(a.bilder) < 2:
-        raise ValueError("Mindestens zwei Entwürfe angeben.")
+        raise ValueError("Provide at least two designs.")
     results = []
     for i, path in enumerate(a.bilder):
         with Image.open(path) as src:
@@ -304,7 +304,7 @@ def reference_shots(a, dest):
     # cannot tell a camera move from an object move.
     fps = report["fps"]
     if not fps:
-        raise ValueError("Bildrate fehlt.")
+        raise ValueError("Missing frame rate.")
     if a.basis:
         basis = json.loads(a.basis.read_text("utf-8-sig"))
     else:
@@ -376,7 +376,7 @@ def reference_shots(a, dest):
         view = target - pos
         dist = np.linalg.norm(view)
         if not dist or basis["lens"] <= 0:
-            raise ValueError("Ungültige Basiskamera.")
+            raise ValueError("Invalid base camera.")
         forward = view / dist
         right = np.cross(forward, [0, 0, 1])
         if np.linalg.norm(right) < 1e-8:
@@ -465,7 +465,7 @@ def main():
     v = sub.add_parser("panel")
     v.add_argument("plan", type=Path)
     v.add_argument("ausgabe")
-    v.add_argument("--verbindlich", action="store_true", help="Bei Nachprüfung oder fehlendem geeigneten Kandidaten mit Status 2 beenden.")
+    v.add_argument("--verbindlich", action="store_true", help="Exit with status 2 if further review is needed or no candidate qualifies.")
     for cli in (c, e, v):
         cli.add_argument("--laufzeit", type=Path, default=ROOT)
     f = sub.add_parser("referenzregie")

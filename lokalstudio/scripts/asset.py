@@ -17,7 +17,7 @@ def measure(obj, depsgraph):
         bm.from_mesh(mesh)
         bm.transform(evaluated.matrix_world)
         if not bm.verts:
-            raise ValueError(f"Leeres Mesh: {obj.name}")
+            raise ValueError(f"Empty mesh: {obj.name}")
         lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
         hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
         mesh.calc_loop_triangles()
@@ -77,12 +77,12 @@ parser.add_argument("folder", type=Path)
 parser.add_argument("--prefix", action="append", default=[])
 parser.add_argument("--glb", action="store_true")
 parser.add_argument("--views", action="store_true")
-parser.add_argument("--bildraum", type=float, nargs=6, help="Gemeinsame Weltgrenzen für einen Baufortschrittsvergleich.")
+parser.add_argument("--bildraum", type=float, nargs=6, help="Shared world-space bounds for comparing construction stages.")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH" and
            (not args.prefix or obj.name.startswith(tuple(args.prefix)))]
 if not objects:
-    parser.error("Keine passenden Meshobjekte gefunden")
+    parser.error("No matching mesh objects found")
 rows = [measure(obj, bpy.context.evaluated_depsgraph_get()) for obj in objects]
 report = {"unit_system": bpy.context.scene.unit_settings.system,
           "scale_length": bpy.context.scene.unit_settings.scale_length,
@@ -94,7 +94,7 @@ if args.glb:
     result = bpy.ops.export_scene.gltf(filepath=str(args.folder / "modell.glb"),
                                        export_format="GLB", use_selection=True, export_apply=True)
     if "FINISHED" not in result:
-        raise RuntimeError("GLB-Export fehlgeschlagen")
+        raise RuntimeError("GLB export failed")
 if args.views:
     views(objects, rows, args.folder, args.bildraum)
 (args.folder / "modell.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

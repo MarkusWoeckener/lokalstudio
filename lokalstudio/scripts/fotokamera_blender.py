@@ -33,7 +33,7 @@ for row in data['points']:
     uv=world_to_camera_view(s,cam,Vector(row['xyz']))
     xy=Vector((uv.x*w-.5,(1-uv.y)*h-.5))
     errors.append((xy-Vector(row['projiziert_px'])).length)
-if max(errors)>.05: raise ValueError(f"Blender-Projektion weicht um {max(errors):.3f} px ab.")
+if max(errors)>.05: raise ValueError(f"Blender projection differs by {max(errors):.3f} px.")
 data['blender_projektionsdifferenz_max_px']=max(errors)
 r.image_settings.file_format='PNG'
 bpy.ops.file.make_paths_absolute()

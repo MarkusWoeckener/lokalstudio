@@ -1,4 +1,4 @@
-"""Vorhandene Meshes an registrierte Ansichten oder ein separat geliefertes Kleidungsstück anpassen."""
+"""Fit existing meshes to registered views or fit a separately supplied garment."""
 
 import argparse
 import json
@@ -32,7 +32,7 @@ def main():
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8"
         )
         stage.rename(target)
-    print("Bestanden" if result["bestanden"] else "Grenzwert verletzt")
+    print("Passed" if result["bestanden"] else "Limit exceeded")
     return 0 if result["bestanden"] else 2
 
 

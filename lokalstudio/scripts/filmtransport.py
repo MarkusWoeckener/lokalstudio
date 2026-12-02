@@ -19,17 +19,17 @@ def checksum(f):
 def pack(folder, target):
     source = folder.resolve(strict=True)
     if target.is_relative_to(source):
-        raise ValueError("Paket außerhalb des Filmordners ausgeben.")
+        raise ValueError("Write the package outside the film directory.")
     files = sorted(p for p in source.rglob("*") if p.is_file())
     if not files or (source / INDEX).exists():
-        raise ValueError("Leere Produktion oder reservierter Indexname.")
+        raise ValueError("The production is empty or uses a reserved index name.")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         path = Path(tmp) / "film.zip"
         index = {}
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
             for f in files:
                 if f.is_symlink() or not f.resolve().is_relative_to(source):
-                    raise ValueError("Externer Verweis: " + str(f))
+                    raise ValueError("External reference: " + str(f))
                 key = f.relative_to(source).as_posix()
                 with f.open("rb") as src, z.open(key, "w", force_zip64=True) as dest:
                     digest = hashlib.sha256()
@@ -48,19 +48,19 @@ def unpack(path, target):
         index = json.loads(z.read(INDEX))
         names = z.namelist()
         if len(set(n.casefold() for n in names)) != len(names) or set(names) != set(index) | {INDEX}:
-            raise ValueError("Index und Paketinhalt weichen ab.")
+            raise ValueError("Package contents differ from the index.")
         for key, h in index.items():
             dest = (root / key).resolve()
             if not dest.is_relative_to(root) or any(
                 not p or p in (".", "..") or ":" in p or "\\" in p for p in key.split("/")
             ):
-                raise ValueError("Ungültiger Dateipfad.")
+                raise ValueError("Invalid file path.")
             dest.parent.mkdir(parents=True, exist_ok=True)
             with z.open(key) as src, dest.open("xb") as f:
                 shutil.copyfileobj(src, f)
             with dest.open("rb") as f:
                 if checksum(f) != h:
-                    raise ValueError("Prüfsummenfehler: " + key)
+                    raise ValueError("Checksum mismatch: " + key)
         root.rename(target)
 
 

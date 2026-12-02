@@ -24,7 +24,7 @@ def sha(path):
 def create(a):
     job = new_path(a.job)
     if a.von > a.bis or not 1 <= a.skala <= 100:
-        raise ValueError("Bildbereich oder Skala ungültig.")
+        raise ValueError("Invalid frame range or scale.")
     with tempfile.TemporaryDirectory(dir=job.parent) as tmp:
         stage = Path(tmp) / "auftrag"
         stage.mkdir()
@@ -77,7 +77,7 @@ def inspect(db, job):
 
 def work(db, job, config, a):
     if a.max is not None and a.max < 1:
-        raise ValueError("--max muss positiv sein")
+        raise ValueError("--max must be positive")
     bad = inspect(db, job)["beschaedigt"]
     with db:
         for n in bad:
@@ -129,7 +129,7 @@ def work(db, job, config, a):
                     while True:
                         try:
                             if proc.wait(timeout=20):
-                                raise RuntimeError(f"Blender scheiterte bei Frame {n}.")
+                                raise RuntimeError(f"Blender failed at frame {n}.")
                             break
                         except subprocess.TimeoutExpired:
                             with db:
@@ -138,11 +138,11 @@ def work(db, job, config, a):
                                     (time.time() + 120, n, token),
                                 ).rowcount:
                                     proc.terminate()
-                                    raise RuntimeError("Auftrag wurde neu zugeteilt.")
+                                    raise RuntimeError("The job was reassigned.")
                 source = Path(tmp) / framefile(job, n).name
                 actual = json.loads((Path(tmp) / "frames.json").read_text("utf8"))
                 if actual["blender"] != config["blender"]:
-                    raise ValueError("Blender-Version weicht vom Renderauftrag ab.")
+                    raise ValueError("Blender version differs from the render job.")
                 with Image.open(source) as im:
                     im.verify()
                 fingerprint = sha(source)
@@ -152,7 +152,7 @@ def work(db, job, config, a):
                         "update frames set hash=?, sec=?, wartezeit=?, renderzeit=?, token=null, deadline=null where n=? and token=?",
                         (fingerprint, time.perf_counter() - start, waited, actual["total_render_seconds"], n, token),
                     ).rowcount:
-                        raise RuntimeError("Zuteilung abgelaufen.")
+                        raise RuntimeError("Frame lease expired.")
                     os.replace(source, framefile(job, n))
                 count += 1
         finally:
@@ -185,7 +185,7 @@ def main():
     db = sqlite3.connect((job / "auftrag.db").as_uri() + "?mode=rw", uri=True, timeout=45)
     config = json.loads(db.execute("select json from config").fetchone()[0])
     if sha(job / "szene.blend") != config["szene_sha256"]:
-        raise ValueError("Szenen-Prüfsumme stimmt nicht.")
+        raise ValueError("Scene checksum mismatch.")
     if a.action in ("arbeiter", "ersetzen"):
         with db:
             db.execute("begin immediate")
@@ -203,11 +203,11 @@ def main():
                 ).fetchone()[0]
                 != a.bis - a.von + 1
             ):
-                raise ValueError("Bildbereich außerhalb des Auftrags.")
+                raise ValueError("Frame range is outside the job.")
             if db.execute(
                 "select 1 from frames where n between ? and ? and deadline>?", (a.von, a.bis, time.time())
             ).fetchone():
-                raise ValueError("Bildbereich ist in Arbeit.")
+                raise ValueError("Frame range is already being processed.")
             db.execute(
                 "update frames set hash=null, sec=null, token=null,deadline=null, bereit=?, wartezeit=null, renderzeit=null where n between ? and ?",
                 (time.time(),a.von, a.bis),

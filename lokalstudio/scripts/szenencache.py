@@ -23,7 +23,7 @@ def main():
         ca = a.cache.resolve(strict=True)
         expected = json.loads((ca / "cache.json").read_text("utf8"))["sha256"]
         if digest(ca / "baustein.blend") != expected:
-            raise ValueError("Cache wurde verändert.")
+            raise ValueError("Cache contents have changed.")
         extra = [ca]
     with tempfile.TemporaryDirectory(dir=tar.parent) as temp:
         stage = Path(temp) / "produkt"

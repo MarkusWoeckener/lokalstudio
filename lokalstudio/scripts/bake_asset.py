@@ -14,14 +14,14 @@ def bake(source_name, folder, size):
     scene = bpy.context.scene
     original = scene.objects.get(source_name)
     if original is None or original.type != "MESH":
-        raise ValueError("Ein Mesh mit seinem vollständigen Objektnamen angeben.")
+        raise ValueError("Specify a mesh by its full object name.")
     graph = bpy.context.evaluated_depsgraph_get()
     evaluated = original.evaluated_get(graph)
     mesh = bpy.data.meshes.new_from_object(
         evaluated, preserve_all_data_layers=True, depsgraph=graph
     )
     if not mesh.polygons:
-        raise ValueError("Mesh enthält keine Flächen.")
+        raise ValueError("The mesh has no faces.")
     obj = bpy.data.objects.new(source_name + "-Export", mesh)
     scene.collection.objects.link(obj)
     obj.matrix_world = original.matrix_world.copy()
@@ -29,7 +29,7 @@ def bake(source_name, folder, size):
     for i, slot in enumerate(evaluated.material_slots):
         material = slot.material
         if not material or not material.node_tree:
-            raise ValueError("Jeder Materialslot braucht ein knotenbasiertes Material.")
+            raise ValueError("Each material slot needs a node-based material.")
         material = material.copy()
         mesh.materials[i] = material
         tree = material.node_tree
@@ -42,11 +42,11 @@ def bake(source_name, folder, size):
             None,
         )
         if not out or not out.inputs["Surface"].is_linked:
-            raise ValueError("Aktiver Materialausgang fehlt.")
+            raise ValueError("Missing active material output.")
         shader = out.inputs["Surface"].links[0].from_node
         if shader.type != "BSDF_PRINCIPLED":
             raise ValueError(
-                "Der Materialausgang muss direkt an einem Principled BSDF hängen."
+                "Connect a Principled BSDF directly to the material output."
             )
         for key, default in (
             ("Transmission Weight", 0),
@@ -58,11 +58,11 @@ def bake(source_name, folder, size):
                 or abs(shader.inputs[key].default_value - default) > 1e-6
             ):
                 raise ValueError(
-                    f"{material.name}: {key} benötigt einen eigenen Exportpfad."
+                    f"{material.name}: {key} requires its own export path."
                 )
         slots.append((tree, out, shader))
     if not slots:
-        raise ValueError("Das Objekt hat kein Material.")
+        raise ValueError("The object has no material.")
     source_uv = mesh.uv_layers.active
     # Unqualified UV and Texture Coordinate nodes must keep sampling the original layout.
     if source_uv:
@@ -134,7 +134,7 @@ def bake(source_name, folder, size):
             normal_space="TANGENT",
         )
         if "FINISHED" not in result:
-            raise RuntimeError(f"Backen fehlgeschlagen: {label}")
+            raise RuntimeError(f"Bake failed: {label}")
         for (tree, out, shader), (target, emit) in zip(slots, temp_nodes):
             if emit:
                 tree.nodes.remove(emit)
@@ -193,7 +193,7 @@ def bake(source_name, folder, size):
         export_tangents=True,
     )
     if "FINISHED" not in result:
-        raise RuntimeError("GLB-Export fehlgeschlagen.")
+        raise RuntimeError("GLB export failed.")
     mesh.calc_loop_triangles()
     (folder / "asset.json").write_text(
         json.dumps(

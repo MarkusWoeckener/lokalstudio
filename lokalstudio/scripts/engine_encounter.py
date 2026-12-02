@@ -78,11 +78,11 @@ def unity(target, editor, scripts):
              "-projectPath",target,"-executeMethod","StudioBuild.Run","-logFile",target/"build.log"]
     player = target/"Player/Encounter.exe"
     if run(editor,flags,target) or not player.is_file():
-        raise RuntimeError(f"Unity-Build fehlgeschlagen: {target/'build.log'}")
+        raise RuntimeError(f"Unity build failed. See {target/'build.log'}")
     capture = ["-batchmode","-screen-fullscreen","0","-screen-width","640","-screen-height","360",
                "-studio-capture",target/"frames","-logFile",target/"player.log"]
     if run(player,capture,target):
-        raise RuntimeError(f"Unity-Player fehlgeschlagen: {target/'player.log'}")
+        raise RuntimeError(f"Unity player failed. See {target/'player.log'}")
 
 
 def unreal(target, editor, scripts):
@@ -98,11 +98,11 @@ def unreal(target, editor, scripts):
         "r.DefaultFeature.AutoExposure=False\nr.DefaultFeature.MotionBlur=False\nr.AntiAliasingMethod=1\n")
     script = scripts/"unreal_encounter_assets.py"
     if private_run(editor,["-run=pythonscript","-script="+str(script),"-nullrhi"],project,target/"build.log"):
-        raise RuntimeError(f"Unreal-Aufbau fehlgeschlagen: {target/'build.log'}")
+        raise RuntimeError(f"Unreal setup failed. See {target/'build.log'}")
     if not (target/"Content/Film/PNG.uasset").is_file():
-        raise RuntimeError(f"Unreal-Preset fehlt: {target/'build.log'}")
+        raise RuntimeError(f"Unreal preset is missing. See {target/'build.log'}")
     if render(editor,project,"/Game/Film/Set","/Game/Film/Clip.Clip","/Game/Film/PNG.PNG",target/"render.log"):
-        raise RuntimeError(f"Unreal-Render fehlgeschlagen: {target/'render.log'}")
+        raise RuntimeError(f"Unreal render failed. See {target/'render.log'}")
 
 
 def main():
@@ -132,7 +132,7 @@ def main():
     build(target,editor.resolve(),Path(__file__).resolve().parent)
     frames=target/"frames"
     if any(not (frames/f"clip_{i:04}.png").is_file() for i in range(scene["length"])):
-        raise RuntimeError(f"Bildfolge unvollständig: {frames}")
+        raise RuntimeError(f"Incomplete frame sequence: {frames}")
     subprocess.run([str(ffmpeg),"-hide_banner","-loglevel","error","-n","-framerate",str(scene["fps"]),
         "-i",str(frames/"clip_%04d.png"),"-i",str(target/"cue.wav"),"-c:v","libx264",
         "-pix_fmt","yuv420p","-c:a","aac","-shortest",str(target/"Encounter.mp4")],check=True)

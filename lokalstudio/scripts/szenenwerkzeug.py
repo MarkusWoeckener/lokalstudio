@@ -1,4 +1,4 @@
-"""Blender-Welthimmel backen, Bewegungen vor dem Rendern prüfen und Mechanismen bauen."""
+"""Bake a Blender world sky, check motion before rendering or build mechanisms."""
 
 import argparse
 import json
@@ -24,7 +24,7 @@ def main():
     world.add_argument("ausgabe")
     a = cli.parse_args()
     if a.cmd == "himmel" and (a.breite < 16 or a.breite % 2):
-        cli.error("Gerade Panoramabreite ab 16 wählen.")
+        cli.error("Choose an even panorama width of at least 16.")
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         dest = Path(tmp) / "ergebnis"

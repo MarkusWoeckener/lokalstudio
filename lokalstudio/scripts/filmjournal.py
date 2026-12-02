@@ -20,9 +20,9 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("journal", type=Path)
     sub = cli.add_subparsers(dest="action", required=True)
-    ideas = sub.add_parser("ideen", help="Drei umsetzbare Konzepte vor Auswahl der Shotliste.")
-    ideas.add_argument("--motiv", default="eine unbekannte Form")
-    ideas.add_argument("--wirkung", default="Neugier")
+    ideas = sub.add_parser("ideen", help="Generate three feasible concepts before choosing the shot list.")
+    ideas.add_argument("--motiv", default="an unfamiliar shape")
+    ideas.add_argument("--wirkung", default="curiosity")
     new = sub.add_parser("start")
     new.add_argument("--idee", default="Eine Form wird durch Licht und Kamerabewegung lesbar.")
     new.add_argument("--ziel")
@@ -40,7 +40,7 @@ def main():
     ship.add_argument("--format", choices=["frei", "hoch", "quer", "quadrat"], default="frei")
     ship.add_argument("--datenschutz-geprueft", action="store_true")
     ship.add_argument(
-        "--restpunkte", default=None, help="Wie wurden zuvor offene Punkte erledigt oder akzeptiert?"
+        "--restpunkte", default=None, help="How were previous open findings resolved or accepted?"
     )
     studiorunden.arguments(sub)
     a = cli.parse_args()
@@ -50,35 +50,35 @@ def main():
         for look, licht, kamera, test in [
             (
                 "zimmer",
-                "weiches Fensterlicht",
-                "ruhige Halbtotale",
-                "Sind Material und Silhouette sofort lesbar?",
+                "soft window light",
+                "steady medium-wide shot",
+                "Can you recognize the material and silhouette immediately?",
             ),
             (
                 "nacht",
-                "seitliches Konturlicht",
-                "Detail mit späterer Schärfeverlagerung",
-                "Bleiben Vorder- und Hintergrund unterscheidbar?",
+                "rim light from the side",
+                "detail shot with a later focus pull",
+                "Can you distinguish the foreground from the background?",
             ),
             (
                 "orbital",
-                "leuchtender Kern",
-                "Totale mit langsamer Annäherung",
-                "Erklären Tür und Figur die Größe?",
+                "glowing core",
+                "wide shot with a slow push-in",
+                "Do the door and figure establish the scale?",
             ),
         ]:
             print(
-                f"{look} – {a.motiv}, beabsichtigte Wirkung {a.wirkung}. {licht}, {kamera}. Prüffrage: {test} Vorschau: atelier.py {look} NEUER_ORDNER"
+                f"{look} – {a.motiv}, intended effect: {a.wirkung}. {licht}, {kamera}. Review question: {test} Preview: atelier.py {look} NEW_DIRECTORY"
             )
         return
     if a.action == "start":
         plan = studiorunden.declared(a.auftrag) if a.auftrag else None
         if not a.ziel and plan is None:
-            cli.error("Ein Ziel oder einen Produktionsauftrag angeben.")
+            cli.error("Provide a goal or production brief.")
         a.journal.parent.mkdir(parents=True, exist_ok=True)
         a.journal.touch(exist_ok=False)
     elif not a.journal.is_file():
-        cli.error("Zuerst ein Journal anlegen.")
+        cli.error("Create a journal first.")
     now = datetime.now(timezone.utc).isoformat()
     with sqlite3.connect(a.journal, timeout=15) as db:
         if a.action == "start":
@@ -109,37 +109,37 @@ def main():
                 data["belege"].append({"datei": link, "sha256": digest(absolute)})
         else:
             if not a.datenschutz_geprueft:
-                cli.error("Für eine freigegebene Übergabe die menschliche Datenschutzprüfung bestätigen.")
+                cli.error("Confirm the human privacy review to approve the handoff.")
             plan = studiorunden.current(db)
             if plan is not None:
                 db.execute("begin immediate")
                 checkpoint = studiorunden.status(db, plan, a.journal.resolve().parent)
                 if checkpoint["status"] != "erfüllt":
-                    cli.error("Produktionsauftrag noch offen: " + json.dumps(checkpoint, ensure_ascii=False))
+                    cli.error("Production brief still open: " + json.dumps(checkpoint, ensure_ascii=False))
             rows = [
                 json.loads(raw)
                 for (raw,) in db.execute("select payload from events where action='runde' order by seq")
             ]
             if not rows and plan is None:
-                cli.error("Mindestens eine belegte Entscheidung wird benötigt.")
+                cli.error("Provide evidence for at least one decision.")
             if any(row["offen"] for row in rows) and not a.restpunkte:
-                cli.error("Die Behandlung der offenen Befunde angeben.")
+                cli.error("Describe how the open findings were addressed.")
             for row in rows:
                 for item in row["belege"]:
                     if digest(a.journal.resolve().parent / item["datei"]) != item["sha256"]:
-                        cli.error("Rundenbeleg hat sich geändert: " + item["datei"])
+                        cli.error("Review evidence changed: " + item["datei"])
             files = []
             for p in a.dateien:
                 if p.stat().st_size == 0:
-                    cli.error("Leere Datei: " + str(p))
+                    cli.error("Empty file: " + str(p))
                 item = dict(datei=p.name, bytes=p.stat().st_size, sha256=digest(p))
                 if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
                     with Image.open(p) as im:
                         w, h = im.size
                         if im.getexif().get(34853):
-                            cli.error("GPS-Metadaten enthalten: " + str(p))
+                            cli.error("GPS metadata found: " + str(p))
                         if not {"frei": True, "hoch": h > w, "quer": w > h, "quadrat": w == h}[a.format]:
-                            cli.error("Bildformat passt nicht: " + str(p))
+                            cli.error("Image format mismatch: " + str(p))
                         item["groesse"] = [w, h]
                         im.verify()
                 if p.suffix.lower() in (".mp4", ".mov", ".webm", ".mkv"):
@@ -150,7 +150,7 @@ def main():
                     item["medien"] = streams(p)
                     w, h = item["medien"]["bildgroesse"]
                     if not {"frei": True, "hoch": h > w, "quer": w > h, "quadrat": w == h}[a.format]:
-                        cli.error("Videoformat passt nicht: " + str(p))
+                        cli.error("Video format mismatch: " + str(p))
                     header = subprocess.run(
                         [ffmpeg(), "-hide_banner", "-i", str(p)],
                         capture_output=True,
@@ -161,7 +161,7 @@ def main():
                         r"(?im)^\s*(?:location(?:-[a-z]+)?|com\.apple\.quicktime\.location[^:]*|gps[^:]*)\s*:",
                         header,
                     ):
-                        cli.error("Standort-Metadaten im Video: " + str(p))
+                        cli.error("Location metadata in video: " + str(p))
                 files.append(item)
             data = dict(
                 dateien=files, datenschutz="manuell bestätigt", bildformat=a.format, restpunkte=a.restpunkte

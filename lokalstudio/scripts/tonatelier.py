@@ -115,7 +115,7 @@ def mix(plan, out):
             x = x.mean(axis=1)
         offset = round(RATE * c["bei"])
         if offset < 0 or offset >= frames:
-            raise ValueError("Cue außerhalb des Films")
+            raise ValueError("Cue outside the film")
         excess = len(x) - (frames - offset)
         if excess > 0:
             warnings.append(
@@ -128,13 +128,13 @@ def mix(plan, out):
                 )
             )
             print(
-                f"Warnung: {src.name} auf Spur {c['spur']} am Filmende um {excess / RATE:.4f} s gekürzt.",
+                f"Warning: {src.name} on track {c['spur']} was trimmed by {excess / RATE:.4f} s at the end of the film.",
                 file=sys.stderr,
             )
         x = x[: frames - offset]
         pan = np.linspace(c.get("pan", 0), c.get("pan_ende", c.get("pan", 0)), len(x))
         if np.any(abs(pan) > 1) or c.get("meter", 1) <= 0:
-            raise ValueError("Stereoposition oder Abstand ungültig.")
+            raise ValueError("Invalid stereo position or distance.")
         theta = np.pi * (pan + 1) / 4
         v = 10 ** (c.get("db", 0) / 20) / max(1, c.get("meter", 1))
         stem = c["spur"]
@@ -143,14 +143,14 @@ def mix(plan, out):
             or stem.casefold() == "mischung"
             or any(k != stem and k.casefold() == stem.casefold() for k in stems)
         ):
-            raise ValueError("Einen eindeutigen Spurnamen außer 'mischung' verwenden.")
+            raise ValueError("Use a unique track name other than 'mischung'.")
         if stem not in stems:
             stems[stem] = np.zeros((frames, 2))
         stems[stem][offset : offset + len(x)] += np.column_stack([np.cos(theta) * x, np.sin(theta) * x]) * v
         events.append(dict(spur=stem, datei=src.name, bei=offset / RATE, ende=(offset + len(x)) / RATE))
         sourcefiles.add(str(src))
     if not stems:
-        raise ValueError("Leere Cue-Liste.")
+        raise ValueError("The cue list is empty.")
     total = sum(stems.values())
     gain = min(1, 0.95 / max(np.max(abs(total)), max(np.max(abs(x)) for x in stems.values()), 1e-9))
     analysis = {}
@@ -189,7 +189,7 @@ def mix(plan, out):
 
 def beats(path, cuts, bpb):
     if bpb < 1:
-        raise ValueError("Ungültige Taktart")
+        raise ValueError("Invalid time signature")
     x = load(path)
     if x.ndim == 2:
         x = x.mean(axis=1)
@@ -198,7 +198,7 @@ def beats(path, cuts, bpb):
     energy = np.sqrt(np.mean(x[: n * hop].reshape(-1, hop) ** 2, axis=1))
     delta = np.maximum(0, np.diff(energy, prepend=0))
     if len(delta) < 3 or delta.max() < 1e-6:
-        raise ValueError("Kein auswertbares Signal")
+        raise ValueError("No analyzable signal")
     peaks = (
         signal.find_peaks(
             np.r_[0, delta, 0], distance=round(0.14 * RATE / hop), prominence=delta.max() * 0.08
@@ -207,7 +207,7 @@ def beats(path, cuts, bpb):
     )
     times = peaks * hop / RATE
     if len(times) < 4:
-        raise ValueError("Weniger als vier messbare Anschläge.")
+        raise ValueError("Fewer than four measurable onsets.")
     beats = np.diff(times)
     period = float(np.median(beats))
     plausible = beats[(beats > 0.7 * period) & (beats < 1.3 * period)]
@@ -235,14 +235,14 @@ def beats(path, cuts, bpb):
 def arrange(path, sections, dest, beats_per_bar, downbeat, fade_ms, tempo):
     """Select and reorder inclusive bar ranges from one recording using measured onsets."""
     if fade_ms < 0 or fade_ms > 100:
-        raise ValueError("Randblende zwischen 0 und 100 ms angeben.")
+        raise ValueError("Specify an edge fade from 0 to 100 ms.")
     track = load(path)
     grid = beats(path, [], beats_per_bar)
     onsets = np.asarray(grid["gemessene_anschlaege"])
     bpm = grid["bpm"]
     if tempo is not None:
         if not 10 <= tempo <= 400:
-            raise ValueError("Tempo zwischen 10 und 400 BPM angeben.")
+            raise ValueError("Specify a tempo from 10 to 400 BPM.")
         bpm = tempo
     elif bpm > 200:
         # Closely spaced drum strokes are commonly subdivisions of the intended beat.
@@ -252,7 +252,7 @@ def arrange(path, sections, dest, beats_per_bar, downbeat, fade_ms, tempo):
     tolerance = min(period * 0.18, 0.09)
     origin = onsets[0] if downbeat is None else onsets[np.argmin(abs(onsets - downbeat))]
     if downbeat is not None and abs(origin - downbeat) > tolerance:
-        raise ValueError("Kein gemessener Anschlag nahe der vorgegebenen Eins.")
+        raise ValueError("No measured onset near the specified downbeat.")
 
     def boundary(bar, allow_end=False):
         expected = origin + (bar - 1) * beats_per_bar * period
@@ -261,13 +261,13 @@ def arrange(path, sections, dest, beats_per_bar, downbeat, fade_ms, tempo):
             return round(actual * RATE), "Anschlag"
         if allow_end and abs(expected - len(track) / RATE) <= tolerance:
             return len(track), "Dateiende am Raster"
-        raise ValueError(f"Keine belegte Taktgrenze für Takt {bar} bei {expected:.3f} s.")
+        raise ValueError(f"No confirmed boundary for bar {bar} at {expected:.3f} s.")
 
     result, edits, position = [], [], 0
     for section in sections:
         a, b = map(int, section.split(":"))
         if a < 1 or b < a:
-            raise ValueError("Abschnitte als erster:letzter Takt ab 1 angeben.")
+            raise ValueError("Specify sections as first:last bar, starting at 1.")
         begin, source_begin = boundary(a)
         end, source_end = boundary(b + 1, allow_end=True)
         piece = track[begin:end].astype(float, copy=True)
@@ -326,24 +326,24 @@ def main():
     edit.add_argument("--dauer", required=True, type=float)
     edit.add_argument("--schnitt", required=True, nargs="+", type=float)
     arr = s.add_parser(
-        "arrangement", help="Musikabschnitte in gewünschter Reihenfolge auf Taktgrenzen schneiden"
+        "arrangement", help="Cut music sections at bar boundaries in the requested order"
     )
     arr.add_argument("wav", type=Path)
     arr.add_argument("ausgabe")
     arr.add_argument("--takte", nargs="+", required=True, metavar="VON:BIS")
     arr.add_argument("--schlaege", type=int, default=4)
-    arr.add_argument("--eins", type=float, help="Zeit der ersten zu zählenden Eins in Sekunden")
+    arr.add_argument("--eins", type=float, help="Time in seconds of the first downbeat to count")
     arr.add_argument(
         "--bpm",
         type=float,
-        help="Tempo bei mehrdeutiger Zählzeit; Schnittgrenzen werden am Anschlag geprüft.",
+        help="Tempo for an ambiguous beat. Cut boundaries are checked against detected onsets.",
     )
     arr.add_argument("--randblende-ms", type=float, default=4)
-    online = s.add_parser("quellensuche", help="Freie Audioaufnahmen in Wikimedia Commons suchen")
+    online = s.add_parser("quellensuche", help="Search Wikimedia Commons for freely licensed audio recordings")
     online.add_argument("suchtext")
     online.add_argument("--anzahl", type=int, default=10)
     imp = s.add_parser(
-        "quelle-laden", help="Original und WAV mit überprüften Quellenangaben lokal speichern"
+        "quelle-laden", help="Save the original and WAV locally with verified source details"
     )
     imp.add_argument("pageid", type=int)
     imp.add_argument("ausgabe")
@@ -366,7 +366,7 @@ def main():
         y = y.mean(axis=1) if y.ndim == 2 else y
         if len(x) != len(y) or len(x) < RATE or np.max(np.abs(x)) < 0.001:
             raise ValueError(
-                "Zeitgleiche, gleich lange Sprachreferenz und Mischung über mindestens eine Sekunde erforderlich."
+                "Provide time-aligned speech reference and mix of equal duration, at least one second long."
             )
         print(json.dumps(dict(stoi=float(stoi(x, y, RATE)), sekunden=len(x) / RATE)))
     elif a.cmd == "suche":
@@ -387,7 +387,7 @@ def main():
         length = round(a.dauer * RATE)
         edges = np.asarray(a.schnitt)
         if length <= 0 or length > len(x) or np.any(edges < 0) or np.any(edges > a.dauer):
-            raise ValueError("Schnittzeiten und Dauer prüfen.")
+            raise ValueError("Check cut times and duration.")
         times = np.array(beats(a.wav, [], 4)["gemessene_anschlaege"])
         offsets = sorted(
             {
@@ -406,7 +406,7 @@ def main():
             if len(inside):
                 choices.append((float(np.mean(np.min(abs(edges[:, None] - inside), axis=1))), offset))
         if not choices:
-            raise ValueError("Kein Ausschnitt mit gemessenen Anschlägen.")
+            raise ValueError("No excerpt contains measured onsets.")
         cost, start = min(choices)
         save(new_path(a.ausgabe), x[start : start + length])
         print(json.dumps(dict(varianten=len(choices), start_s=start / RATE, schnittfehler_mittel_s=cost)))

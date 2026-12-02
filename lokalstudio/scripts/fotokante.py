@@ -1,4 +1,4 @@
-"""Fotokante entlang einer groben Führungslinie subpixelgenau suchen und gegen registrierte Masken messen."""
+"""Find a photo edge along a guide line with subpixel precision and compare it with registered masks."""
 
 import argparse
 import csv
@@ -15,7 +15,7 @@ from studio import digest, new_path
 def track(lum, guide, range_px, step, polarity):
     lengths = np.hypot(*np.diff(guide, axis=0).T)
     if len(guide) < 2 or np.any(lengths < 1e-6):
-        raise ValueError("Führung braucht mindestens zwei verschiedene, aufeinanderfolgende Punkte.")
+        raise ValueError("The guide needs at least two distinct consecutive points.")
     arc = np.r_[0, np.cumsum(lengths)]
     along = np.linspace(0, arc[-1], max(2, int(np.ceil(arc[-1] / step)) + 1))
     center = np.column_stack([np.interp(along, arc, guide[:, axis]) for axis in (0, 1)])
@@ -50,7 +50,7 @@ def track(lum, guide, range_px, step, polarity):
     idx = np.arange(len(seq))
     result = locations[idx, seq]
     if np.any(result < 0) or np.any(result[:, 0] >= lum.shape[1]) or np.any(result[:, 1] >= lum.shape[0]):
-        raise ValueError("Kante außerhalb des Fotos.")
+        raise ValueError("Edge outside the photo.")
     return result, strength[idx, seq]
 
 
@@ -59,23 +59,23 @@ def measure(mask, points, size, channel):
         im = ImageOps.exif_transpose(im)
         factor = im.width / size[0]
         if abs(im.height / size[1] - factor) > 1e-6:
-            raise ValueError("Maske benötigt identischen Bildausschnitt und Seitenverhältnis.")
+            raise ValueError("Use the same crop and aspect ratio for the mask.")
         has_alpha = "A" in im.getbands() or "transparency" in im.info
         if channel == "alpha":
             if not has_alpha:
-                raise ValueError(f"Alphakanal fehlt: {mask}")
+                raise ValueError(f"Missing alpha channel: {mask}")
             plane = im.convert("RGBA").getchannel("A")
         elif channel in (None, "hell", "dunkel"):
             if has_alpha and channel is None and im.convert("RGBA").getchannel("A").getextrema()[0] < 255:
-                raise ValueError(f"Transparente Maske: kanal als alpha, hell oder dunkel angeben: {mask}")
+                raise ValueError(f"Transparent mask: set kanal to alpha, hell or dunkel: {mask}")
             plane = im.convert("L")
         else:
-            raise ValueError("Maskenkanal als alpha, hell oder dunkel angeben.")
+            raise ValueError("Select a mask channel: alpha, hell or dunkel.")
         inside = np.asarray(plane) >= 128
         if channel == "dunkel":
             inside = ~inside
     if not inside.any() or inside.all():
-        raise ValueError("Maske enthält keine Objektgrenze.")
+        raise ValueError("The mask contains no object boundary.")
     # Distances to the half-pixel contour, positive outside the projected mesh.
     field = np.where(
         inside, 0.5 - ndimage.distance_transform_edt(inside), ndimage.distance_transform_edt(~inside) - 0.5
@@ -101,7 +101,7 @@ def main():
     target = new_path(a.ziel)
     foto_hash = digest(a.foto)
     if "foto_sha256" in plan and foto_hash != plan["foto_sha256"]:
-        raise ValueError("Das Fotobild weicht von der im Plan angegebenen Prüfsumme ab.")
+        raise ValueError("Photo checksum does not match the plan.")
     with Image.open(a.foto) as source:
         im = ImageOps.exif_transpose(source).convert("RGB")
     guide = np.array(plan["punkte_px"], dtype=float)
@@ -115,19 +115,19 @@ def main():
         or np.any(guide[:, 0] >= im.width)
         or np.any(guide[:, 1] >= im.height)
     ):
-        raise ValueError("Ungültige Führungslinie in Fotopixeln.")
+        raise ValueError("Invalid guide line in photo pixel coordinates.")
     if (
         not 0 < radius <= 32
         or not math.isfinite(step) or step <= 0
         or plan.get("richtung", "beide") not in ("beide", "hell", "dunkel")
     ):
-        raise ValueError("Suchradius, Kantenrichtung oder Abtastabstand ungültig.")
+        raise ValueError("Invalid search radius, edge direction or sample spacing.")
     pts, strength = track(
         np.asarray(im.convert("L"), float), guide, radius, step, plan.get("richtung", "beide")
     )
     cutoff = plan.get("min_gradient", 3)
     if not math.isfinite(cutoff) or cutoff <= 0:
-        raise ValueError("min_gradient muss positiv und endlich sein.")
+        raise ValueError("min_gradient must be positive and finite.")
     ok = strength >= cutoff
     samples = {"x_foto_px": pts[:, 0], "y_foto_px": pts[:, 1], "gradient": strength, "gueltig": ok}
     report = {}
@@ -135,13 +135,13 @@ def main():
     criteria = plan.get("abnahme", {})
     for name, spec in plan.get("masken", {}).items():
         if name in samples:
-            raise ValueError("Maskenname kollidiert mit einer Messspalte.")
+            raise ValueError("Mask name conflicts with a measurement column.")
         if isinstance(spec, str):
             spec = {"datei": spec}
         path = a.plan.parent / spec["datei"]
         sha = digest(path)
         if "sha256" in spec and spec["sha256"] != sha:
-            raise ValueError(f"Geänderte Maskendatei: {name}")
+            raise ValueError(f"Mask file changed: {name}")
         sources[name] = dict(datei=str(path.resolve()), sha256=sha, kanal=spec.get("kanal"))
         d = measure(path, pts, im.size, spec.get("kanal"))
         samples[name] = d
@@ -158,21 +158,21 @@ def main():
     coverage = float(ok.mean())
     findings = []
     if not ok.any():
-        findings.append("Keine auswertbare Fotokante.")
+        findings.append("No measurable photo edge.")
     if "abnahme" in plan:
         if not isinstance(criteria, dict) or set(criteria) - {"min_anteil", "masken"} or not criteria:
-            raise ValueError("Abnahme erwartet min_anteil und/oder benannte Maskengrenzen.")
+            raise ValueError("For acceptance, specify min_anteil or named mask limits, or both.")
         min_coverage = criteria.get("min_anteil", 1)
         if not 0 < min_coverage <= 1:
-            raise ValueError("min_anteil muss größer als 0 und höchstens 1 sein.")
+            raise ValueError("min_anteil must be greater than 0 and at most 1.")
         if coverage < min_coverage:
-            findings.append(f"Zu wenig belegte Kontur: {coverage:.1%} von geforderten {min_coverage:.1%}.")
+            findings.append(f"Insufficient contour coverage: {coverage:.1%}, required {min_coverage:.1%}.")
         for name, limits in criteria.get("masken", {}).items():
             if name not in report or not limits or set(limits) - {"median_px", "p95_px", "max_px"}:
-                raise ValueError("Unbekannte Abnahmemaske oder Distanzgrenze.")
+                raise ValueError("Unknown acceptance mask or distance limit.")
             for metric, limit in limits.items():
                 if not math.isfinite(limit) or limit < 0:
-                    raise ValueError("Distanzgrenzen müssen endlich und nichtnegativ sein.")
+                    raise ValueError("Distance limits must be finite and nonnegative.")
                 if report[name] is not None and report[name][metric] > limit:
                     findings.append(f"{name}: {metric} = {report[name][metric]:.2f} > {limit:.2f}")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
@@ -195,7 +195,7 @@ def main():
             "utf8",
         )
         dest.rename(target)
-    print(f"{int(ok.sum())}/{len(ok)} gültige Konturpunkte." + (" " + " ".join(findings) if findings else ""))
+    print(f"{int(ok.sum())}/{len(ok)} valid contour points." + (" " + " ".join(findings) if findings else ""))
     return 2 if findings else 0
 
 

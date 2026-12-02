@@ -52,13 +52,13 @@ def main():
     command = [str(editor), "-batchmode", "-nographics", "-silent-crashes", "-quit",
                "-projectPath", str(project), "-executeMethod", "StudioImport.Run",
                "-logFile", str(log), "-upmNoDefaultPackages"]
-    print(f"Unity-Import: {project}\nProtokoll: {log}", flush=True)
+    print(f"Unity import: {project}\nLog: {log}", flush=True)
     process = subprocess.run(command, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if process.returncode or not report.is_file():
-        raise SystemExit(f"Unity-Import unbestätigt (Exit {process.returncode}). Details in {log}")
+        raise SystemExit(f"Unity import could not be verified (exit {process.returncode}). See {log}")
     result = json.loads(report.read_text(encoding="utf-8-sig"))
     if result["triangles"] < 1 or result["renderers"] < 1:
-        raise SystemExit(f"Unbrauchbares Importergebnis: {result}")
+        raise SystemExit(f"Unusable import result: {result}")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

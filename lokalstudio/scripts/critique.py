@@ -1,4 +1,4 @@
-"""Vergleicht gleich gerahmte Renderbilder regional. Benötigt nur Pillow."""
+"""Compare regions in identically framed renders. Requires Pillow."""
 
 import argparse
 import hashlib
@@ -14,7 +14,7 @@ from PIL import Image, ImageChops, ImageOps, ImageStat
 def nonnegative(value):
     number = float(value)
     if not math.isfinite(number) or number < 0:
-        raise argparse.ArgumentTypeError("Endliche, nichtnegative Zahl erwartet.")
+        raise argparse.ArgumentTypeError("Specify a finite, nonnegative number.")
     return number
 
 
@@ -22,23 +22,23 @@ def load_image(path, expected):
     source = path.read_bytes()
     checksum = hashlib.sha256(source).hexdigest()
     if expected is not None and expected.lower() != checksum:
-        raise ValueError(f"Die angegebene SHA-256-Prüfsumme passt nicht zu {path}.")
+        raise ValueError(f"The supplied SHA-256 checksum does not match {path}.")
     with Image.open(io.BytesIO(source)) as image:
         if image.mode not in ("RGB", "RGBA", "L", "LA"):
-            raise ValueError(f"{path}: 8-Bit-RGB- oder Graustufenbild erwartet.")
+            raise ValueError(f"{path}: Expected an 8-bit RGB or grayscale image.")
         if image.info.get("transparency") is not None or (
             "A" in image.getbands() and image.getchannel("A").getextrema()[0] < 255
         ):
-            raise ValueError(f"{path}: Transparenz zuerst auf denselben Hintergrund legen.")
+            raise ValueError(f"{path}: Composite transparency onto the same background first.")
         return ImageOps.exif_transpose(image).convert("RGB"), checksum
 
 
 def regions(specs, width, height):
     if not specs:
-        rows = ("oben", "mittig", "unten")
-        columns = ("links", "zentral", "rechts")
+        rows = ("top", "middle", "bottom")
+        columns = ("left", "center", "right")
         if width < 6 or height < 6:
-            raise ValueError("Das 3×3-Raster erfordert mindestens 6×6 Pixel.")
+            raise ValueError("The 3×3 grid requires at least 6×6 pixels.")
         return [
             (f"{row} {column}", (x*width//3, y*height//3, (x+1)*width//3, (y+1)*height//3))
             for y, row in enumerate(rows) for x, column in enumerate(columns)
@@ -50,12 +50,12 @@ def regions(specs, width, height):
             name, coordinates = spec.rsplit(":", 1)
             x, y, w, h = map(int, coordinates.split(","))
         except ValueError:
-            raise ValueError(f"Ungültige Region {spec!r}. Erwartet NAME:X,Y,BREITE,HOEHE.") from None
+            raise ValueError(f"Invalid region {spec!r}. Expected NAME:X,Y,WIDTH,HEIGHT.") from None
         name = name.strip()
         if not name or name in result:
-            raise ValueError(f"Eindeutigen, nichtleeren Regionsnamen angeben: {spec!r}")
+            raise ValueError(f"Provide a unique, nonempty region name: {spec!r}")
         if x < 0 or y < 0 or w < 2 or h < 2 or x+w > width or y+h > height:
-            raise ValueError(f"Region {spec!r} muss mindestens 2×2 Pixel umfassen und im Bild liegen.")
+            raise ValueError(f"Region {spec!r} must cover at least 2×2 pixels and fit within the image.")
         result[name] = (x, y, x+w, y+h)
     return list(result.items())
 
@@ -92,15 +92,15 @@ def compare_region(name, box, reference, candidate, args):
                 "candidate": after[key], "change": change, "threshold": limit,
             })
 
-    delta("brightness", args.brightness, "Gestaltung", "Mittlere Bildhelligkeit", True)
-    delta("contrast", args.contrast, "Gestaltung", "Helligkeitskontrast", True)
+    delta("brightness", args.brightness, "Composition", "Mean brightness", True)
+    delta("contrast", args.contrast, "Composition", "Brightness contrast", True)
     edge_limit = max(args.edge_floor, before["edges"]*args.edge_percent/100)
-    delta("edges", edge_limit, "Realismus und Detail", "Lokale Kantenstärke", True)
-    delta("dark_pct", args.clipping, "Technik", "Zunahme sehr dunkler Bildpunkte (Prozentpunkte)")
-    delta("light_pct", args.clipping, "Technik", "Zunahme sehr heller Bildpunkte (Prozentpunkte)")
+    delta("edges", edge_limit, "Realism and detail", "Local edge strength", True)
+    delta("dark_pct", args.clipping, "Technical", "Increase in very dark pixels (percentage points)")
+    delta("light_pct", args.clipping, "Technical", "Increase in very bright pixels (percentage points)")
     if rgb_error > args.difference:
         findings.append({
-            "role": "Technik", "measure": "rgb_mae", "title": "Mittlere absolute RGB-Differenz",
+            "role": "Technical", "measure": "rgb_mae", "title": "Mean absolute RGB difference",
             "reference": 0, "candidate": rgb_error, "change": rgb_error, "threshold": args.difference,
         })
     return {"region": name, "box_xyxy": box, "reference": before, "candidate": after,
@@ -110,53 +110,53 @@ def compare_region(name, box, reference, candidate, args):
 def as_text(report):
     regions_with_findings = [item for item in report["regions"] if item["findings"]]
     lines = [
-        f"Bildkritik – {report['finding_count']} Messabweichungen in {len(regions_with_findings)} "
-        f"von {len(report['regions'])} geprüften Regionen.",
-        f"Referenz: {report['reference']}", f"Kandidat: {report['candidate']}",
-        f"Bildgröße: {report['size'][0]} × {report['size'][1]} Pixel.",
+        f"Image review – {report['finding_count']} measurements outside tolerance in {len(regions_with_findings)} "
+        f"of {len(report['regions'])} regions checked.",
+        f"Reference: {report['reference']}", f"Candidate: {report['candidate']}",
+        f"Image size: {report['size'][0]} × {report['size'][1]} pixels.",
     ]
     for region in regions_with_findings:
         x, y, right, bottom = region["box_xyxy"]
-        lines.append(f"\n{region['region']} (links {x}, oben {y}, {right-x} × {bottom-y} Pixel)")
+        lines.append(f"\n{region['region']} (left {x}, top {y}, {right-x} × {bottom-y} pixels)")
         for finding in region["findings"]:
             lines.append(f"- {finding['role']} – {finding['title']}: {finding['reference']:.2f} → "
-                         f"{finding['candidate']:.2f}, Änderung {finding['change']:+.2f}, "
-                         f"Toleranz {finding['threshold']:.2f}.")
+                         f"{finding['candidate']:.2f}, change {finding['change']:+.2f}, "
+                         f"tolerance {finding['threshold']:.2f}.")
     if not regions_with_findings:
-        lines.append("Alle Messwerte der geprüften Regionen liegen innerhalb der Vergleichstoleranzen.")
-    lines += ["", "Einordnung: Die Zahlen beschreiben Unterschiede zur Referenz. Kantenstärke reagiert "
-              "auch auf Rauschen, Textur und Bewegung. Bildgestaltung, Materialplausibilität und historische "
-              "Richtigkeit benötigen eine Beurteilung am vorgesehenen Motiv."]
+        lines.append("All measurements in the selected regions are within tolerance.")
+    lines += ["", "The measurements describe differences from the reference. Noise, texture and movement "
+              "also affect edge strength. Assess composition, material plausibility and historical "
+              "accuracy against the intended subject."]
     return "\n".join(lines) + "\n"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("reference", type=Path, help="Referenzbild")
-    parser.add_argument("candidate", type=Path, help="Kandidatenbild")
-    parser.add_argument("--region", action="append", default=[], metavar="NAME:X,Y,BREITE,HOEHE")
-    parser.add_argument("--report", type=Path, help="Textbericht als UTF-8 speichern")
-    parser.add_argument("--json", type=Path, help="Alle Messwerte und Schwellen als JSON speichern")
-    parser.add_argument("--referenz-sha256", help="Erwartete Prüfsumme der Referenz")
-    parser.add_argument("--kandidat-sha256", help="Erwartete Prüfsumme des Kandidaten")
+    parser.add_argument("reference", type=Path, help="Reference image")
+    parser.add_argument("candidate", type=Path, help="Candidate image")
+    parser.add_argument("--region", action="append", default=[], metavar="NAME:X,Y,WIDTH,HEIGHT")
+    parser.add_argument("--report", type=Path, help="Save the text report as UTF-8")
+    parser.add_argument("--json", type=Path, help="Save all measurements and thresholds as JSON")
+    parser.add_argument("--referenz-sha256", help="Expected checksum of the reference")
+    parser.add_argument("--kandidat-sha256", help="Expected checksum of the candidate")
     for name, default, help_text in (
-        ("brightness", 12, "Mittlere Helligkeit, Stufen"),
-        ("contrast", 8, "Helligkeitsstreuung, Stufen"),
-        ("edge-percent", 35, "Kantenstärke, Prozent der Referenz"),
-        ("edge-floor", 0.8, "Mindesttoleranz der Kantenstärke, Stufen"),
-        ("difference", 12, "Mittlere absolute RGB-Differenz, Stufen"),
-        ("clipping", 3, "Zunahme sehr heller/dunkler Bildpunkte, Prozentpunkte"),
+        ("brightness", 12, "Mean brightness in levels"),
+        ("contrast", 8, "Brightness standard deviation in levels"),
+        ("edge-percent", 35, "Edge strength as a percentage of the reference"),
+        ("edge-floor", 0.8, "Minimum edge-strength tolerance in levels"),
+        ("difference", 12, "Mean absolute RGB difference in levels"),
+        ("clipping", 3, "Increase in very bright or dark pixels in percentage points"),
     ):
-        parser.add_argument("--"+name, default=default, type=nonnegative, help=f"{help_text} (Standard {default})")
+        parser.add_argument("--"+name, default=default, type=nonnegative, help=f"{help_text} (default: {default})")
     args = parser.parse_args()
     try:
         targets = [path.resolve() for path in (args.report, args.json) if path]
         if len(set(targets)) != len(targets) or set(targets) & {args.reference.resolve(), args.candidate.resolve()}:
-            raise ValueError("Berichtsdateien brauchen eigene Pfade, getrennt von den Eingabebildern.")
+            raise ValueError("Choose distinct report paths separate from the input images.")
         reference, reference_sha = load_image(args.reference, args.referenz_sha256)
         candidate, candidate_sha = load_image(args.candidate, args.kandidat_sha256)
         if reference.size != candidate.size:
-            raise ValueError(f"Abmessungen unterscheiden sich: {reference.size} und {candidate.size}.")
+            raise ValueError(f"Image dimensions differ: {reference.size} and {candidate.size}.")
         checked = [compare_region(name, box, reference, candidate, args)
                    for name, box in regions(args.region, *reference.size)]
         count = sum(len(item["findings"]) for item in checked)
@@ -172,7 +172,7 @@ def main():
             args.json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(output, end="")
     except (ValueError, OSError) as error:
-        parser.exit(2, f"Bildkritik: {error}\n")
+        parser.exit(2, f"Image review: {error}\n")
     return int(count > 0)
 
 

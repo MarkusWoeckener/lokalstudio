@@ -19,12 +19,12 @@ def vertices(scene, names):
     for name in names:
         source = scene.objects.get(name)
         if not source or source.type != "MESH" or name not in bpy.context.view_layer.objects:
-            raise ValueError(f"Motiv-Mesh fehlt im aktiven View-Layer: {name}")
+            raise ValueError(f"Subject mesh missing from the active view layer: {name}")
         obj = source.evaluated_get(deps)
         mesh = obj.to_mesh()
         try:
             if not mesh.vertices:
-                raise ValueError(f"Motiv-Mesh enthält keine Vertices: {name}")
+                raise ValueError(f"Subject mesh has no vertices: {name}")
             xyz = np.empty(3 * len(mesh.vertices), dtype=np.float32)
             mesh.vertices.foreach_get("co", xyz)
             transform = np.asarray(obj.matrix_world)
@@ -47,7 +47,7 @@ def new_camera(scene):
 def optics(scene, plan, points):
     source = scene.objects.get(plan["kamera"]) if plan["kamera"] else scene.camera
     if not source or source.type != "CAMERA" or source.data.type != "PERSP":
-        raise ValueError("Die Optikplanung benötigt eine Perspektivkamera.")
+        raise ValueError("Lens planning requires a perspective camera.")
     source = source.evaluated_get(bpy.context.evaluated_depsgraph_get())
     pose = source.matrix_world.normalized().copy()
     sensor = source.data.sensor_width
@@ -57,11 +57,11 @@ def optics(scene, plan, points):
     depths = -local[:, 2]
     near, far = float(depths.min()), float(depths.max())
     if near <= clips[0] or far >= clips[1]:
-        raise ValueError("Motiv liegt teilweise außerhalb der Kameratiefe.")
+        raise ValueError("Part of the subject is outside the camera depth range.")
     xy = local[:, :2] / depths[:, None]
     width = float(np.ptp(xy[:, 0]))
     if width <= 1e-12:
-        raise ValueError("Motiv hat keine projizierte Breite.")
+        raise ValueError("The projected subject width is zero.")
     lens = plan["bildbreite"] * sensor / width
     # Focus midway in reciprocal depth so both endpoints have equal geometric blur.
     focus = 2 / (1 / near + 1 / far)
@@ -80,14 +80,14 @@ def optics(scene, plan, points):
         math.isclose(a, b, rel_tol=1e-5)
         for a, b in ((lens, cd.lens), (fstop, cd.dof.aperture_fstop), (focus, cd.dof.focus_distance))
     ):
-        raise ValueError("Die errechnete Optik liegt außerhalb des Blender-Wertebereichs.")
+        raise ValueError("The calculated lens setting is outside the range supported by Blender.")
     # Use Blender's frame plane including lens shift and pixel aspect ratio.
     corners = np.array([tuple(c) for c in cd.view_frame(scene=scene)])
     box = corners[:, :2] / -corners[:, 2:]
     uv = (xy - box.min(axis=0)) / np.ptp(box, axis=0)
     if uv.min() < -1e-5 or uv.max() > 1.00001:
         raise ValueError(
-            "Die gewünschte Breite schneidet das Motiv an. Kamera neu ausrichten oder kleinere Breite wählen."
+            "The requested width crops the subject. Reframe the camera or choose a smaller width."
         )
     scene.frame_start = scene.frame_end = scene.frame_current
     return dict(
@@ -112,7 +112,7 @@ def apply_look(scene, card, points):
         or len(card["fahrt"]) != 3
         or any(not math.isfinite(v) or v <= 0 for v in card["fahrt"])
     ):
-        raise ValueError("Motivausdehnung und drei positive Kameraabstände erforderlich.")
+        raise ValueError("Provide the subject extent and three positive camera distances.")
     for obj in scene.objects:
         if obj.type == "LIGHT":
             clear_channels(obj, {"hide_render"})
@@ -158,7 +158,7 @@ file = dest / "entwurf.json"
 config = json.loads(file.read_text("utf8"))
 s = bpy.context.scene
 if s.render.use_border or s.render.use_multiview:
-    raise ValueError("Eine unbeschnittene Einzelkameraszene wählen.")
+    raise ValueError("Choose an uncropped scene with a single camera.")
 s.frame_set(
     s.frame_start
     if config["modus"] == "lookwahl"

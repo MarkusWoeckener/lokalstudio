@@ -5,9 +5,9 @@ import {origin,studioBrowser,studioPage} from "./browser.mjs";
 
 const {values,positionals}=parseArgs({allowPositionals:true,options:{top:{type:"boolean"},front:{type:"boolean"}}});
 if(positionals.length<1||positionals.length>2||path.extname(positionals[0]).toLowerCase()!==".glb")
-  throw Error("Aufruf: node poster.mjs modell.glb [modell.jpg] [--top|--front]");
+  throw Error("Usage: node poster.mjs model.glb [model.jpg] [--top|--front]");
 const [model,dest=model.slice(0,-4)+".jpg"]=positionals;
-if(!/\.jpe?g$/i.test(dest))throw Error("JPEG-Endung erforderlich.");
+if(!/\.jpe?g$/i.test(dest))throw Error("Choose an output filename ending in .jpg or .jpeg.");
 const browser=await studioBrowser();
 try {
   const {page}=await studioPage(browser,{model});

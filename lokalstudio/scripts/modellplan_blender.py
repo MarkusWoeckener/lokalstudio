@@ -26,12 +26,12 @@ for step in data["schritte"]:
             if name not in vertices:
                 source = scene.objects.get(name)
                 if source is None or name not in bpy.context.view_layer.objects or source.type != "MESH":
-                    raise ValueError("Benanntes Mesh fehlt im aktuellen View-Layer: " + name)
+                    raise ValueError("Named mesh missing from the current view layer: " + name)
                 obj = source.evaluated_get(graph)
                 mesh = obj.to_mesh()
                 try:
                     if not len(mesh.vertices):
-                        raise ValueError("Leeres Mesh: " + name)
+                        raise ValueError("Empty mesh: " + name)
                     coords = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
                     mesh.vertices.foreach_get("co", coords)
                     transform = np.asarray(obj.matrix_world)

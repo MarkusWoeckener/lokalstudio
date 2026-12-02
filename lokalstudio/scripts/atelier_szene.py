@@ -243,7 +243,7 @@ def ocean(water, foam):
     length = float(welt.get("wellenlaenge_m", 2.6))
     amplitude = float(welt.get("amplitude_m", 0.18))
     if length <= 0.7 or amplitude <= 0:
-        raise ValueError("Wellenlänge muss für das Raster über 0,7 m liegen, Amplitude positiv.")
+        raise ValueError("For this grid, use a wavelength above 0.7 m and a positive amplitude.")
     for j in range(n):
         for i in range(n):
             x = (i / n - 0.5) * 18
@@ -383,7 +383,7 @@ def stages():
             block("Galerie", (-1.9, 0.3 + i * 0.49, 1.15), (0.25, 0.42, 0.08), metal)
         radius = float(welt.get("stationsradius_m", 2.15))
         if radius <= 0:
-            raise ValueError("Stationsradius muss positiv sein.")
+            raise ValueError("Station radius must be positive.")
         ratio = radius / 2.15
         for obj in set(s.objects) - start_objects:
             obj.location *= ratio
@@ -496,7 +496,7 @@ def shots(path):
     if "fps" in config:
         rate = float(config["fps"])
         if not 0.01 <= rate <= 240:
-            raise ValueError("Ungültige Bildrate der Shotliste.")
+            raise ValueError("Invalid frame rate in the shot list.")
         s.render.fps = math.ceil(rate)
         s.render.fps_base = s.render.fps / rate
     last = None
@@ -504,17 +504,17 @@ def shots(path):
         numbers = [key["frame"] for key in item["keys"]]
         if (not numbers or any(type(n) is not int for n in numbers)
             or numbers != sorted(set(numbers)) or numbers[0] != item["start"]):
-            raise ValueError("Jede Einstellung braucht geordnete Schlüssel ab ihrem Startframe.")
+            raise ValueError("Each shot needs ordered keyframes beginning at its start frame.")
         for key in item["keys"]:
             if (len(key["position"]) != 3 or len(key["target"]) != 3
                 or not all(math.isfinite(v) for v in [*key["position"], *key["target"], key["lens"], key["focus"], key["ev"]])
                 or min(key["lens"], key["focus"]) <= 0):
-                raise ValueError(f'Ungültige Kameraangaben für Frame {key["frame"]}.')
+                raise ValueError(f'Invalid camera settings for frame {key["frame"]}.')
         if last is not None and item["start"] <= last:
-            raise ValueError("Kameraeinstellungen überschneiden sich.")
+            raise ValueError("Camera shots overlap.")
         last = numbers[-1]
     if last is None:
-        raise ValueError("Leere Shotliste.")
+        raise ValueError("The shot list is empty.")
     for marker in list(s.timeline_markers):
         if marker.camera and config["shots"][0]["start"] <= marker.frame <= last:
             s.timeline_markers.remove(marker)
@@ -558,7 +558,7 @@ def shots(path):
             s.frame_set(f)
             origin, target = Vector(key["position"]), Vector(key["target"])
             if (target - origin).length < 1e-8:
-                raise ValueError(f'Frame {f}: Kameraposition und Ziel fallen zusammen.')
+                raise ValueError(f'Frame {f}: Camera position and target coincide.')
             world = (target - origin).to_track_quat("-Z", "Y").to_matrix().to_4x4()
             world.translation = origin
             scale = cam.scale.copy()
@@ -577,7 +577,7 @@ def shots(path):
     s.frame_start = min(i["start"] for i in config["shots"])
     s.frame_end = max(k["frame"] for i in config["shots"] for k in i["keys"])
     if s.frame_start != config["shots"][0]["start"] or s.frame_end != last:
-        raise ValueError("Bildgrenzen liegen außerhalb des unterstützten Blender-Bereichs.")
+        raise ValueError("Frame limits are outside the range supported by Blender.")
     for item in config["shots"]:
         for key in item["keys"]:
             s.frame_set(key["frame"])
@@ -590,8 +590,7 @@ def shots(path):
                 or not math.isclose(cam.data.lens, key["lens"], rel_tol=1e-5)
                 or cam.data.dof.focus_object or not math.isclose(cam.data.dof.focus_distance, key["focus"], rel_tol=1e-5)
                 or not math.isclose(s.view_settings.exposure, key["ev"], abs_tol=1e-5)):
-                raise ValueError(f'Frame {key["frame"]}, {item["camera"]}: gespeicherte Sollwerte werden von '
-                                 'Kameraeinstellungen, Limits, Treibern oder Constraints überschrieben.')
+                raise ValueError(f'Frame {key["frame"]}, {item["camera"]}: Camera settings, limits, drivers or constraints override the saved targets.')
 
 
 if look != "shotliste":

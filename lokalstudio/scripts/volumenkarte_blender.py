@@ -10,13 +10,13 @@ s = bpy.context.scene
 s.frame_set(int(frame))
 cam = s.camera
 if not cam or cam.data.type != "PERSP":
-    raise ValueError("Perspektivkamera erforderlich.")
+    raise ValueError("A perspective camera is required.")
 if not cam.data.clip_start < depth < cam.data.clip_end:
-    raise ValueError("Karte liegt außerhalb des Kamerabereichs.")
+    raise ValueError("The card is outside the camera range.")
 renderables = [o for o in s.objects if o.type not in ("CAMERA", "LIGHT", "EMPTY", "ARMATURE", "SPEAKER")]
 selected = {o for o in renderables if any(fnmatch.fnmatchcase(o.name, p) for p in pats)}
 if not selected:
-    raise ValueError("Objektauswahl leer.")
+    raise ValueError("Object selection is empty.")
 old = {o: o.hide_render for o in renderables}
 alpha = s.render.film_transparent
 percent = s.render.resolution_percentage

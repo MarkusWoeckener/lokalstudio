@@ -36,7 +36,7 @@ def write_coords(obj, world):
 def snapshot(obj, name):
     """Ausgewertete Pose mit UVs, Materialien und angewendeten Modifikatoren kopieren."""
     if obj.type != "MESH":
-        raise ValueError("Mesh erforderlich: " + obj.name)
+        raise ValueError("Mesh required: " + obj.name)
     graph = bpy.context.evaluated_depsgraph_get()
     evaluated = obj.evaluated_get(graph)
     mesh = bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True, depsgraph=graph)
@@ -54,12 +54,12 @@ def camera(record):
             or not np.isfinite(affine).all()
             or np.linalg.matrix_rank(affine[:, :3]) != 2
         ):
-            raise ValueError("Zwei unabhängige orthografische Projektionszeilen erforderlich.")
+            raise ValueError("Provide two independent orthographic projection rows.")
         return np.vstack([affine, [0, 0, 0, 1]])
     width, height = record["bildgroesse"]
     f = record["brennweite_px"]
     if min(width, height, f) <= 0:
-        raise ValueError("Ungültige Fotokamera.")
+        raise ValueError("Invalid photo camera.")
     intrinsics = np.array([[f, 0, -(width - 1) / 2, 0], [0, -f, -(height - 1) / 2, 0], [0, 0, -1, 0]])
     return intrinsics @ np.linalg.inv(np.asarray(record["matrix_world"], float))
 
@@ -67,15 +67,15 @@ def camera(record):
 def project(cam, point):
     xyw = cam @ np.append(point, 1)
     if xyw[2] <= 0:
-        raise ValueError("Landmarke liegt hinter der Kamera.")
+        raise ValueError("Landmark is behind the camera.")
     return xyw[:2] / xyw[2]
 
 
 def target(cams, pixels, min_angle):
     if not 0 < min_angle <= 90:
-        raise ValueError("Mindestwinkel muss zwischen 0 (exklusiv) und 90 Grad liegen.")
+        raise ValueError("Minimum angle must be greater than 0 and at most 90 degrees.")
     if len(pixels) < 2:
-        raise ValueError("Fotolandmarke benötigt mindestens zwei registrierte Ansichten.")
+        raise ValueError("A photo landmark requires at least two registered views.")
     normals = []
     equations = []
     angles = []
@@ -83,7 +83,7 @@ def target(cams, pixels, min_angle):
         mat = cams[name]
         uv = np.asarray(pixel, float)
         if uv.shape != (2,) or not np.isfinite(uv).all():
-            raise ValueError("Jeder Fotopunkt braucht zwei endliche Pixelkoordinaten.")
+            raise ValueError("Each photo point needs two finite pixel coordinates.")
         eq = mat[:2, :] - uv[:, None] * mat[2, :]
         eq /= np.linalg.norm(eq[:, :3], axis=1)[:, None]
         equations.extend(eq)
@@ -93,7 +93,7 @@ def target(cams, pixels, min_angle):
             angles.append(np.degrees(np.arccos(np.clip(abs(np.dot(ray, prev)), 0, 1))))
         normals.append(ray)
     if max(angles) < min_angle:
-        raise ValueError("Fotostrahlen liegen zu nahe beieinander für eine Tiefenbestimmung.")
+        raise ValueError("Photo rays are too closely aligned to determine depth.")
     linear = np.array(equations)
     estimate = np.linalg.lstsq(linear[:, :3], -linear[:, 3], rcond=None)[0]
     # Minimise residuals in pixels across cropped photos of different focal lengths.
@@ -118,10 +118,10 @@ def kernel(vertices, anchors, radius):
 
 def warp(vertices, anchors, targets, radius):
     if not radius > 0 or not np.isfinite(radius):
-        raise ValueError("Positiven endlichen Einflussradius in Szeneneinheiten wählen.")
+        raise ValueError("Choose a positive finite influence radius in scene units.")
     K = kernel(anchors, anchors, radius)
     if np.linalg.cond(K) > 1e10:
-        raise ValueError("Doppelte oder schlecht getrennte Passpunkte.")
+        raise ValueError("Duplicate or insufficiently separated fit points.")
     weights = np.linalg.solve(K, targets - anchors)
     out = vertices.copy()
     for i in range(0, len(vertices), 2048):
@@ -133,13 +133,13 @@ def vertex(points, row):
     if "vertex" in row:
         idx = row["vertex"]
         if type(idx) is not int or not 0 <= idx < len(points):
-            raise ValueError("Ungültiger Vertexindex.")
+            raise ValueError("Invalid vertex index.")
         return idx
     position = np.asarray(row["xyz_suche"], float)
     distances = np.linalg.norm(points - position, axis=1)
     idx = int(np.argmin(distances))
     if distances[idx] > row["suchtoleranz"]:
-        raise ValueError("Kein Meshpunkt innerhalb der vorgegebenen Orts-Toleranz.")
+        raise ValueError("No mesh vertex within the specified position tolerance.")
     return idx
 
 
@@ -147,7 +147,7 @@ def pick_photo_vertex(obj, points, cam, pixel, limit, tree):
     """Pick on the front surface of the named evaluated mesh, then bound the vertex snap in pixels."""
     pixel = np.asarray(pixel, float)
     if pixel.shape != (2,) or not np.isfinite(pixel).all() or not np.isfinite(limit) or limit < 0:
-        raise ValueError("Bildanker braucht gültige Pixelkoordinaten und eine endliche Pixeltoleranz.")
+        raise ValueError("An image anchor requires valid pixel coordinates and a finite pixel tolerance.")
     if np.all(cam[2, :3] == 0):
         axes = cam[:2, :3]
         origin = np.linalg.lstsq(axes, pixel - cam[:2, 3], rcond=None)[0]
@@ -160,7 +160,7 @@ def pick_photo_vertex(obj, points, cam, pixel, limit, tree):
         direction /= np.linalg.norm(direction)
     hit, _, face, _ = tree.ray_cast(Vector(origin), Vector(direction))
     if hit is None:
-        raise ValueError("Bildanker trifft die Oberfläche des gewählten Meshes nicht: " + obj.name)
+        raise ValueError("Image anchor misses the surface of the selected mesh: " + obj.name)
     options = [
         (int(i), np.linalg.norm(project(cam, points[i]) - pixel))
         for i in obj.data.loop_triangles[face].vertices
@@ -168,7 +168,7 @@ def pick_photo_vertex(obj, points, cam, pixel, limit, tree):
     idx, distance = min(options, key=lambda pair: pair[1])
     if distance > limit:
         raise ValueError(
-            f"Bildanker liegt {distance:.2f} px vom nächsten Vertex der getroffenen Fläche entfernt."
+            f"Image anchor is {distance:.2f} px from the nearest vertex of the intersected face."
         )
     return idx, dict(pixel=pixel.tolist(), oberflaeche_xyz=list(hit), vertexabstand_px=float(distance))
 
@@ -183,7 +183,7 @@ def fit_figure(plan, base):
     duplicates, geometry = {}, {}
     for name in plan["objekte"]:
         if name in duplicates:
-            raise ValueError("Doppelte Objektauswahl.")
+            raise ValueError("Duplicate object selection.")
         obj = scene.objects[name]
         duplicates[name] = snapshot(obj, obj.name + " · Passform")
         geometry[name] = coords(duplicates[name])
@@ -197,7 +197,7 @@ def fit_figure(plan, base):
         name = row["objekt"]
         if "bildanker" in row:
             if "vertex" in row or "xyz_suche" in row:
-                raise ValueError("Nur eine Methode zur Auswahl des Meshpunkts angeben.")
+                raise ValueError("Specify only one method for selecting the mesh vertex.")
             anchor = row["bildanker"]
             view = anchor["kamera"]
             px = anchor["px"]
@@ -214,22 +214,22 @@ def fit_figure(plan, base):
         point = geometry[name][idx]
         mode = row.get("rolle", "fit")
         if mode not in ("fit", "fest", "kontrolle"):
-            raise ValueError("Unbekannte Landmarkenrolle: " + mode)
+            raise ValueError("Unknown landmark role: " + mode)
         dest, angle = point, None
         if mode == "fit":
             dest, angle = target(cams, row["pixel"], plan.get("min_winkel_grad", 5))
         elif mode == "kontrolle":
             if not row["pixel"]:
-                raise ValueError("Kontrollmarke ohne Fotobeobachtung.")
+                raise ValueError("Check point has no photo observation.")
             dest = None
         rows.append((row, mode, idx, point, dest, angle))
     control = [(x, y) for _, mode, _, x, y, _ in rows if mode != "kontrolle"]
     if not any(mode == "fit" for _, mode, *_ in rows):
-        raise ValueError("Mindestens eine Fit-Landmarke erforderlich.")
+        raise ValueError("Provide at least one fit landmark.")
     anchors, targets = map(np.array, zip(*control))
     for row, mode, _, point, *_ in rows:
         if mode == "kontrolle" and np.any(np.linalg.norm(anchors - point, axis=1) < 1e-7):
-            raise ValueError("Kontrollpunkt bereits als Fit- oder Fixpunkt verwendet: " + row["name"])
+            raise ValueError("Check point already used as a fit or fixed point: " + row["name"])
     migrated = {}
     for name, obj in duplicates.items():
         write_coords(obj, warp(geometry[name], anchors, targets, plan["radius"]))
@@ -254,16 +254,16 @@ def fit_figure(plan, base):
         if mode != "fest":
             limits = {**plan.get("max_ansicht_px", {}), **row.get("max_ansicht_px", {})}
             if set(limits) - set(cams) or any(not np.isfinite(v) or v < 0 for v in limits.values()):
-                raise ValueError("Ungültige Einzelansicht oder Pixelgrenze.")
+                raise ValueError("Invalid single view or pixel limit.")
             if set(row.get("max_ansicht_px", {})) - set(row["pixel"]):
-                raise ValueError("Einzelgrenze ohne Beobachtung dieser Marke.")
+                raise ValueError("Per-point limit has no observation for this landmark.")
             views = {k: {"ziel_px": list(px)} for k, px in row["pixel"].items()}
             for label, position in [("vorher", point), ("nachher", after)]:
                 differences = []
                 for k, px in row["pixel"].items():
                     projected = project(cams[k], position)
                     if np.asarray(px).shape != (2,) or not np.isfinite(px).all():
-                        raise ValueError("Fotopunkte brauchen zwei endliche Pixelkoordinaten.")
+                        raise ValueError("Photo points need two finite pixel coordinates.")
                     error = float(np.linalg.norm(projected - px))
                     views[k][label + "_px"] = projected.tolist()
                     views[k][label + "_fehler_px"] = error
@@ -271,7 +271,7 @@ def fit_figure(plan, base):
                 entry[label + "_rms_px"] = float(np.sqrt(np.mean(np.square(differences))))
             entry["grenze_px"] = float(row["max_rms_px"] if "max_rms_px" in row else plan["max_rms_px"])
             if not np.isfinite(entry["grenze_px"]) or entry["grenze_px"] < 0:
-                raise ValueError("Endliche nichtnegative RMS-Grenze erforderlich.")
+                raise ValueError("Specify a finite nonnegative RMS limit.")
             for k in views.keys() & limits.keys():
                 views[k].update(grenze_px=limits[k], bestanden=views[k]["nachher_fehler_px"] <= limits[k])
             entry["ansichten"] = views
@@ -298,15 +298,15 @@ def surface(obj, world, closed=False):
     obj.data.calc_loop_triangles()
     tris = [tuple(t.vertices) for t in obj.data.loop_triangles]
     if not tris:
-        raise ValueError("Keine Dreiecke: " + obj.name)
+        raise ValueError("No triangles: " + obj.name)
     if closed:
         edges = Counter((a, b) for tri in tris for a, b in zip(tri, tri[1:] + tri[:1]))
         if any(n != 1 or edges[b, a] != 1 for (a, b), n in edges.items()):
-            raise ValueError("Kollisionskörper muss geschlossen und konsistent orientiert sein.")
+            raise ValueError("The collision body must be closed with consistently oriented faces.")
         vertices = world[np.asarray(tris)] - world.mean(axis=0)
         volume = np.einsum("ij,ij->i", vertices[:, 0], np.cross(vertices[:, 1], vertices[:, 2])).sum()
         if volume <= 0:
-            raise ValueError("Körpernormalen zeigen nach innen.")
+            raise ValueError("Body normals point inward.")
     return BVHTree.FromPolygons(world.tolist(), tris, all_triangles=True)
 
 
@@ -317,7 +317,7 @@ def source_garment(config, base):
     path = (base / config["datei"]).resolve(strict=True)
     with bpy.data.libraries.load(str(path), link=False) as (src, dst):
         if name not in src.objects:
-            raise ValueError("Kleidungsobjekt fehlt: " + name)
+            raise ValueError("Garment object missing: " + name)
         dst.objects = [name]
     obj = dst.objects[0]
     bpy.context.scene.collection.objects.link(obj)
@@ -347,7 +347,7 @@ def fit_clothing(plan, base):
         # Align donor scale/pose from paired 3D landmarks before resolving local clearance.
         A, B = np.array(anchors), np.array(goals)
         if min(np.linalg.matrix_rank(A - A.mean(0)), np.linalg.matrix_rank(B - B.mean(0))) < 2:
-            raise ValueError("Mindestens drei nicht kollineare Kleidungs-Passpunkte angeben.")
+            raise ValueError("Provide at least three noncollinear garment fit points.")
         U, S, Vt = np.linalg.svd((A - A.mean(0)).T @ (B - B.mean(0)))
         sign = -1 if np.linalg.det(U @ Vt) < 0 else 1
         U[:, -1] *= sign
@@ -359,12 +359,12 @@ def fit_clothing(plan, base):
     gap = float(plan["abstand"])
     guard = float(plan.get("reserve", gap * 0.2))
     if gap <= 0 or guard < 0:
-        raise ValueError("Positiven Abstand und nichtnegative Reserve wählen.")
+        raise ValueError("Choose a positive distance and a nonnegative margin.")
     before = len(surface(fabric, garment).overlap(hull))
     corrected = set()
     support = float(plan.get("nachbarschaft", max(gap * 4, 1e-5)))
     if not np.isfinite([gap, guard, support]).all() or support <= 0:
-        raise ValueError("Endliche Abstände und positive Nachbarschaft erforderlich.")
+        raise ValueError("Provide finite distances and a positive neighborhood size.")
     triangles = [tuple(t.vertices) for t in fabric.data.loop_triangles]
     initial_clearance = (
         0.0 if before else fabric_clearance(garment, triangles, obstacle_faces, hull, gap)[0]

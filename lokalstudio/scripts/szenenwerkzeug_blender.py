@@ -19,7 +19,7 @@ def write(name, info):
 def sky():
     scene = bpy.context.scene
     if not scene.world:
-        raise ValueError("Die Szene besitzt keine World.")
+        raise ValueError("The scene has no World.")
     scene.frame_set(scene.frame_current if args[1] == "aktuell" else int(args[1]))
     location = scene.camera.matrix_world.translation.copy() if scene.camera else Vector((0, 0, 0))
     for obj in scene.objects:
@@ -91,11 +91,11 @@ def motion(cfg):
     first = cfg.get("von", s.frame_start)
     last = cfg.get("bis", s.frame_end)
     if first > last or not s.camera:
-        raise ValueError("Bildbereich und Kamera prüfen.")
+        raise ValueError("Check the frame range and camera.")
     rules = cfg.get("regeln", {})
     names = cfg.get("objekte", [])
     if len(set(names)) != len(names) or any(s.objects.get(n) is None for n in names):
-        raise ValueError("Objektnamen prüfen.")
+        raise ValueError("Check object names.")
     measurement_layer = bpy.context.view_layer
     if any(name not in measurement_layer.objects for name in names):
         measurement_layer = next(
@@ -120,9 +120,9 @@ def motion(cfg):
     }
     for label, rule in rules.items():
         if label not in travel or set(rule) - accepted:
-            raise ValueError("Unbekannte Bewegungsregel: " + label)
+            raise ValueError("Unknown motion rule: " + label)
         if any(not math.isfinite(v) or v < 0 for k, v in rule.items() if k != "im_bild"):
-            raise ValueError("Grenzwerte müssen endlich und positiv oder null sein.")
+            raise ValueError("Limits must be finite and nonnegative.")
     unit = s.unit_settings.scale_length if s.unit_settings.system != "NONE" else 1
 
     def issue(f, n, t):
@@ -213,7 +213,7 @@ def gear(teeth, module, width, hole, name):
     root = pitch - 1.25 * module
     tip = pitch + module
     if teeth < 18 or not 0 < hole < root:
-        raise ValueError("Mindestens 18 Zähne und Bohrung innerhalb des Fußkreises.")
+        raise ValueError("Use at least 18 teeth and a bore inside the root circle.")
     alpha = math.radians(20)
     base = pitch * math.cos(alpha)
 
@@ -261,7 +261,7 @@ def mechanism(cfg):
         mod = p["modul_m"]
         width = p["breite_m"]
         if len(nums) < 2 or mod <= 0 or width <= 0:
-            raise ValueError("Getriebemaße prüfen.")
+            raise ValueError("Check gear dimensions.")
         wheels = []
         x = 0
         phase = 0
@@ -305,7 +305,7 @@ def mechanism(cfg):
         height = p.get("ringe", 12)
         gap = p.get("oeffnung_grad", 70)
         if not 0 < t < radius or not 0 < gap < 360 or n < 3 or height < 2:
-            raise ValueError("Schalenmaße prüfen.")
+            raise ValueError("Check shell dimensions.")
         verts = []
         faces = []
         step = n + 1
@@ -342,7 +342,7 @@ def mechanism(cfg):
         shell.location = p.get("position", [0, 0, 0])
         report["schale"] = dict(radius_m=radius, wand_m=t, oeffnung_grad=gap, polygone=len(faces))
     if not report:
-        raise ValueError("getriebe oder schale im Plan angeben.")
+        raise ValueError("Specify getriebe or schale in the plan.")
     s.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "mechanik.blend"), compress=True)
     write("mechanik.json", report)
