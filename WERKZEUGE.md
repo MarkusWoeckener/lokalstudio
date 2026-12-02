@@ -45,4 +45,4 @@ Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufna
 
 ## Werkzeuge direkt aufrufen
 
-Die oben genannten Python-Dateien liegen unter `lokalstudio/scripts/`. Im installierten Skillordner zeigt `py -3.11 scripts/studio.py --help` die zentralen Befehle. Mit `py -3.11 scripts/studio.py render --help` erhältst du die Optionen für das Rendern. Um die mitgelieferten Oberflächen auszuprobieren, erzeugt `py -3.11 scripts/look.py swatches arbeit/materialstudio.blend` eine Blender-Datei mit sechs Materialproben. Weitere Aufrufe stehen in den Fachanleitungen, geordnet nach Aufgabe in `lokalstudio/SKILL.md`.
+Führe die Befehle im Projektordner aus und setze `$skill` auf den Installationspfad. `py -3.11 "$skill/scripts/studio.py" --help` zeigt die zentralen Befehle. `py -3.11 "$skill/scripts/studio.py" render --help` zeigt die Renderoptionen. `py -3.11 "$skill/scripts/look.py" swatches materialstudio.blend` erzeugt eine Blender-Datei mit sechs Materialproben. Wähle einen freien Ausgabenamen. [Fachanleitungen und Einrichtung](lokalstudio/SKILL.de.md#fachbeispiele-vorbereiten)

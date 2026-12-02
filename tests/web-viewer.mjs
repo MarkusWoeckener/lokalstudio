@@ -179,9 +179,11 @@ test("Both offline viewers validate model resources and place the same GLB for t
         ["missing-resource.glb",/Could not load a GLB resource/],
         ["external-resource.glb",/references an external resource/]]) {
         await open(model);
-        const status = page.getByRole("status").filter({hasText:/^3D view unavailable\./});
+        const status = page.getByRole("status").filter({hasText:/^(3D view unavailable|Model ready|Model loaded)\./});
         await status.waitFor({timeout:8000});
-        assert.match(await status.textContent(), message);
+        const result = await status.textContent();
+        assert.match(result, /^3D view unavailable\./, `${entry}: ${model}`);
+        assert.match(result, message);
         assert.equal(await page.getByRole("img").count(), 0);
       }
     }

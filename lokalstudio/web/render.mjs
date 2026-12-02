@@ -60,7 +60,6 @@ try {
   if(existingFiles.length){
     if(!values.resume||!fs.existsSync(manifest))throw Error("Choose an empty output directory for new frames. To continue, use --resume with an existing render.json.");
     state=JSON.parse(fs.readFileSync(manifest));
-    if(state.signature!==signature)throw Error("Sources or settings differ from the render manifest.");
     let existingCount=0;
     for (const name of [...existingFiles,...Object.keys(state.frames)]) {
       const frame=/^(\d{6,})\.png$/i.exec(name);
@@ -69,6 +68,7 @@ try {
     if (existingCount>count) {
       throw Error(`Cannot resume to ${count} frames. The existing sequence reaches frame ${existingCount} (counting from 1). Choose a new output directory to shorten it.`);
     }
+    if(state.signature!==signature)throw Error("Sources or settings differ from the render manifest.");
   }
   browser=await studioBrowser();
   const {page,bytes,external}=await studioPage(browser,{model,plan:values.bauplan});
