@@ -226,7 +226,7 @@ def main():
             figur(args, staging, Path(tmp))
         elif args.op == "kleidung":
             if not 0 <= args.unten < args.oben <= 1 or not 0 < args.staerke <= args.abstand:
-                raise ValueError("Choose height fractions from 0 to 1 and a fabric thickness greater than 0 and no greater than the clearance.")
+                raise ValueError("Choose hems with 0 <= --unten < --oben <= 1 and thickness with 0 < --staerke <= --abstand.")
             run_blender("formstudie_blender.py", [args.op,staging,args.koerper,args.unten,
                         args.oben,args.abstand,args.staerke], args.blend)
         else:

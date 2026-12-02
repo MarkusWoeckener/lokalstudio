@@ -224,7 +224,16 @@ def main():
     report = compare(a.plan.resolve().parent, read(a.plan))
     save(new_path(a.bericht), report)
     last = report["runden"][-1]
-    print(last["entscheidung"], *last["naechste_merkmale"], sep="\n")
+    messages = {
+        "Kalibrierung nachprüfen": "Recheck the calibration.",
+        "Unklare oder strittige Beobachtung nachprüfen": "Recheck unclear or disputed observations.",
+        "Panelwiderspruch nachprüfen": "Recheck conflicting panel ratings.",
+        "Pflichtmerkmale erfüllt": "All required features passed.",
+        "Gleiche Fassung erneut gemessen": "The same revision was measured again.",
+        "Kein belegter Fortschritt": "No measurable progress.",
+        "Priorisierte Korrektur": "Correct the following features in priority order.",
+    }
+    print(messages[last["entscheidung"]], *last["naechste_merkmale"], sep="\n")
     return 2 if a.verbindlich and last["entscheidung"] != "Pflichtmerkmale erfüllt" else 0
 
 

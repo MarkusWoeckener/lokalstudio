@@ -29,19 +29,19 @@ export function leafGeometry(form="oval"){
   }else if(form==="oval"||form==="lanzette"){
     const w=form==="oval"?.32:.155;
     shape.quadraticCurveTo(w,.32,0,1);shape.quadraticCurveTo(-w*.9375,.45,0,0);
-  }else throw Error("Blattform muss oval, lanzette oder herz sein.");
+  }else throw Error("Set leaf shape to oval, lanzette or herz.");
   return new T.ShapeGeometry(shape,5);
 }
 function pathCurve(points){
   if(!Array.isArray(points)||points.length<2||points.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))
-    throw Error("Pfad benötigt mindestens zwei lokale XYZ-Punkte.");
+    throw Error("Specify at least two local XYZ points for the path.");
   return new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)));
 }
 function length(v,defaultValue) {
-  v=v??defaultValue;if(!Number.isFinite(v)||v<=0)throw Error("Abmessungen müssen positiv sein.");return v;
+  v=v??defaultValue;if(!Number.isFinite(v)||v<=0)throw Error("Dimensions must be positive.");return v;
 }
 function count(v,defaultValue){
-  v=v??defaultValue;if(!Number.isInteger(v)||v<1||v>128)throw Error("Stückzahl muss im Bereich 1–128 liegen.");return v;
+  v=v??defaultValue;if(!Number.isInteger(v)||v<1||v>128)throw Error("Choose a count from 1 to 128.");return v;
 }
 function sewPlant(group,p,materials){
   const h=length(p.hoehe,.84), n=count(p.blaetter,11), radius=.19*h;
@@ -71,9 +71,9 @@ const defaults={boden:"kalkstein",block:"eiche",tisch:"nussbaum",hocker:"eiche",
   krug:"keramik",stoffbahn:"leinen",decke:"wolle",beutel:"leinen",kabel:"lackeisen",baum:"laub",pflanze:"laub",ranke:"laub",kugel:"bronze"};
 
 export function makePart(p,materials){
-  if(!Object.hasOwn(defaults,p.typ))throw Error("Unbekanntes Bauteil: "+p.typ);
+  if(!Object.hasOwn(defaults,p.typ))throw Error("Unknown component: "+p.typ);
   const group=new T.Group(), mat=materials[p.material??defaults[p.typ]];
-  if(!mat)throw Error("Werkstoff fehlt am Bauteil "+p.typ);
+  if(!mat)throw Error("Missing material on component "+p.typ);
   const w=length(p.breite,1),h=length(p.hoehe,1),d=length(p.tiefe,.6);
   switch(p.typ){
     case "boden":{
@@ -154,13 +154,13 @@ export function makePart(p,materials){
 }
 
 export async function buildParts(scene,plan,{ao=true,omitted=[]}={}){
-  if(!Array.isArray(plan.teile)||!plan.teile.length)throw Error("Bauplan benötigt Bauteile.");
+  if(!Array.isArray(plan.teile)||!plan.teile.length)throw Error("Add at least one component to teile in the building plan.");
   const names=plan.teile.flatMap(p=>[p.material??defaults[p.typ],...(["ranke","pflanze"].includes(p.typ)?[p.gefaess??"keramik"]:[]),...(p.typ==="baum"?[p.stamm??"nussbaum"]:[])]);
   const materials=await makeMaterials(names), groups=Object.create(null),meshes=[],receivers=[];
   for(const p of plan.teile){
-    if(typeof p.name!=="string"||!p.name.trim()||Object.hasOwn(groups,p.name))throw Error("Bauteilnamen müssen eindeutig sein.");
+    if(typeof p.name!=="string"||!p.name.trim()||Object.hasOwn(groups,p.name))throw Error("Give each component a unique name.");
     const part=makePart(p,materials);groups[p.name]=part;
-    const at=p.position??[0,0,0];if(!Array.isArray(at)||at.length!==3||!at.every(Number.isFinite))throw Error("Ungültige Position.");
+    const at=p.position??[0,0,0];if(!Array.isArray(at)||at.length!==3||!at.every(Number.isFinite))throw Error("Specify a position as three finite XYZ coordinates.");
     part.position.fromArray(at);part.rotation.y=T.MathUtils.degToRad(p.winkel??0);
     part.visible=!omitted.includes(p.name);scene.add(part);part.name=p.name;
     if(part.visible)part.traverse(m=>{if(m.isMesh){meshes.push(m);if(m.userData.receiver)receivers.push(m);}});

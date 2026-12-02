@@ -330,7 +330,7 @@ def main():
     )
     arr.add_argument("wav", type=Path)
     arr.add_argument("ausgabe")
-    arr.add_argument("--takte", nargs="+", required=True, metavar="VON:BIS")
+    arr.add_argument("--takte", nargs="+", required=True, metavar="FIRST:LAST")
     arr.add_argument("--schlaege", type=int, default=4)
     arr.add_argument("--eins", type=float, help="Time in seconds of the first downbeat to count")
     arr.add_argument(

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {parseArgs} from "node:util";
-import {origin,studioBrowser,studioPage} from "./browser.mjs";
+import {origin,studioBrowser,studioPage,waitForScene} from "./browser.mjs";
 
 const {values,positionals}=parseArgs({allowPositionals:true,options:{top:{type:"boolean"},front:{type:"boolean"}}});
 if(positionals.length<1||positionals.length>2||path.extname(positionals[0]).toLowerCase()!==".glb")
@@ -15,7 +15,7 @@ try {
   if(values.top){q.set("top","1");q.set("target","0,0,0");q.set("radius","3.4");}
   if(values.front)q.set("front","1");
   await page.goto(origin+"/index.html?"+q);
-  await page.waitForFunction(()=>window.studioStats||document.querySelector("#state").textContent.includes("nicht verfügbar"));
+  await waitForScene(page);
   const data=await page.evaluate(()=>{window.renderStudioFrame(0);return document.querySelector("canvas").toDataURL("image/jpeg",.92);});
   fs.writeFileSync(dest,Buffer.from(data.slice(data.indexOf(",")+1),"base64"),{flag:"wx"});
   console.log(path.resolve(dest));

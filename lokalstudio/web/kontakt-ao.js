@@ -5,12 +5,12 @@ import * as T from "three";
 export function bakeContactAO(receiver, candidates, {resolution=48, samples=24, radius=.45}={}) {
   if (!Number.isInteger(resolution) || resolution<4 || resolution>512 ||
       !Number.isInteger(samples) || samples<4 || samples>256 || !(Number.isFinite(radius)&&radius>0))
-    throw new Error("Kontakt-AO benötigt eine positive Reichweite, 4–256 Strahlen und 4–512 Texel.");
+    throw new Error("Contact AO requires a positive range, 4–256 rays and 4–512 texels.");
   if (Array.isArray(receiver.material) || !("aoMap" in receiver.material))
-    throw new Error("Der Empfänger benötigt ein einzelnes Material mit AO-Eingang.");
+    throw new Error("The receiver needs a single material with an AO input.");
   receiver.updateWorldMatrix(true,false);
   const geometry=receiver.geometry, uv=geometry.attributes.uv, pos=geometry.attributes.position;
-  if (!uv || !geometry.attributes.normal) throw new Error("UV- und Normalenattribute am AO-Empfänger fehlen.");
+  if (!uv || !geometry.attributes.normal) throw new Error("The AO receiver needs UV and normal attributes.");
   const boxes=[...new Set([receiver,...candidates])].filter(o=>o.isMesh).map(mesh=>{
     mesh.updateWorldMatrix(true,false);
     return {mesh, box:new T.Box3().setFromObject(mesh).expandByScalar(radius)};
@@ -63,7 +63,7 @@ export function bakeContactAO(receiver, candidates, {resolution=48, samples=24, 
       pixels[idx*4]=pixels[idx*4+1]=pixels[idx*4+2]=value;
     }
   }
-  if(!covered)throw new Error("UV-Flächen belegen keine Texel im Einheitsquadrat.");
+  if(!covered)throw new Error("UV faces cover no texels in the unit square.");
   const map=new T.DataTexture(pixels,side,side);
   map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;map.needsUpdate=true;
   // A receiver must own its AO material, even when several parts share their base PBR.

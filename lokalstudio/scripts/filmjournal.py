@@ -24,10 +24,10 @@ def main():
     ideas.add_argument("--motiv", default="an unfamiliar shape")
     ideas.add_argument("--wirkung", default="curiosity")
     new = sub.add_parser("start")
-    new.add_argument("--idee", default="Eine Form wird durch Licht und Kamerabewegung lesbar.")
+    new.add_argument("--idee", default="Reveal the form through light and camera movement.")
     new.add_argument("--ziel")
     new.add_argument("--auftrag", type=Path)
-    new.add_argument("--referenz", default="Eigene Formstudie; zuerst zwei Lichtvarianten rendern.")
+    new.add_argument("--referenz", default="Original form study. Render two lighting variants first.")
     log = sub.add_parser("runde")
     for k in ("frage", "variante", "befund", "entscheidung", "offen", "feedback"):
         log.add_argument(

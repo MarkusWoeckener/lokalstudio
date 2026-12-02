@@ -4,7 +4,7 @@ import {parseArgs} from "node:util";
 import {createHash} from "node:crypto";
 import net from "node:net";
 import os from "node:os";
-import {origin,root,studioBrowser,studioPage} from "./browser.mjs";
+import {origin,root,studioBrowser,studioPage,waitForScene} from "./browser.mjs";
 const opticalKeys=["focal","fstop","focus","focusEnd","pullSeconds","radius","target"];
 const {values, positionals} = parseArgs({allowPositionals:true, options:{
   bauplan:{type:"string"},
@@ -65,9 +65,8 @@ try {
   if(values.top)query.set("top","1");
   if(values.front)query.set("front","1");
   await page.goto(origin+"/index.html?"+query);
-  await page.waitForFunction(() => window.studioStats || document.querySelector("#state").textContent.startsWith("3D-Ansicht nicht verfügbar"), undefined, {timeout: 60_000});
+  await waitForScene(page, 60_000);
   const stats = await page.evaluate(() => window.studioStats);
-  if (!stats) throw new Error(await page.locator("#state").textContent());
   fs.mkdirSync(folder, {recursive:true});
   Object.assign(stats,{transferBytes:bytes(),externalOrigins:[...external]});
   if(values.layout){
