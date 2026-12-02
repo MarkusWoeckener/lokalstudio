@@ -1,19 +1,57 @@
 """Local production brief, append-only decisions, reviews and delivery checks."""
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
+import subprocess
+
 from PIL import Image
-from datetime import datetime, timezone
+
 import studiorunden
+from studio import CUT_REPORT_SCHEMA, cut_report_path, digest, ffmpeg
 
 
-def digest(path):
-    with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+def reviewed_cut(path, checksum, keeper):
+    report = cut_report_path(path)
+    if not report.is_file():
+        raise ValueError(f"Missing cut report for {path}. Export it with studio.py cut.")
+    raw = report.read_bytes()
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("schema") != CUT_REPORT_SCHEMA:
+        raise ValueError(f"Invalid cut report: {report}")
+    if data.get("sha256") != checksum:
+        raise ValueError(f"The export checksum does not match the delivered video: {path}")
+    segments = data.get("abschnitte")
+    if not isinstance(segments, list) or not segments:
+        raise ValueError(f"Invalid cut report: {report}")
+    shots_by_hash = {}
+    for shot, source in keeper.items():
+        shots_by_hash.setdefault(source["sha256"], []).append(shot)
+    linked, covered = [], set()
+    frame = 0
+    for index, segment in enumerate(segments, 1):
+        if not isinstance(segment, list) or not segment:
+            raise ValueError(f"Invalid cut segment {index}: {report}")
+        segment_shots = set()
+        for sha in segment:
+            frame += 1
+            if not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{64}", sha):
+                raise ValueError(f"Invalid source image checksum in cut segment {index}: {report}")
+            for shot in shots_by_hash.get(sha, ()):
+                if shot not in segment_shots:
+                    linked.append(dict(shot=shot, sha256=sha, abschnitt=index, exportframe=frame))
+                    segment_shots.add(shot)
+        if not segment_shots:
+            raise ValueError(f"The cut segment {index} has no accepted source image: {path}")
+        covered.update(segment_shots)
+    if missing := keeper.keys() - covered:
+        raise ValueError(f"The cut is missing accepted source images for {', '.join(sorted(missing))}: {path}")
+    return linked, dict(datei=report.name, sha256=hashlib.sha256(raw).hexdigest())
 
 
 def main():
@@ -39,6 +77,8 @@ def main():
     ship.add_argument("dateien", nargs="+", type=Path)
     ship.add_argument("--format", choices=["frei", "hoch", "quer", "quadrat"], default="frei")
     ship.add_argument("--datenschutz-geprueft", action="store_true")
+    ship.add_argument("--nur-dateipruefung", action="store_true",
+                      help="Record a technical file check without linking accepted source images.")
     ship.add_argument(
         "--restpunkte", default=None, help="How were previous open findings resolved or accepted?"
     )
@@ -111,6 +151,7 @@ def main():
             if not a.datenschutz_geprueft:
                 cli.error("Confirm the human privacy review to approve the handoff.")
             plan = studiorunden.current(db)
+            reviewed = plan is not None and not a.nur_dateipruefung
             if plan is not None:
                 db.execute("begin immediate")
                 checkpoint = studiorunden.status(db, plan, a.journal.resolve().parent)
@@ -128,31 +169,50 @@ def main():
                 for item in row["belege"]:
                     if digest(a.journal.resolve().parent / item["datei"]) != item["sha256"]:
                         cli.error("Review evidence changed: " + item["datei"])
+            keeper = checkpoint["keeper"] if reviewed else {}
             files = []
             for p in a.dateien:
                 if p.stat().st_size == 0:
                     cli.error("Empty file: " + str(p))
                 item = dict(datei=p.name, bytes=p.stat().st_size, sha256=digest(p))
-                if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
-                    with Image.open(p) as im:
-                        w, h = im.size
-                        if im.getexif().get(34853):
-                            cli.error("GPS metadata found: " + str(p))
-                        if not {"frei": True, "hoch": h > w, "quer": w > h, "quadrat": w == h}[a.format]:
-                            cli.error("Image format mismatch: " + str(p))
-                        item["groesse"] = [w, h]
-                        im.verify()
-                if p.suffix.lower() in (".mp4", ".mov", ".webm", ".mkv"):
-                    import re, subprocess
+                suffix = p.suffix.lower()
+                video = suffix in (".mp4", ".mov", ".webm", ".mkv")
+                matches = [
+                    dict(shot=shot, sha256=source["sha256"])
+                    for shot, source in keeper.items() if source["sha256"] == item["sha256"]
+                ]
+                if not video and (suffix in (".jpg", ".jpeg", ".png", ".webp") or matches):
+                    try:
+                        with Image.open(p) as im:
+                            im.verify()
+                        with Image.open(p) as im:
+                            im.load()
+                            w, h = im.size
+                            if 34853 in im.getexif():
+                                cli.error("GPS metadata found: " + str(p))
+                    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:
+                        cli.error(f"Invalid image: {p}: {error}")
+                    if not {"frei": True, "hoch": h > w, "quer": w > h, "quadrat": w == h}[a.format]:
+                        cli.error("Image format mismatch: " + str(p))
+                    item["groesse"] = [w, h]
+                    if reviewed:
+                        if not matches:
+                            cli.error(f"Delivered image does not match an accepted source image: {p}")
+                        item["bildquellen"] = matches
+                elif video:
                     from filmpruefung import streams
-                    from studio import ffmpeg
 
+                    if reviewed:
+                        try:
+                            item["bildquellen"], item["schnittbericht"] = reviewed_cut(p, item["sha256"], keeper)
+                        except (OSError, ValueError) as error:
+                            cli.error(str(error))
                     item["medien"] = streams(p)
                     w, h = item["medien"]["bildgroesse"]
                     if not {"frei": True, "hoch": h > w, "quer": w > h, "quadrat": w == h}[a.format]:
                         cli.error("Video format mismatch: " + str(p))
                     header = subprocess.run(
-                        [ffmpeg(), "-hide_banner", "-i", str(p)],
+                        [ffmpeg(), "-nostdin", "-hide_banner", "-i", str(p)],
                         capture_output=True,
                         encoding="utf8",
                         errors="replace",
@@ -162,12 +222,18 @@ def main():
                         header,
                     ):
                         cli.error("Location metadata in video: " + str(p))
+                elif reviewed:
+                    cli.error(f"No reviewed handoff for this file type: {p}")
                 files.append(item)
+            for path, item in zip(a.dateien, files):
+                if digest(path) != item["sha256"]:
+                    cli.error(f"Delivered file changed during the check: {path}")
             data = dict(
-                dateien=files, datenschutz="manuell bestätigt", bildformat=a.format, restpunkte=a.restpunkte
+                dateien=files, datenschutz="manuell bestätigt", bildformat=a.format, restpunkte=a.restpunkte,
+                pruefung="belegte_quellen" if reviewed else "dateipruefung",
             )
-            if plan is not None:
-                data.update(look=plan["look"], keeper=checkpoint["keeper"], deklaration=plan["auftrag_sha256"])
+            if reviewed:
+                data.update(look=plan["look"], keeper=keeper, deklaration=plan["auftrag_sha256"])
         db.execute(
             "insert into events(time,action,payload) values(?,?,?)",
             (now, a.action, json.dumps(data, ensure_ascii=False)),
