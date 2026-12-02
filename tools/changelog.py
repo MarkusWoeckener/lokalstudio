@@ -36,4 +36,15 @@ def changelog(revision, title=None, *, latest_only=False):
         lines.extend([f"## {title}", ""])
     for commit in commits:
         lines.extend(entry(commit))
+    lines.extend([
+        "", "## Windows quick start", "",
+        "Use Python 3.11 or newer with Pillow for image comparison, Blender for the example frame, "
+        "and a WebGL-capable browser for the GLB viewer. Follow INSTALL.md in the extracted ZIP.",
+        "",
+        "The Windows beta check installed the ZIP, compared identical images, rendered a 320 × 180 "
+        "arch frame in Blender and loaded its GLB in Edge. "
+        "[Tested package and results](https://github.com/MarkusWoeckener/lokalstudio/issues/6). "
+        "The viewer needs local HTTP and a self-contained GLB without Draco, "
+        "Meshopt or KTX2 compression. The example scene includes German object and material names.",
+    ])
     return "\n".join(lines) + "\n"
