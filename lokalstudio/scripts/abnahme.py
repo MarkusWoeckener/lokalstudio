@@ -87,6 +87,8 @@ def verified_set(root, model, views, dest, sheet_name=None):
         image = root / view["render"]
         raw = image.read_bytes()
         record = proof.verify(image, view, hashlib.sha256(raw).hexdigest())
+        if "camera" in view and view["camera"] != record.get("camera"):
+            raise ValueError(f"{image}: Render camera does not match the requested camera {view['camera']}.")
         render_path = view["render"] if root == dest else str(image.resolve())
         rows.append({**view, **record, "render": render_path})
         if sheet_name:

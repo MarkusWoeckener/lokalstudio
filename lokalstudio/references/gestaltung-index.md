@@ -4,7 +4,7 @@
 
 ## Vor der Shotliste
 
-Die sechs editierbaren Karten beschreiben Lichtfarben, Lichtposition, Belichtung, Brennweite und drei Kameradistanzen. Sie sind lokale Entwürfe zu Großstruktur, Abendzimmer, Meer bei Nacht, Morgenfenster, Grasland und Waldweg. Das Feld `basis` benennt eine passende Atelierkulisse. Die Anwendung auf ein vorhandenes Modell erzeugt eine Kopie mit eigener Kamera und zwei Flächenleuchten. Bereits vorhandene Szenenleuchten werden in der Kopie fürs Rendering ausgeblendet. Die Materialien bleiben für den Vergleich erhalten. Mit derselben Losnummer und derselben Kartenliste ist die Auswahl wiederholbar. [Karten bearbeiten](../templates/atelier/lookkarten.json)
+Die sechs editierbaren Karten beschreiben Lichtfarben, Lichtposition, Belichtung, Brennweite und drei Kameradistanzen. Sie sind lokale Entwürfe zu Großstruktur, Abendzimmer, Meer bei Nacht, Morgenfenster, Grasland und Waldweg. Das Feld `basis` benennt eine passende Atelierkulisse. Die Anwendung auf ein vorhandenes Modell erzeugt eine Kopie mit eigener Kamera und zwei Flächenleuchten. Bereits vorhandene Szenenleuchten werden in der Kopie fürs Rendering ausgeblendet. Die Materialien bleiben für den Vergleich erhalten. Mit derselben Losnummer und derselben Kartenliste ist die Auswahl wiederholbar. Kopiere die mitgelieferte Datei zum Bearbeiten in dein Projekt und wähle sie mit `--karten arbeit/lookkarten.json` aus. [Vorlage für Lookkarten](../templates/atelier/lookkarten.json)
 
 ~~~powershell
 python "$skill/scripts/bildentwurf.py" lookwahl arbeit/vorschlag --los 17 --ohne waldweg

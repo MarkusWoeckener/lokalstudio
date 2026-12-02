@@ -158,6 +158,7 @@ def assemble(args):
         segments = []
         for shot in plan["shots"]:
             frames = planfile.parent / shot["frames"]
+            expected_hashes = None
             if "pattern" in shot:
                 pattern = shot["pattern"]
                 if Path(pattern).name != pattern or not pattern.lower().endswith(".png"):
@@ -168,6 +169,12 @@ def assemble(args):
             else:
                 pattern = "frame-{frame:06}.png"
                 meta = json.loads((frames / "frames.json").read_text(encoding="utf-8-sig"))
+                if "bildbelege" in meta:
+                    # Earlier render reports identify each PNG by frame number alone.
+                    expected_hashes = {r.get("file", pattern.format(frame=r["frame"])): r["sha256"]
+                                       for r in meta["bildbelege"]}
+                    if len(expected_hashes) != len(meta["bildbelege"]):
+                        raise ValueError(f"Duplicate frame evidence in {frames}")
                 if not math.isclose(fps, meta["fps"], rel_tol=1e-6):
                     raise ValueError(f"Frame rate mismatch in {frames}")
                 start, end = shot.get("start", meta["start"]), shot.get("end", meta["end"])
@@ -184,7 +191,10 @@ def assemble(args):
                     if size and im.size != size:
                         raise ValueError(f"Frame dimensions differ in {source}")
                     size = im.size
-                checksums.append(digest(target))
+                checksum = digest(target)
+                if expected_hashes is not None and expected_hashes.get(source.name) != checksum:
+                    raise ValueError(f"Frame no longer matches the render report: {source}")
+                checksums.append(checksum)
                 count += 1
             segments.append(checksums)
         if not count:

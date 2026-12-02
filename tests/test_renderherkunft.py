@@ -81,7 +81,7 @@ class HerkunftTest(unittest.TestCase):
             run(worker + ["neu", "modell.blend", "job", "--von", "1", "--bis", "2"])
             run(worker + ["arbeiter", "job"])
             job_model = dict(model="job/szene.blend", views=[
-                {**view, "render": "job/" + view["render"]} for view in (first, second)])
+                {**view, "camera": "Camera", "render": "job/" + view["render"]} for view in (first, second)])
             (root / "job.json").write_text(json.dumps(job_model))
             run(acceptance + ["rendersatz", "job.json", "job-ok"])
             manifest = root / "job/bilder/frames.json"
@@ -89,6 +89,16 @@ class HerkunftTest(unittest.TestCase):
             self.assertEqual([r["camera"] for r in report["bildbelege"]], ["Camera", "Camera"])
             (root / "schnitt.json").write_text(json.dumps(dict(fps=report["fps"], shots=[dict(frames="job/bilder")])))
             run(studio + ["cut", "schnitt.json", "worker.mp4"])
+            legacy = {**report, "bildbelege": [
+                {"frame": r["frame"], "sha256": r["sha256"]} for r in report["bildbelege"]]}
+            manifest.write_text(json.dumps(legacy))
+            run(studio + ["cut", "schnitt.json", "legacy.mp4"])
+            manifest.write_text(json.dumps(report))
+            (root / "kamera-falsch.json").write_text(json.dumps({**job_model, "views": [
+                {**job_model["views"][0], "camera": "Other Camera"}]}))
+            run(acceptance + ["rendersatz", "kamera-falsch.json", "abgelehnt"], "Render camera")
+            (root / "job/bilder/frame-000001.png").write_bytes((root / "job/bilder/frame-000002.png").read_bytes())
+            run(studio + ["cut", "schnitt.json", "wrong.mp4"], "no longer matches")
             run(worker + ["ersetzen", "job", "--von", "1", "--bis", "1"])
             self.assertFalse(manifest.exists())
             run(worker + ["arbeiter", "job"])

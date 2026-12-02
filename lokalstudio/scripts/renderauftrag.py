@@ -92,8 +92,6 @@ def inspect(db, job):
 
 
 def work(db, job, config, a):
-    if a.max is not None and a.max < 1:
-        raise ValueError("--max must be positive")
     bad = inspect(db, job)["beschaedigt"]
     with db:
         db.execute("begin immediate")
@@ -202,6 +200,8 @@ def main():
             cmd.add_argument("--von", type=int, required=True)
             cmd.add_argument("--bis", type=int, required=True)
     a = p.parse_args()
+    if a.action == "arbeiter" and a.max is not None and a.max < 1:
+        p.error("--max must be positive")
     if a.action == "neu":
         return create(a)
     job = a.job.resolve(strict=True)
