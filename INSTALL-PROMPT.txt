@@ -1,0 +1,7 @@
+Install Lokalstudio for my user account. Start in the extracted Windows release folder containing installieren.py and dateien.json. Read INSTALL.md and use installieren.py. For automatic discovery, pass my agent’s full Lokalstudio skill folder with --ziel. For instructions loaded by path, the default destination is sufficient. Preserve any existing installation with local edits.
+
+Check for Python 3.11 or newer and Pillow. Use an appropriate installed interpreter. If Pillow is missing, use a dedicated virtual environment for the checks. If Python is missing, tell me the next installation step.
+
+From the installed skill folder, run the CLI help and compare web/interior-poster.jpg with itself using scripts/studio.py compare. Write the results to a new project subfolder and confirm that identical is true in vergleich.json.
+
+If Blender is available, create the bundled arch example and render frame 1 at 25 percent with two samples in the background. Open the resulting PNG with Pillow and verify its format and size. Report the paths to the installed SKILL.md and the PNG, the Python invocation, the checks that passed and any missing programs. Keep all checks in the background and ask before installing additional engines.

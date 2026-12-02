@@ -1,5 +1,7 @@
 # Lokalstudio installieren
 
+[English](INSTALL.md)
+
 ## Mit einem Agenten
 
 Entpacke die ZIP über „Alle extrahieren“. Öffne den entpackten Ordner mit der Datei `installieren.py` als Arbeitsordner in deinem Agenten. Kopiere den Text aus [INSTALLATIONSPROMPT.txt](INSTALLATIONSPROMPT.txt) in den Chat.

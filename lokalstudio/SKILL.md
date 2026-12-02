@@ -1,54 +1,53 @@
 ---
 name: lokalstudio
-description: Erstelle und prüfe lokale 3D-Modelle, Blender- oder Unreal-Filme, Filmton, three.js-Szenen und interaktive 3D-Ansichten mit dem installierten Lokalstudio. Nutze es auch für Materialvarianten, Kamerafahrten und den Transfer in eine Spiel-Engine.
+description: Create and inspect local 3D models, Blender or Unreal films, soundtracks, three.js scenes and interactive 3D views. Use Lokalstudio for material variants, camera moves and transfers to game engines.
 ---
 
 # Lokalstudio
 
-Lies diese Datei über die Skill-Erkennung deines Agenten oder direkt über ihren Pfad. Für die Ausführung sind Zugriff auf die lokale Konsole und die Werkzeuge des jeweiligen Arbeitsbereichs erforderlich.
+[Deutsch](SKILL.de.md)
 
-Alle Befehle in den Referenzen sind relativ zu diesem Skill-Ordner. Die Werkzeuge funktionieren auch direkt in der Konsole. Lege die Arbeits- und Ausgabedateien im jeweiligen Projekt ab. Die Beispiele sind frei konstruierte Übungsszenen. Für historische Rekonstruktionen kommen Maße, Materialzuordnung und Bauzustand aus den Quellen des Projekts.
+Load this skill through agent discovery or by its file path. Start with the user’s project. Run commands from the installed skill folder, where the reference guides’ relative paths resolve. Use explicit project paths for inputs and outputs. You need a local terminal and the tools for the chosen task. The examples are practice scenes. For historical reconstructions, take dimensions, material assignments and the state of the building from the project’s sources.
 
-## Arbeitsbereich wählen
+## First render
 
-Die Nummern entsprechen den 13 angeforderten Bereichen und dienen zur Zuordnung.
+From PowerShell in the installed skill folder, use Python 3.11 or newer with Pillow and a local Blender installation. Choose an unused project folder for the output.
 
-Für Modelle nach Zeichnungen, Character-Sheets oder markierten Screenshots zuerst die [Mehransichtsvorlagen im Modellplan ausrichten und gewichten](references/modellplanung.md#mehransichtsvorlagen). Dort steht, welche Ansicht ein Merkmal bestimmt und wie die sichtbare Abweichung vor der Freigabe geprüft wird. Für Maßkarten und Fotos führt der Modellplan auch zur Maßprüfung am Mesh und zum Konturvergleich.
-
-Für einen Film über mehrere Bereiche beginnt der [Produktionsablauf im Atelier](references/atelier.md) mit Konzeptvarianten und einem wiederaufnehmbaren Journal. Die Anleitung führt über Shotliste, Renderarbeiter und Tonspuren bis zum geprüften Übergabepaket.
-
-Vor der Shotliste lassen sich [Lookkarten auf das eigene Motiv anwenden, Motivoptik berechnen, Enthüllungen messen und referenzähnliche Filmpassagen finden](references/gestaltung-index.md).
-
-Beim Vergleich mit einem historischen Objektfoto zuerst die [Fotokamera mit unabhängigen Kontrollpunkten ausrichten](references/filmwerkstatt.md#kamera-am-foto-ausrichten). Für eine Frage zur Kontur die [Fotokante am Originalausschnitt messen](references/regie-werkzeuge.md#14--lokalen-fotoausschnitt-prüfen). Für Materialwirkung den gleichen Ausschnitt im Render und im Foto vergleichen. Eine [referenzfreie Bildkritik](references/regie-werkzeuge.md#07--automatische-prüfrollen) liefert Beobachtungen, eine Materialbestimmung braucht Quellenbelege.
-
-| Bereich | Lokaler Einstieg |
-| --- | --- |
-| 00 Produktionsplanung | [Auftrag aufnehmen, Produktionsrunden und Übergabe steuern](references/produktionsrunde.md), [Filmplan und Zeitplan](references/filmwerkstatt.md), [Entwürfe nach Bildzielen](references/regie-werkzeuge.md) |
-| 01 Bildgestaltung | [Lookwahl, Motivoptik, Enthüllung und Referenzabstand](references/gestaltung-index.md), [Bildaufbau und Materialwirkung](references/bildgestaltung.md), [Fotokamera ausrichten](references/filmwerkstatt.md#kamera-am-foto-ausrichten) |
-| 02 Blender-Film | [Szene rendern](references/produktion.md#blender-film), [Renderzeiten messen](references/filmwerkstatt.md#renderzeiten-je-einstellung), [vorhandenen Welthimmel als EXR backen](references/regie-werkzeuge.md) |
-| 03 three.js-Film | [Webszene und Bildfolge](references/web-engine.md), [Web-Baukasten und Kontaktverschattung](references/web-bauteile.md), [Licht-Bake und Film](references/web-erweiterung.md) |
-| 04 Materialien und Licht | [Materialbibliothek, eigene Texturen, Lichtaufbauten und HDR-Umgebung](references/materialstudio.md), [gemeinsame Blender- und Web-Werkstoffe](references/web-bauteile.md) |
-| 05 Kamera, Bewegung und Schnitt | [Schnitt und Farbkorrektur](references/produktion.md#kamera-und-schnitt), [Referenzeffekte in Shots übernehmen und Bewegung vor dem Rendern prüfen](references/regie-werkzeuge.md) |
-| 06 Filmton | [Position und Entfernung abmischen](references/produktion.md#filmton), [Lautheit mastern](references/filmwerkstatt.md), [Aufnahmen suchen und Musik auf Takt schneiden](references/tonquellen.md) |
-| 07 Bildkritik | [Regionale Bildkritik](references/bildkritik.md), [Blindvergleich und Bildfolge](references/abnahme.md), [Filmprüfer, CGI-Indizien, Kalibrierung und Korrekturrunden](references/kritikrunden.md) |
-| 08 Atmosphäre | [Bodennebel und bewegte Bänke](references/landschaft.md), [Cycles und EEVEE vergleichen](references/atelier.md), [Atmosphäre in three.js](references/web-erweiterung.md) |
-| 09 Umgebungsbau | [Fels, Wasseroberfläche und Himmel modular übernehmen](references/landschaft.md), [Bruchschalen und gekoppelte Zahnräder bauen](references/regie-werkzeuge.md) |
-| 14 Modellierung | [Modellplan und Maßkontrolle](references/modellplanung.md), [Querschnittskörper, Requisitengriff, Falten und GLB-Rückvergleich](references/modellbau.md), [Formstudie](references/formstudie.md), [Passform](references/passform-engine.md), [Mehransichten und Spielbudget](references/abnahme.md), [UV-Atlas](references/materialstudio.md#backen-und-übergabe-an-spiel-engines) |
-| 15 Spiel-Engine | [Unreal und Unity mit eigenständigem Windows-Player](references/enginevergleich.md), [Unreal-Filmrendering](references/unreal.md), [eigene Messregeln auf Engine-Aufnahmen anwenden](references/passform-engine.md) |
-| 19 Interaktives Web-3D | [Offline-Viewer](references/web-engine.md), [Scroll, Touch, React Three Fiber, Ersatzansicht und Budgets](references/web-erweiterung.md) |
-
-## Erster Aufruf
-
-```text
-python scripts/studio.py --help
-python scripts/studio.py example arbeit/bogen.blend
-python scripts/studio.py render arbeit/bogen.blend arbeit/bilder --start 1 --end 24 --scale 50
+```powershell
+$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio-Example'
+py -3.11 scripts/studio.py --help
+py -3.11 scripts/studio.py example "$project\arch.blend"
+py -3.11 scripts/studio.py render "$project\arch.blend" "$project\frames" --start 1 --end 1 --scale 25 --samples 2
 ```
 
-Für eine bestehende Szene direkt mit `render` beginnen. Für einen Film die Bildfolge mit `cut` zu einer MP4-Datei verarbeiten. Der Schnittplan ist in der [Produktionsanleitung](references/produktion.md#kamera-und-schnitt) beschrieben. Der Bediener kann alle Schritte ohne Agenten, Konto oder Netzwerk ausführen.
+Verify that `frames/frame-000001.png` in the project opens as a 320 × 180 PNG. For an existing scene, start with `render`. For a film, render the required frames and use `cut` with an [edit plan](references/produktion.md#kamera-und-schnitt) to create an MP4. The workflow runs locally without an agent, account or network connection.
 
-## Laufzeit
+## Select a workflow
 
-Die Blender-Helfer verwenden Python 3 mit Pillow sowie Blender im Hintergrund. Das Schnittwerkzeug verwendet das lokal installierte FFmpeg. `LOKALSTUDIO_BLENDER` und `LOKALSTUDIO_FFMPEG` können auf andere ausführbare Dateien zeigen. Bei Unreal und Browsern die in den Referenzen dokumentierten Hintergrundwege verwenden. Interaktive Vorschauen nur mit ausdrücklicher Zustimmung der Person am Rechner starten.
+The specialist guides below are in German. The numbers match the project’s production areas.
 
-Für eine zweite Installation siehe [Werkzeuge, Versionen und Bezugsquellen](references/laufzeiten.md).
+For drawings, character sheets or marked screenshots, [align and weight the reference views](references/modellplanung.md#mehransichtsvorlagen) first. Identify the view that governs each feature and check visible deviations before approval. The same guide covers checking dimensions on the mesh and comparing outlines with photographs.
+
+For a film spanning several areas, start with the [production workflow](references/atelier.md). It follows concept variants and a resumable journal through shot lists, render workers, audio tracks and the checked handoff package. Before writing the shot list, [apply look references, calculate lens choices, measure reveals or find similar passages in a reference film](references/gestaltung-index.md).
+
+For a historical object photograph, [align the camera with independent control points](references/filmwerkstatt.md#kamera-am-foto-ausrichten). For an outline question, [measure the edge in the original crop](references/regie-werkzeuge.md#14--lokalen-fotoausschnitt-prüfen). For material appearance, compare the same crop in the render and photograph. A [reference-free image critique](references/regie-werkzeuge.md#07--automatische-prüfrollen) records observations. Identifying a material requires source evidence.
+
+| Area | Guides |
+| --- | --- |
+| 00 Production planning | [Brief, review rounds and handoff](references/produktionsrunde.md), [film plan and schedule](references/filmwerkstatt.md), [designs based on image goals](references/regie-werkzeuge.md) |
+| 01 Image design | [Looks, lenses, reveals and reference matching](references/gestaltung-index.md), [composition and material appearance](references/bildgestaltung.md), [photo camera alignment](references/filmwerkstatt.md#kamera-am-foto-ausrichten) |
+| 02 Blender film | [Render a scene](references/produktion.md#blender-film), [measure time per shot](references/filmwerkstatt.md#renderzeiten-je-einstellung), [bake a world sky to EXR](references/regie-werkzeuge.md) |
+| 03 three.js film | [Web scene and frame sequence](references/web-engine.md), [components and contact shadows](references/web-bauteile.md), [light baking and film](references/web-erweiterung.md) |
+| 04 Materials and light | [Material library, custom textures, lighting setups and HDR environments](references/materialstudio.md), [shared Blender and web materials](references/web-bauteile.md) |
+| 05 Camera, motion and editing | [Editing and color correction](references/produktion.md#kamera-und-schnitt), [apply reference effects and check movement before rendering](references/regie-werkzeuge.md) |
+| 06 Film sound | [Mix for position and distance](references/produktion.md#filmton), [master loudness](references/filmwerkstatt.md), [find recordings and cut music to the beat](references/tonquellen.md) |
+| 07 Image critique | [Regional image critique](references/bildkritik.md), [blind comparisons and sequences](references/abnahme.md), [film review, CGI indicators, calibration and revision rounds](references/kritikrunden.md) |
+| 08 Atmosphere | [Ground fog and moving fog banks](references/landschaft.md), [compare Cycles and EEVEE](references/atelier.md), [atmosphere in three.js](references/web-erweiterung.md) |
+| 09 Environments | [Modular rock, water and sky](references/landschaft.md), [build fracture shells and linked gears](references/regie-werkzeuge.md) |
+| 14 Modeling | [Model plan and dimension checks](references/modellplanung.md), [cross sections, grips, folds and GLB round trips](references/modellbau.md), [shape study](references/formstudie.md), [fit](references/passform-engine.md), [multiple views and game budgets](references/abnahme.md), [UV atlas](references/materialstudio.md#backen-und-übergabe-an-spiel-engines) |
+| 15 Game engines | [Unreal and Unity with a standalone Windows player](references/enginevergleich.md), [Unreal film rendering](references/unreal.md), [apply measurement rules to engine captures](references/passform-engine.md) |
+| 19 Interactive web 3D | [Offline viewer](references/web-engine.md), [scroll, touch, React Three Fiber, fallback view and budgets](references/web-erweiterung.md) |
+
+## Runtime
+
+The Blender helpers use Python with Pillow and run Blender in the background. Editing requires local FFmpeg. Set `LOKALSTUDIO_BLENDER` or `LOKALSTUDIO_FFMPEG` to select another executable. For Unreal and browsers, use the background workflows in the guides. Obtain the desktop user’s explicit consent before starting interactive previews. For another installation, see [tools, versions and download sources](references/laufzeiten.md).

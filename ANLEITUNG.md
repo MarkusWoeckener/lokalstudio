@@ -1,10 +1,12 @@
 # Lokalstudio bedienen
 
+[English](USER-GUIDE.md)
+
 Öffne den Projektordner mit den Ausgangsdateien. Nenne deinem Agenten das Material, die gewünschte Arbeit und woran du das Ergebnis beurteilen willst. Die [Werkzeugübersicht](WERKZEUGE.md) führt von typischen Aufgaben zum passenden Werkzeug. Für eigene Aufträge kannst du zum Beispiel schreiben:
 
 > Nutze den Skill Lokalstudio. Vergleiche alt.png und neu.png. Beide zeigen dieselbe Kameraeinstellung. Lege die Bilder nebeneinander und nenne mir die gemessene Bildabweichung.
 
-Für den Einstieg ohne eigenes Modell kannst du einen gemauerten Bogen als Beispiel erzeugen und rendern.
+Für den Einstieg ohne eigenes Modell kannst du einen gemauerten Bogen als Beispiel erzeugen und rendern. Beide Beispiele setzen den installierten Skill, Python ab 3.11 mit Pillow und Blender voraus. [Installation](INSTALLATION.md)
 
 ## Auftrag an den Agenten
 
