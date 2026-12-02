@@ -62,6 +62,18 @@ python scripts/look.py apply arbeit/materialstudio.blend arbeit/hoflicht.blend -
 
 Für eine reine Belichtungsprobe dieselbe Szene mit `--exposure -4` kopieren. Die Kamera und die Lampenpositionen bleiben dabei identisch. Für den anschließenden Vergleich siehe [regionale Bildkritik](bildkritik.md).
 
+## Beide Seiten eines Reliefs prüfen
+
+Zuerst ein gemeinsames Baumerkmal in Vorlage und Modell suchen, etwa eine abgeschrägte Ecke, ein Scharnier oder eine Kufe. Modellseite, Blickrichtung und Richtung nach oben festhalten. Bleiben wegen einer möglicherweise gespiegelten Abbildung oder eines verdeckten Merkmals zwei Zuordnungen plausibel, beide nennen und die zur Klärung benötigte Ansicht angeben.
+
+Im [Tafelentwurf](examples/relief/design.svg) zeigt A die abgeschrägte Ecke oben rechts und einen Ring. Auf B liegt dieselbe Ecke oben links über zwei Winkelzeichen. Die lokale +Y-Achse weist nach oben. Seite A von +Z in Richtung −Z betrachten, Seite B von −Z in Richtung +Z. Beim Wenden um die Hochachse wechselt die Ecke wie im Entwurf die Bildseite.
+
+Für die Oberflächenprüfung zeigen die orthografischen Cycles-Aufnahmen denselben Ausschnitt. Das Streiflicht fällt in beiden Bildern von links oben unter etwa 16° zur Tafelfläche ein. Zuerst die erhabenen Kanten und ihre Schlagschatten verfolgen, dann die freien Flächen jenseits der Schatten ansehen. Auf A wirft der Ring einen gebogenen Schatten. Auf B wirft jedes Winkelzeichen seinen eigenen abgewinkelten Schatten. Die großen Flächen unter und neben den Motiven zeigen einen weichen Helligkeitsverlauf ohne wiederkehrende Rippen.
+
+![Seite A mit abgeschrägter Ecke oben rechts und erhabenem Ring auf glattem Grund](examples/relief/ring.png)
+
+![Seite B mit abgeschrägter Ecke oben links, zwei erhabenen Winkelzeichen und freier Fläche darunter](examples/relief/chevrons.png)
+
 ## Backen und Übergabe an Spiel-Engines
 
 ```text
