@@ -1,12 +1,23 @@
 """Bind a Blender still to the loaded model and the geometry enabled for this render."""
 import hashlib
 from pathlib import Path
+from statistics import median
 import time
 
 
 def sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def sequence_report(source, frames, fps, blender_version):
+    times = [frame["render_seconds"] for frame in frames]
+    quality = frames[-1]["qualitaet"]
+    return dict(source=str(source), source_sha256=frames[0]["source_sha256"],
+                start=frames[0]["frame"], end=frames[-1]["frame"], fps=fps,
+                engine=quality["engine"], scale=quality["skala"], blender=blender_version,
+                frame_seconds=times, median_seconds=median(times),
+                total_render_seconds=sum(times), bildbelege=frames)
 
 
 class RenderProof:

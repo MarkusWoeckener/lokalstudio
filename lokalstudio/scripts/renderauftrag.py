@@ -13,6 +13,7 @@ import tempfile
 import time
 import uuid
 from PIL import Image
+from renderherkunft import sequence_report
 from studio import HERE, blender, new_path, run_blender
 
 
@@ -58,12 +59,7 @@ def publish_sequence(db, job, config):
         if db.execute("select 1 from frames where hash is null or evidence is null limit 1").fetchone():
             return
         records = [json.loads(row[0]) for row in db.execute("select evidence from frames order by n")]
-        times = [record["render_seconds"] for record in records]
-        report = dict(source=str(job / "szene.blend"), source_sha256=config["szene_sha256"],
-                      start=records[0]["frame"], end=records[-1]["frame"], fps=config["fps"],
-                      engine=records[-1]["qualitaet"]["engine"], scale=config["skala"], blender=config["blender"],
-                      frame_seconds=times, median_seconds=statistics.median(times),
-                      total_render_seconds=sum(times), bildbelege=records)
+        report = sequence_report(job / "szene.blend", records, config["fps"], config["blender"])
         with tempfile.TemporaryDirectory(dir=manifest.parent) as tmp:
             staged = Path(tmp) / manifest.name
             staged.write_text(json.dumps(report, indent=2), encoding="utf-8")
