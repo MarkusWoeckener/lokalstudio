@@ -127,9 +127,17 @@ class FilmjournalTest(unittest.TestCase):
 
         cut("mixed.mp4", (1, 2), (2, 2))
         self.handoff("mixed.mp4", error="cut segment 2 has no accepted source image")
+        mixed_report = self.root / "mixed.mp4.schnitt.json"
+        relabelled = json.loads(mixed_report.read_bytes())
+        relabelled["abschnitte"][1] = relabelled["abschnitte"][0][:1]
+        mixed_report.write_text(json.dumps(relabelled), encoding="utf-8")
+        self.handoff("mixed.mp4", error="source list checksum does not match")
         shutil.copyfile(self.root / "mixed.mp4", self.root / "reviewed.mp4")
         self.handoff("reviewed.mp4", error="export checksum")
         self.assertEqual(self.journal("stand").count(" uebergabe "), 1)
+        technical = self.handoff("mixed.mp4", "--nur-dateipruefung")
+        self.assertEqual(technical["pruefung"], "dateipruefung")
+        self.assertNotIn("bildquellen", technical["dateien"][0])
 
 
 if __name__ == "__main__":

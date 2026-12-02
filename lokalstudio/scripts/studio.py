@@ -16,6 +16,7 @@ from PIL import Image, ImageChops, ImageStat
 
 HERE = Path(__file__).resolve().parent
 CUT_REPORT_SCHEMA = "lokalstudio.cut.v1"
+CUT_SOURCES_TAG = "lokalstudio_cut_sources_sha256"
 
 
 def digest(path):
@@ -141,6 +142,11 @@ def cut_report_path(movie):
     return movie.with_name(movie.name + ".schnitt.json")
 
 
+def cut_sources_sha256(segments):
+    source_list = json.dumps(segments, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(source_list).hexdigest()
+
+
 def assemble(args):
     planfile = Path(args.plan).resolve(strict=True)
     plan = json.loads(planfile.read_text(encoding="utf-8-sig"))
@@ -252,7 +258,8 @@ def assemble(args):
         video_filters.append("pad=ceil(iw/2)*2:ceil(ih/2)*2")
         cmd.extend(["-t", str(count / fps), "-vf", ",".join(video_filters),
                     "-c:v", "libx264", "-threads", "4", "-pix_fmt", "yuv420p", "-crf", "18",
-                    "-movflags", "+faststart", str(movie)])
+                    "-metadata", f"{CUT_SOURCES_TAG}={cut_sources_sha256(segments)}",
+                    "-movflags", "+faststart+use_metadata_tags", str(movie)])
         finished = subprocess.run(cmd, check=True, cwd=folder, stdout=subprocess.PIPE, text=True)
         progress = dict(line.split("=", 1) for line in finished.stdout.splitlines() if "=" in line)
         if progress.get("progress") != "end" or int(progress.get("frame", "0")) != count:

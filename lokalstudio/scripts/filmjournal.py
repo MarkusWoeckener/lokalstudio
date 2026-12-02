@@ -13,7 +13,7 @@ import subprocess
 from PIL import Image
 
 import studiorunden
-from studio import CUT_REPORT_SCHEMA, cut_report_path, digest, ffmpeg
+from studio import CUT_REPORT_SCHEMA, CUT_SOURCES_TAG, cut_report_path, cut_sources_sha256, digest, ffmpeg
 
 
 def reviewed_cut(path, checksum, keeper):
@@ -51,7 +51,8 @@ def reviewed_cut(path, checksum, keeper):
         covered.update(segment_shots)
     if missing := keeper.keys() - covered:
         raise ValueError(f"The cut is missing accepted source images for {', '.join(sorted(missing))}: {path}")
-    return linked, dict(datei=report.name, sha256=hashlib.sha256(raw).hexdigest())
+    return linked, dict(datei=report.name, sha256=hashlib.sha256(raw).hexdigest(),
+                        bildquellen_sha256=cut_sources_sha256(segments))
 
 
 def main():
@@ -222,6 +223,10 @@ def main():
                         header,
                     ):
                         cli.error("Location metadata in video: " + str(p))
+                    if reviewed:
+                        tags = re.findall(rf"(?m)^    {CUT_SOURCES_TAG}[ \t]*:[ \t]*([a-f0-9]{{64}})[ \t]*$", header)
+                        if tags != [item["schnittbericht"]["bildquellen_sha256"]]:
+                            cli.error(f"The source list checksum does not match the delivered video: {p}")
                 elif reviewed:
                     cli.error(f"No reviewed handoff for this file type: {p}")
                 files.append(item)
