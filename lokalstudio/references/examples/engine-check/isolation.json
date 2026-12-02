@@ -14,5 +14,21 @@
       308
     ]
   },
-  "isolated_png_sha256": "89175194a80d566aa87634b12c0e916598fb8cd972927da26aee5e25e09c4c9a"
+  "isolated_png_sha256": "89175194a80d566aa87634b12c0e916598fb8cd972927da26aee5e25e09c4c9a",
+  "faceplate_only": {
+    "image": "faceplate.png",
+    "sha256": "3b701d4e66feb4f0a6098b375b228a031c1dc11233bd763b8f37b06e93df036a",
+    "source": "before.glb",
+    "visible_model_meshes": [
+      "Faceplate"
+    ],
+    "camera_and_lights": "Identical to before.png; all other model meshes hidden.",
+    "interior_of_patch_xyxy_exclusive": [
+      590,
+      300,
+      630,
+      350
+    ],
+    "patch_pixels": "Identical to isolated.png within the stated rectangle."
+  }
 }
