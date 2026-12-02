@@ -1,4 +1,11 @@
-# Modellierung nach Maßkarte und Foto
+# Modellierung nach Bildvorlagen und Maßkarten
+
+## Mehransichtsvorlagen
+
+1. **Ansichten ausrichten.** Bringe Front, Seite und Rückseite auf dieselbe Grundlinie und denselben Maßstab. Nutze eine bekannte Strecke oder bei unbekannter Größe eine gemeinsame Bezugshöhe. Prüfe Links/Rechts, Pose und Blickrichtung. Für perspektivische Screenshots die [Kamera je Ansicht ausrichten](filmwerkstatt.md#kamera-am-foto-ausrichten). Bei orthografischen Zeichnungen lassen sich die [Projektionen direkt angeben](passform-engine.md#figur-an-registrierte-vorlagen-anpassen).
+2. **Je Merkmal die maßgebliche Ansicht wählen.** Beim Stuhl zeigt die Front die Lehnenbreite, die Seite die Neigung der Lehne. Gibt eine Markierung die gewünschte Korrektur vor, übernimm sie als Sollvorgabe. Verweist ein Pfeil nur auf eine Stelle, lies die Kontur am Original ab. Widersprechen sich Ansichten, halte beide Beobachtungen und den Grund für den [Quellenvorrang](modellbau.md#quellenvorrang-im-modellplan) fest. Bleibt die Form verdeckt oder der Vorrang ungeklärt, kennzeichne die Annahme.
+3. **Eine Kontrollstelle zurückhalten.** Wähle vor dem Anpassen einen gut sichtbaren Punkt auf der fraglichen Form. Verwende ihn weder zur Ausrichtung noch zur Formanpassung. Vergleiche anschließend die entsprechende Modellstelle in derselben Projektion mit der Vorlage, etwa als Überlagerung oder mit einer Kontrollmarke im Passformbericht.
+4. **Den sichtbaren Befund benennen.** Halte für die geprüfte Modellfassung Ansicht, Stelle, Richtung und Ausmaß der Abweichung fest. Ein Beispiel wäre „In der Seitenansicht liegt die obere Lehnenecke im Render 6 px weiter hinten als in der Zeichnung.“ Entscheide vor der fachlichen Freigabe anhand des Bildvergleichs und einer gegebenenfalls vereinbarten Toleranz, ob das Merkmal passt oder korrigiert werden muss.
 
 ## Ein Modell vor dem Bau planen und danach vermessen
 
@@ -11,15 +18,23 @@ python scripts/modellplan.py stuhl.json arbeit/messung --szene stuhl.blend
 
 ~~~json
 {
-  "ziel": "Stuhl nach Maßkarte und Seitenfoto modellieren",
-  "quellen": {"Karte": {"datei": "masskarte.jpg", "fundstelle": "Höhenangabe"}},
+  "ziel": "Höhe und Lehnenprofil eines Stuhls nach Vorlagen modellieren",
+  "quellen": {
+    "Karte": {"datei": "masskarte.jpg", "fundstelle": "Höhenangabe"},
+    "Seite": {"datei": "seite.png", "fundstelle": "Seitenzeichnung, Lehnenprofil"},
+    "Detail": {"datei": "detail.png", "fundstelle": "Markierter Schrägblick, Lehnenprofil"}
+  },
   "schritte": [
     {"name": "Grundform", "arbeit": "Außenhöhe einstellen", "quellen": ["Karte"],
      "masse": [{"name": "Höhe", "objekte": ["Stuhl"], "richtung": [0,0,1],
                 "soll_cm": 71, "toleranz_cm": 0.1}]},
-    {"name": "Rückenlehne", "nach": ["Grundform"], "arbeit": "Profil ausarbeiten",
+    {"name": "Rückenlehne", "nach": ["Grundform"], "quellen": ["Seite", "Detail"],
+     "arbeit": "Lehnenneigung aus der Seitenzeichnung übernehmen, da sie das Profil unverzerrt zeigt",
+     "befunde": {"Lehnenneigung": {
+       "aussagen": {"Seite": "Nach hinten geneigt", "Detail": "Erscheint fast senkrecht"},
+       "quellenvorrang": ["Seite", "Detail"]}},
      "annahme": "Verdeckter Querschnitt ist geschätzt",
-     "sichtfrage": "Trifft die obere Kante das Profil der Seitenaufnahme?"}
+     "sichtfrage": "Wo liegt die zurückgehaltene obere Lehnenecke im Seitenrender gegenüber der Zeichnung?"}
   ]
 }
 ~~~
