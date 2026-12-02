@@ -77,6 +77,33 @@ class HerkunftTest(unittest.TestCase):
                      "required_parts": ["Cube"], "excluded_parts": ["Alt", "Verdeckt", "Instanzteil"]}
             second = {"name": "Variante", "render": "bilder/frame-000002.png", "required_parts": ["Alt"]}
 
+            worker = [sys.executable, str(SCRIPTS / "renderauftrag.py")]
+            run(worker + ["neu", "modell.blend", "job", "--von", "1", "--bis", "2"])
+            run(worker + ["arbeiter", "job"])
+            job_model = dict(model="job/szene.blend", views=[
+                {**view, "camera": "Camera", "render": "job/" + view["render"]} for view in (first, second)])
+            (root / "job.json").write_text(json.dumps(job_model))
+            run(acceptance + ["rendersatz", "job.json", "job-ok"])
+            manifest = root / "job/bilder/frames.json"
+            report = json.loads(manifest.read_text())
+            self.assertEqual([r["camera"] for r in report["bildbelege"]], ["Camera", "Camera"])
+            (root / "schnitt.json").write_text(json.dumps(dict(fps=report["fps"], shots=[dict(frames="job/bilder")])))
+            run(studio + ["cut", "schnitt.json", "worker.mp4"])
+            legacy = {**report, "bildbelege": [
+                {"frame": r["frame"], "sha256": r["sha256"]} for r in report["bildbelege"]]}
+            manifest.write_text(json.dumps(legacy))
+            run(studio + ["cut", "schnitt.json", "legacy.mp4"])
+            manifest.write_text(json.dumps(report))
+            (root / "kamera-falsch.json").write_text(json.dumps({**job_model, "views": [
+                {**job_model["views"][0], "camera": "Other Camera"}]}))
+            run(acceptance + ["rendersatz", "kamera-falsch.json", "abgelehnt"], "Render camera")
+            (root / "job/bilder/frame-000001.png").write_bytes((root / "job/bilder/frame-000002.png").read_bytes())
+            run(studio + ["cut", "schnitt.json", "wrong.mp4"], "no longer matches")
+            run(worker + ["ersetzen", "job", "--von", "1", "--bis", "1"])
+            self.assertFalse(manifest.exists())
+            run(worker + ["arbeiter", "job"])
+            run(acceptance + ["rendersatz", "job.json", "job-erneut"])
+
             points = [dict(name=str(i), xyz=[x, y, 0], px=[23.5 + 5*x, 23.5 - 5*y],
                            role="fit" if i < 4 else "check")
                       for i, (x, y) in enumerate([(-1,-1), (-1,1), (1,-1), (1,1), (0,0)])]

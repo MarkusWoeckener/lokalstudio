@@ -1,12 +1,14 @@
 # Material- und Lichtstudio
 
-Alle Aufrufe beginnen im Skillordner. Die aufgerufenen Werkzeuge starten Blender im Hintergrund. Jede Variante erhält eine eigene Datei.
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
+Die aufgerufenen Werkzeuge starten Blender im Hintergrund. Jede Variante erhält eine eigene Datei.
 
 ## Sechs Oberflächen sehen und verändern
 
-```text
-python scripts/look.py swatches arbeit/materialstudio.blend
-python scripts/studio.py render arbeit/materialstudio.blend arbeit/weich --samples 20
+```powershell
+python "$skill/scripts/look.py" swatches arbeit/materialstudio.blend
+python "$skill/scripts/studio.py" render arbeit/materialstudio.blend arbeit/weich --samples 20
 ```
 
 Die sechs Kugeln besitzen dieselbe Geometrie. Oben stehen Kalkstein, Eiche und Bronze von links nach rechts. Unten stehen Glas, glasierte Keramik und lackiertes Eisen. Die weiße Linie hinter dem Glas macht die Lichtbrechung sichtbar. Die Materialien lassen sich in Blender bearbeiten oder über **Datei → Anfügen → Material** in andere Projekte übernehmen. Die englischen Blender-Menüs nennen den Befehl **File → Append**.
@@ -20,8 +22,8 @@ Die sechs Kugeln besitzen dieselbe Geometrie. Oben stehen Kalkstein, Eiche und B
 
 Ein Material auf vorhandene Bauteile übertragen:
 
-```text
-python scripts/look.py apply arbeit/bogen.blend arbeit/bronze.blend --object "Keil*" --material bronze --wear 0.72
+```powershell
+python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/bronze.blend --object "Keil*" --material bronze --wear 0.72
 ```
 
 `--object` akzeptiert einen Namen oder ein Suchmuster und kann wiederholt werden. Der Materialwechsel ersetzt alle Materialslots der passenden Meshes in der neuen Datei. Geteilte Meshdaten werden vorher eigenständig kopiert. Bei Bauteilen mit mehreren zu erhaltenden Materialzonen das Material in Blender nur dem vorgesehenen Slot zuweisen.
@@ -38,26 +40,26 @@ Die neuen Werkstoffe sind über `look.py apply` und `materialfamilien.py zuweise
 
 ## Eigene Oberflächenfotos und PBR-Texturen
 
-```text
-python scripts/look.py apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
+```powershell
+python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
 ```
 
 Für diese Route braucht das Mesh UV-Koordinaten. `--albedo` wird als sRGB gelesen; Rauheit, optionaler Metallanteil (`--metal-map`) und Normalen als Daten. Die Normalenkarte erwartet Tangentenraum mit positiver Y-Achse. `--tiling` gibt Wiederholungen pro UV-Einheit an. Die gewählten Bilder werden in die neue Blender-Datei eingebettet. Für metrisch korrekte Texturgröße UV-Abwicklung und Aufnahmemaßstab abgleichen. Ein beleuchtetes Foto kann Schatten enthalten, die sich unter einer anderen Lichtquelle optisch verdoppeln.
 
 ## Licht vergleichen
 
-```text
-python scripts/look.py apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig streiflicht
-python scripts/look.py apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig gegenlicht
-python scripts/studio.py render arbeit/streif.blend arbeit/streif --samples 20
+```powershell
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig streiflicht
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig gegenlicht
+python "$skill/scripts/studio.py" render arbeit/streif.blend arbeit/streif --samples 20
 ```
 
 `weich` zeigt breite Reflexe und weiche Schatten, `streiflicht` hebt seitliche Konturen hervor und `gegenlicht` betont die äußere Kante und transparente Materialien. Die Anordnung folgt der aktiven Kamera und der Ausdehnung der ausgewählten Meshes. Die neue Datei blendet vorhandene Lichtobjekte für den Render aus und erhält eine Studiowelt. Selbstleuchtende Geometrie bleibt Teil der Szene. Bei animierten Szenen Licht und Auswahl am vorgesehenen Vergleichsbild kontrollieren.
 
 Ein eigenes equirektangulares HDR-/EXR-Panorama lässt sich als Weltlicht einbetten. Der angenommene Eingangsfarbraum ist Linear Rec.709. Für anders kodierte Quellen den vom Ersteller angegebenen OCIO-Farbraum über `--env-space` setzen. `--env-rotation` dreht das Panorama um die Z-Achse, `--env-strength` skaliert seine Helligkeit. Ohne neues Lichtsetup bleiben vorhandene Lichtobjekte aktiv.
 
-```text
-python scripts/look.py apply arbeit/materialstudio.blend arbeit/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
+```powershell
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
 ```
 
 Für eine reine Belichtungsprobe dieselbe Szene mit `--exposure -4` kopieren. Die Kamera und die Lampenpositionen bleiben dabei identisch. Für den anschließenden Vergleich siehe [regionale Bildkritik](bildkritik.md).
@@ -76,8 +78,8 @@ Für die Oberflächenprüfung zeigen die orthografischen Cycles-Aufnahmen densel
 
 ## Backen und Übergabe an Spiel-Engines
 
-```text
-python scripts/bake_asset.py arbeit/materialstudio.blend Probe-2-eiche arbeit/eiche-export --size 512
+```powershell
+python "$skill/scripts/bake_asset.py" arbeit/materialstudio.blend Probe-2-eiche arbeit/eiche-export --size 512
 ```
 
 Das Werkzeug übernimmt das statische Mesh mit ausgewerteten Modifikatoren und erzeugt ein eigenes UV-Atlaslayout. Cycles backt Albedo, Rauheit, Metallanteil und Tangentenraum-Normalen. Das Ergebnis enthält drei PNGs sowie `modell.glb` mit eingebetteten Texturen. Die kombinierte Karte enthält Rauheit im grünen und Metallanteil im blauen Kanal. Die GLB kann direkt in die Ziel-Engine importiert werden.

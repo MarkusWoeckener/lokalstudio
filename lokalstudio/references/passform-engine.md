@@ -1,9 +1,11 @@
 # Passform und eigene Engine-Abnahmeregeln
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 ## Figur an registrierte Vorlagen anpassen
 
-~~~text
-python scripts/passform.py figur.blend figur.json arbeit/angepasst
+~~~powershell
+python "$skill/scripts/passform.py" figur.blend figur.json arbeit/angepasst
 ~~~
 
 Die Foto- und Meshpunkte müssen dieselbe erkennbare Stelle bezeichnen. Der Befehl trianguliert die Zielposition aus den registrierten Ansichten, verformt die gewählten Meshes rund um die Passpunkte und speichert eine Blender-Datei und einen Messbericht. Unter `kameras` stehen relative Pfade zu den Ergebnissen von `fotokamera.py`. Alternativ kann eine orthografische Kamera zwei affine Projektionszeilen in `orthografisch_px` vorgeben. Jede Zeile multipliziert `[Welt-X,Welt-Y,Welt-Z,1]` und liefert eine Pixelkoordinate des Fotos, gemessen ab links oben.
@@ -33,8 +35,8 @@ Fixpunkte halten registrierte Stellen fest. Eine unabhängige Kontrollmarke brau
 
 ## Separates Kleidungsmesh auf den Körper übertragen
 
-~~~text
-python scripts/passform.py arbeit/angepasst/passform.blend kleidung.json arbeit/angezogen
+~~~powershell
+python "$skill/scripts/passform.py" arbeit/angepasst/passform.blend kleidung.json arbeit/angezogen
 ~~~
 
 ~~~json
@@ -61,8 +63,8 @@ Beide Modi speichern eine editierbare statische Meshkopie der ausgewerteten Pose
 
 ## Eigene Messpunkte für Unreal- oder Unity-Aufnahmen
 
-~~~text
-python scripts/engine_messung.py messplan.json arbeit/abnahme.json
+~~~powershell
+python "$skill/scripts/engine_messung.py" messplan.json arbeit/abnahme.json
 ~~~
 
 Die Eingaben sind eigene PNG-, JPEG- oder andere Pillow-lesbare Bilder oder Einzelbilder eines mit FFmpeg lesbaren Films. Quelle und Frame können pro Messung frei gewählt werden. Framenummern beginnen mit 0. Ein SHA-256-Eintrag im Messplan bindet eine Aufnahme an eine konkrete Dateifassung. Der Bericht zeichnet die tatsächlich geprüften Hashes auf. Bei einer gesperrten, abweichenden Fassung bricht das Werkzeug vor der Bildwertung ab.

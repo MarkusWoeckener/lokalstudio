@@ -4,7 +4,7 @@
 
 Lies diese Datei über die Skill-Erkennung deines Agenten oder direkt über ihren Pfad. Für die Ausführung sind Zugriff auf die lokale Konsole und die Werkzeuge des jeweiligen Arbeitsbereichs erforderlich.
 
-Alle Befehle in den Referenzen sind relativ zu diesem Skill-Ordner. Die Werkzeuge funktionieren auch direkt in der Konsole. Lege die Arbeits- und Ausgabedateien im jeweiligen Projekt ab. Die Beispiele sind frei konstruierte Übungsszenen. Für historische Rekonstruktionen kommen Maße, Materialzuordnung und Bauzustand aus den Quellen des Projekts.
+Beginne im Projektordner des Benutzers und lege dort Eingaben, Zwischenstände und Ergebnisse ab. Die Werkzeuge funktionieren direkt in der Konsole. Die Beispiele sind frei konstruierte Übungsszenen. Für historische Rekonstruktionen kommen Maße, Materialzuordnung und Bauzustand aus den Quellen des Projekts.
 
 ## Arbeitsbereich wählen
 
@@ -14,7 +14,9 @@ Bei einer ausdrücklich beauftragten Live-Bearbeitung vor dem ersten Schreibzugr
 
 Die Nummern entsprechen den 13 angeforderten Bereichen und dienen zur Zuordnung.
 
-Für Modelle nach Zeichnungen, Character-Sheets oder markierten Screenshots zuerst die [Mehransichtsvorlagen im Modellplan ausrichten und gewichten](references/modellplanung.md#mehransichtsvorlagen). Dort steht, welche Ansicht ein Merkmal bestimmt und wie die sichtbare Abweichung vor der Freigabe geprüft wird. Für Maßkarten und Fotos führt der Modellplan auch zur Maßprüfung am Mesh und zum Konturvergleich.
+Für Modelle nach Zeichnungen, Character-Sheets oder markierten Screenshots zuerst die [Mehransichtsvorlagen im Modellplan ausrichten und gewichten](references/modellplanung.md#mehransichtsvorlagen). Dort steht, welche Ansicht ein Merkmal bestimmt und wie die sichtbare Abweichung vor der Freigabe geprüft wird. Die [Krug-Anleitung auf Englisch](references/en/storage-jar/tutorial.md) zeigt den Ablauf anhand einer bemaßten Zeichnung.
+
+Bei einer Beanstandung [zuerst das betroffene Bild mit der ursprünglichen Prüfkamera wiederholen](references/abnahme.md#fachprobe-nach-einer-beanstandung). Nach geklärtem Befund folgt die vollständige Bildserie.
 
 Für einen Film über mehrere Bereiche beginnt der [Produktionsablauf im Atelier](references/atelier.md) mit Konzeptvarianten und einem wiederaufnehmbaren Journal. Die Anleitung führt über Shotliste, Renderarbeiter und Tonspuren bis zum geprüften Übergabepaket.
 
@@ -35,18 +37,27 @@ Beim Vergleich mit einem historischen Objektfoto zuerst die [Fotokamera mit unab
 | 08 Atmosphäre | [Bodennebel und bewegte Bänke](references/landschaft.md), [Cycles und EEVEE vergleichen](references/atelier.md), [Atmosphäre in three.js](references/web-erweiterung.md) |
 | 09 Umgebungsbau | [Fels, Wasseroberfläche und Himmel modular übernehmen](references/landschaft.md), [Bruchschalen und gekoppelte Zahnräder bauen](references/regie-werkzeuge.md) |
 | 14 Modellierung | [Modellplan und Maßkontrolle](references/modellplanung.md), [Querschnittskörper, Requisitengriff, Falten und GLB-Rückvergleich](references/modellbau.md), [Formstudie](references/formstudie.md), [Passform](references/passform-engine.md), [Mehransichten und Spielbudget](references/abnahme.md), [UV-Atlas](references/materialstudio.md#backen-und-übergabe-an-spiel-engines) |
-| 15 Spiel-Engine | [Unreal und Unity mit eigenständigem Windows-Player](references/enginevergleich.md), [Unreal-Filmrendering](references/unreal.md), [eigene Messregeln auf Engine-Aufnahmen anwenden](references/passform-engine.md) |
+| 15 Spiel-Engine | [Unreal und Unity mit eigenständigem Windows-Player](references/enginevergleich.md), [Unreal-Filmrendering](references/unreal.md), [Godot-Spielszene](references/web-engine.md#spielszene-in-godot), [Roblox-Export mit Rojo](references/web-engine.md#roblox-modell-lokal-erzeugen), [eigene Messregeln auf Engine-Aufnahmen anwenden](references/passform-engine.md) |
 | 19 Interaktives Web-3D | [Offline-Viewer](references/web-engine.md), [Scroll, Touch, React Three Fiber, Ersatzansicht und Budgets](references/web-erweiterung.md) |
 
 ## Erster Aufruf
 
-```text
-python scripts/studio.py --help
-python scripts/studio.py example arbeit/bogen.blend
-python scripts/studio.py render arbeit/bogen.blend arbeit/bilder --start 1 --end 24 --scale 50
+Verwende PowerShell, Python ab 3.11 mit Pillow und Blender. Bei einer neueren Python-Version ersetze `py -3.11` durch deinen Python-Aufruf. Wenn du einen anderen Installationsort gewählt hast, setze `$skill` auf den vom Installer ausgegebenen Ordner. Wähle einen freien Projektordner oder verwende für ein bestehendes Projekt neue Ausgabenamen.
+
+```powershell
+$skill = (Resolve-Path -LiteralPath "$env:USERPROFILE/.agents/skills/lokalstudio" -ErrorAction Stop).Path
+$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio Probe'
+New-Item -ItemType Directory -Path $project -ErrorAction Stop | Out-Null
+Set-Location -LiteralPath $project -ErrorAction Stop
+py -3.11 "$skill/scripts/studio.py" example bogen.blend
+py -3.11 "$skill/scripts/studio.py" render bogen.blend bilder --start 1 --end 1 --scale 25 --samples 2
 ```
 
-Für eine bestehende Szene direkt mit `render` beginnen. Für einen Film die Bildfolge mit `cut` zu einer MP4-Datei verarbeiten. Der Schnittplan ist in der [Produktionsanleitung](references/produktion.md#kamera-und-schnitt) beschrieben. Der Bediener kann alle Schritte ohne Agenten, Konto oder Netzwerk ausführen.
+Öffne `bilder/frame-000001.png` im Projektordner und prüfe, ob es ein lesbares PNG mit 320 × 180 Pixeln ist. Für eine bestehende Szene direkt mit `render` beginnen. Für einen Film die Bildfolge mit `cut` zu einer MP4-Datei verarbeiten. Der Schnittplan ist in der [Produktionsanleitung](references/produktion.md#kamera-und-schnitt) beschrieben. Der Bediener kann alle Schritte ohne Agenten, Konto oder Netzwerk ausführen.
+
+## Fachbeispiele vorbereiten
+
+Lass `$skill` wie oben gesetzt und führe die Beispiele in PowerShell aus dem gewählten Projektordner aus. Verwende den bestehenden Ordner mit deinen Eingaben oder einen neuen Ordner für eine Übung. Lege dort bei Bedarf `arbeit` mit `New-Item -ItemType Directory -Path arbeit -Force` an. Relative Pfade einschließlich `arbeit/` beziehen sich auf dieses Projekt, sofern die Anleitung keine andere Basis angibt. `$skill` verweist auf die mitgelieferten Werkzeuge und Vorlagen. Ersetze bei Bedarf `python` durch deinen Aufruf für Python ab 3.11.
 
 ## Laufzeit
 

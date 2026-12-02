@@ -45,4 +45,4 @@ Open the folder containing your models, photos, image sequences or recordings. W
 
 ## Run tools directly
 
-Start in the installed skill folder with Python 3.11 or newer and Pillow. The Python tools listed above are under `scripts/`. Run `py -3.11 scripts/studio.py --help` for the main commands or `py -3.11 scripts/studio.py render --help` for render options. With Blender installed, `py -3.11 scripts/look.py swatches "$env:TEMP\materialstudio.blend"` creates an editable scene with six material samples. Choose an unused output filename. [First render](USER-GUIDE.md) · [Skill and specialist guides](lokalstudio/SKILL.md)
+Start in the project folder with Python 3.11 or newer and Pillow. Set `$skill` to the installation path. Run `py -3.11 "$skill/scripts/studio.py" --help` for the main commands or `py -3.11 "$skill/scripts/studio.py" render --help` for render options. With Blender installed, `py -3.11 "$skill/scripts/look.py" swatches materialstudio.blend` creates an editable scene with six material samples. Choose an unused output filename. [First render](USER-GUIDE.md) · [Specialist guides and setup](lokalstudio/SKILL.md#set-up-the-specialist-examples)

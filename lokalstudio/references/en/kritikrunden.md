@@ -1,5 +1,7 @@
 # Film critique, CGI indicators and revision rounds
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 ## Review cuts and movement
 
 In the normal blind-review manifest, set `filmframes` to two to eight increasing, zero-based frame indices. The reference and every candidate must include these frames. The local image reviewer sees a sheet arranged in reading order with the actual presentation times for each version. It can describe changes in the chosen crop and the visible sequence. Watch the film at playback speed to judge the fluidity of motion.
@@ -12,8 +14,8 @@ In the normal blind-review manifest, set `filmframes` to two to eight increasing
                    {"frame":7,"merkmal":"grauwert","bereich":[0,2]}]}}}
 ~~~
 
-~~~text
-python scripts/bildregie.py panel filmplan.json arbeit/filmkritik --verbindlich
+~~~powershell
+python "$skill/scripts/bildregie.py" panel filmplan.json arbeit/filmkritik --verbindlich
 ~~~
 
 In `panelregeln` (panel rules), `schweregrad` sets severity and `kritisch` means critical. Each entry in `filmgrenzen` (frame limits) gives a frame, a metric (`merkmal`, here `grauwert` for grayscale level) and an allowed range (`bereich`).
@@ -26,8 +28,8 @@ For a criterion fully defined by these numbers, add `"filmwertung":"messung"` (s
 
 ## Check an indicator and its intended replacement throughout the film
 
-~~~text
-python scripts/cgipruefung.py materialfilm.mkv merkmale.json arbeit/filmcheck --breite 640 --verbindlich
+~~~powershell
+python "$skill/scripts/cgipruefung.py" materialfilm.mkv merkmale.json arbeit/filmcheck --breite 640 --verbindlich
 ~~~
 
 This example checks whether a high-contrast pattern repeats exactly every eight pixels and whether there is visible local variation in its place.
@@ -48,8 +50,8 @@ The metrics are mean brightness (`helligkeit`), standard deviation of brightness
 
 ## Determine the next review step
 
-~~~text
-python scripts/kritikfolge.py folge.json arbeit/korrektur.json --verbindlich
+~~~powershell
+python "$skill/scripts/kritikfolge.py" folge.json arbeit/korrektur.json --verbindlich
 ~~~
 
 ~~~json

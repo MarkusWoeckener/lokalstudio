@@ -1,5 +1,7 @@
 # Einen Film direkt in Unreal rendern
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 Für eine bestehende Unreal-Szene liefert die Movie Render Queue (MRQ) Einzelbilder in der Bildgröße und Bildrate des Presets bzw. der Level Sequence. Die hier geprüfte Installation ist Unreal Engine 5.8.4 für Windows. Die Engine läuft lokal und unterliegt der Epic-Lizenz.
 
 ## Film ohne vorhandenes Projekt erzeugen
@@ -7,7 +9,7 @@ Für eine bestehende Unreal-Szene liefert die Movie Render Queue (MRQ) Einzelbil
 Der Beispielbefehl baut eine neue Map mit Licht, Kamera und animiertem Würfel, eine einsekündige Level Sequence und ein PNG-Preset. Er erzeugt 24 Bilder bei 320 × 180 Pixeln. Mit dem optionalen FFmpeg-Pfad entsteht außerdem `clip.mp4`. Das Projekt bleibt als editierbare `.uproject` mit seinen Assets im gewählten Ordner. Der Zielordner muss neu sein.
 
 ```powershell
-python scripts/unreal_example.py `
+python "$skill/scripts/unreal_example.py" `
   --editor (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source `
   --directory "arbeit/Mein neuer Testfilm" `
   --ffmpeg (Get-Command ffmpeg -ErrorAction Stop).Source
@@ -21,10 +23,10 @@ python scripts/unreal_example.py `
 
 ## Rendern
 
-Beispiel für PowerShell im Paketverzeichnis; ersetze Projekt, Assetpfade und Logdatei durch die tatsächlichen Werte.
+Ersetze Projekt, Assetpfade und Logdatei durch die tatsächlichen Werte.
 
 ```powershell
-python scripts/unreal_render.py `
+python "$skill/scripts/unreal_render.py" `
   --editor (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source `
   --project "arbeit/MeinFilm.uproject" `
   --map /Game/Film/Set `

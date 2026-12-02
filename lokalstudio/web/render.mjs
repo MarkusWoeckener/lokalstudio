@@ -11,6 +11,11 @@ const {values, positionals} = parseArgs({allowPositionals:true, options:{
   ...Object.fromEntries(opticalKeys.map(k=>[k,{type:"string"}])), scene:{type:"string",default:"wheel"}, light:{type:"string",default:"baked"}, omit:{type:"string",default:""}, profile:{type:"boolean"}, layout:{type:"string"}, front:{type:"boolean"}, top:{type:"boolean"}, resume:{type:"boolean"}, modelBudgetMB:{type:"string"}, density:{type:"string"}, edge:{type:"string"}, glow:{type:"string"}, scale:{type:"string"}, steps:{type:"string"}, distance:{type:"string"}, day:{type:"string"}, lamp:{type:"string"}, samples:{type:"string",default:"1"}, shutter:{type:"string",default:"0.5"}, aperture:{type:"string",default:"0"}
 }});
 const [folder, frameCount = "1", rate = "24", shot = "wide", model] = positionals;
+const builtInScenes = ["wheel", "interior", "werkstatt", "focus"];
+if (!model && !values.bauplan && !builtInScenes.includes(values.scene)) {
+  throw Error(`Unknown scene ${JSON.stringify(values.scene)}. Valid scenes: ${builtInScenes.join(", ")}.`);
+}
+const scene = model ? "model" : values.bauplan ? "bauplan" : values.scene;
 if(values.bauplan && (model || !fs.statSync(values.bauplan).isFile()))throw Error("Pass the building plan as a separate JSON file without a GLB.");
 const count = Number(frameCount);
 const fps = Number(rate);
@@ -27,25 +32,19 @@ const sourceHash=createHash("sha256");
 function hashFile(name){
   sourceHash.update(name);sourceHash.update(fs.readFileSync(path.join(root,name)));
 }
-for(const file of ["index.html","scene.js","world.js","interior.js","focus.js","floor-indirect.png","render.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/loaders/GLTFLoader.js","vendor/utils/BufferGeometryUtils.js"])hashFile(file);
-if(values.scene==="interior" || values.scene==="werkstatt" || values.bauplan){
+for(const file of ["index.html","scene.js","world.js","studio-model.js","interior.js","focus.js","floor-indirect.png","render.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/loaders/GLTFLoader.js","vendor/utils/BufferGeometryUtils.js"])hashFile(file);
+if(scene==="interior" || scene==="werkstatt" || scene==="bauplan"){
   for(const file of ["bauteile.js","kontakt-ao.js","werkstoffe.js"])hashFile(file);
 }
-if(values.scene==="werkstatt" || values.bauplan){
+if(scene==="werkstatt" || scene==="bauplan"){
   if(values.bauplan)sourceHash.update(fs.readFileSync(values.bauplan));else hashFile("werkstatt.json");
   hashFile("werkstoffe.json");for(const file of fs.readdirSync(path.join(root,"werkstoffkarten")).sort())hashFile("werkstoffkarten/"+file);
 }
-if(values.scene==="interior"&&values.light!=="live")for(const file of fs.readdirSync(path.join(root,"lightmaps")).sort())hashFile("lightmaps/"+file);
+if(scene==="interior"&&values.light!=="live")for(const file of fs.readdirSync(path.join(root,"lightmaps")).sort())hashFile("lightmaps/"+file);
 const params={optics:Object.fromEntries(opticalKeys.filter(k=>values[k]).map(k=>[k,values[k]])),model:model?hash(fs.readFileSync(model)):null,source:sourceHash.digest("hex"),shot,fps,samples,shutter,aperture,
-  scene:values.scene,light:values.light,omit:values.omit,front:!!values.front,top:!!values.top,density:values.density,edge:values.edge,glow:values.glow,scale:values.scale,steps:values.steps,distance:values.distance,day:values.day,lamp:values.lamp};
+  scene,light:values.light,omit:values.omit,front:!!values.front,top:!!values.top,density:values.density,edge:values.edge,glow:values.glow,scale:values.scale,steps:values.steps,distance:values.distance,day:values.day,lamp:values.lamp};
 const signature=hash(JSON.stringify(params));
 const manifest=path.join(folder,"render.json");
-let state={signature,params,frames:{}};
-if(fs.existsSync(folder)&&fs.readdirSync(folder).length){
-  if(!values.resume||!fs.existsSync(manifest))throw Error("Choose an empty output directory for new frames. To continue, use --resume with an existing render.json.");
-  state=JSON.parse(fs.readFileSync(manifest));
-  if(state.signature!==signature)throw Error("Sources or settings differ from the render manifest.");
-}
 function atomic(file,data){const tmp=file+"."+process.pid+".tmp";fs.writeFileSync(tmp,data);fs.renameSync(tmp,file);}
 fs.mkdirSync(folder,{recursive:true});
 // The OS releases this lock if a Windows/Linux worker crashes or is interrupted.
@@ -56,9 +55,24 @@ const lock=net.createServer();
 await new Promise((resolve,reject)=>lock.once("error",reject).listen(lockAddress,resolve));
 let browser;
 try {
+  let state={signature,params,frames:{}};
+  const existingFiles=fs.readdirSync(folder);
+  if(existingFiles.length){
+    if(!values.resume||!fs.existsSync(manifest))throw Error("Choose an empty output directory for new frames. To continue, use --resume with an existing render.json.");
+    state=JSON.parse(fs.readFileSync(manifest));
+    let existingCount=0;
+    for (const name of [...existingFiles,...Object.keys(state.frames)]) {
+      const frame=/^(\d{6,})\.png$/i.exec(name);
+      if (frame) existingCount=Math.max(existingCount,Number(frame[1])+1);
+    }
+    if (existingCount>count) {
+      throw Error(`Cannot resume to ${count} frames. The existing sequence reaches frame ${existingCount} (counting from 1). Choose a new output directory to shorten it.`);
+    }
+    if(state.signature!==signature)throw Error("Sources or settings differ from the render manifest.");
+  }
   browser=await studioBrowser();
   const {page,bytes,external}=await studioPage(browser,{model,plan:values.bauplan});
-  const query=new URLSearchParams({scene:values.scene,light:values.light,omit:values.omit});
+  const query=new URLSearchParams({scene,light:values.light,omit:values.omit});
   for(const key of ["steps","distance","day","lamp","density","edge","glow","scale",...opticalKeys])if(values[key])query.set(key,values[key]);
   if(model)query.set("model","studio-user-model.glb");
   if(values.bauplan)query.set("bauplan","studio-bauplan.json");
@@ -67,7 +81,6 @@ try {
   await page.goto(origin+"/index.html?"+query);
   await waitForScene(page, 60_000);
   const stats = await page.evaluate(() => window.studioStats);
-  fs.mkdirSync(folder, {recursive:true});
   Object.assign(stats,{transferBytes:bytes(),externalOrigins:[...external]});
   if(values.layout){
     const layout=await page.evaluate(()=>window.studioBakeScene());

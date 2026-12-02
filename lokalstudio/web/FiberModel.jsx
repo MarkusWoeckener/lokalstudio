@@ -2,7 +2,7 @@ import React, {useEffect,useState} from "react";
 import {Canvas,useThree} from "@react-three/fiber";
 import {createRoot} from "react-dom/client";
 import * as THREE from "three";
-import {GLTFLoader} from "./vendor/loaders/GLTFLoader.js";
+import {loadStudioModel,modelBounds} from "./studio-model.js";
 import {buildWaterwheel} from "./world.js";
 
 export function StudioModel({src,angle=15,onReady,onError}){
@@ -10,20 +10,14 @@ export function StudioModel({src,angle=15,onReady,onError}){
   const [model,setModel]=useState(null);
   useEffect(()=>{
     let current=true;
-    const manager=new THREE.LoadingManager();
-    manager.setURLModifier(value=>{
-      const u=new URL(value,location.href);
-      if(u.origin!==location.origin&&!["blob:","data:"].includes(u.protocol))throw Error("The model references an external resource. Embed the resource in the GLB.");
-      return u.href;
+    const load=src?loadStudioModel(src):Promise.resolve().then(()=>{
+      const object=new THREE.Group();
+      buildWaterwheel(object);
+      return {object,...modelBounds(object)};
     });
-    const load=src?new GLTFLoader(manager).loadAsync(src).then(g=>g.scene):
-      Promise.resolve().then(()=>{const g=new THREE.Group();buildWaterwheel(g);return g;});
-    load.then(object=>{
+    load.then(({object,center,largest})=>{
       if(!current)return;
-      const bounds=new THREE.Box3().setFromObject(object);
-      const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-      const scale=2.8/Math.max(size.x,size.y,size.z);
-      if(!Number.isFinite(scale))throw Error("The model contains no renderable geometry.");
+      const scale=2.8/largest;
       const pivot=new THREE.Group();
       pivot.scale.setScalar(scale);pivot.position.copy(center).multiplyScalar(-scale);pivot.add(object);
       setModel(pivot);invalidate();onReady?.();

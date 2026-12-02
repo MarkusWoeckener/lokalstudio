@@ -1,5 +1,7 @@
 # Produktion und Film
 
+[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+
 ## Produktionsplanung
 
 Halte Motiv, Verwendungszweck, erforderliche Kameras, Bildformat, Laufzeit und das entscheidende Abnahmekriterium beim Projekt fest. Bei einer Maßprüfung eine orthografische Kontrollansicht ergänzen. Bei einer Kamerafahrt Start, Mitte und Ende ausgeben. Übernimm freigegebene Geometrie aus der Projektdatei. Prüfe spekulative Änderungen zuerst in einer Kopie oder einer eigenen Variante.
@@ -10,10 +12,10 @@ Kläre mit einem Einzelbild die teuerste offene Frage. Bei einer Gewölbeszene k
 
 Die mitgelieferte Szene zeigt einen gemauerten Bogen als frei konstruierte Geometriestudie. Das Ausgangsskript baut Keilsteine, Pfeiler, Boden und Hintergrund als eigene Meshobjekte; die Kamera fährt über drei Sekunden bei 24 Bildern/s. Die Szene bleibt als normale Blender-Datei bearbeitbar. Für einen eigenen Film genügt eine eigene Datei mit aktiver Kamera.
 
-```text
-python scripts/studio.py example arbeit/bogen.blend --roughness 0.7 --mist 0.008
-python scripts/studio.py render arbeit/bogen.blend arbeit/testbild --start 36 --end 36 --scale 50 --samples 4
-python scripts/studio.py render arbeit/bogen.blend arbeit/bilder
+```powershell
+python "$skill/scripts/studio.py" example arbeit/bogen.blend --roughness 0.7 --mist 0.008
+python "$skill/scripts/studio.py" render arbeit/bogen.blend arbeit/testbild --start 36 --end 36 --scale 50 --samples 4
+python "$skill/scripts/studio.py" render arbeit/bogen.blend arbeit/bilder
 ```
 
 `--scale` ist der Prozentwert der in der Szene gespeicherten Auflösung. `--samples` überschreibt die Cycles-Abtastung für diesen Lauf. Ohne diese Optionen gelten die gespeicherten Qualitätswerte. Jeder Aufruf erwartet ein neues Ziel. Ein abgebrochener Lauf erscheint dadurch nicht als fertige Bildfolge. Externe Texturen oder verknüpfte Bibliotheken einer eigenen Szene müssen lokal erreichbar sein.
@@ -36,8 +38,8 @@ Der Auftrag benennt die erwartete Modelldatei und jede Ansicht. Pfade gelten rel
 }
 ```
 
-```text
-python scripts/abnahme.py rendersatz arbeit/auftrag.json arbeit/geprueft --tafel
+```powershell
+python "$skill/scripts/abnahme.py" rendersatz arbeit/auftrag.json arbeit/geprueft --tafel
 ```
 
 Der Befehl vergleicht alle Einzelbilder mit der angegebenen Modellfassung und prüft den Zustand je Ansicht. Bei Erfolg entsteht `pruefsatz.json`. Mit `--tafel` entsteht zusätzlich `Tafel.jpg` aus genau den geprüften Bilddaten in Auftragsreihenfolge. Ein Fehler benennt das Bild und sperrt die Ausgabe. Ältere Bilder ohne Rendernachweis müssen für diese Prüfung neu gerendert werden. Im vorhandenen Fotoregister von `abnahme.py ansichten` aktiviert `model` dieselbe Prüfung zusätzlich zum Kameravergleich.
@@ -61,8 +63,8 @@ Speichere etwa neben dem Ordner `bilder` eine Datei `schnitt.json`. Relative Pfa
 }
 ```
 
-```text
-python scripts/studio.py cut arbeit/schnitt.json arbeit/film.mp4
+```powershell
+python "$skill/scripts/studio.py" cut arbeit/schnitt.json arbeit/film.mp4
 ```
 
 Dieses Beispiel ergibt zwei Sekunden. Das Werkzeug prüft beim Zusammenfügen jedes Bild, den Bereich, die einheitliche Bildrate und die Abmessungen. Die Ausgabe ist H.264 mit optionalem AAC-Ton.
@@ -89,7 +91,7 @@ Der Mischer gleicht die Abtastraten auf 48 kHz an, summiert die Spuren, begrenzt
 
 Mit `"pan": -1` wird der Ton links, mit `1` rechts und mit `0` mittig platziert. `"distance_m": 2` senkt den Direktschall gegenüber einem Meter um rund 6 dB ab. Das Modell bildet die Pegelabnahme im Freifeld ab. Reflexionen oder Raumhall benötigen eigene Aufnahmen oder eine gesonderte Bearbeitung. Für Lautheitsmastering und Quellenprotokoll siehe [Filmwerkstatt](filmwerkstatt.md).
 
-```text
+```powershell
 ffmpeg -hide_banner -i film.mp4 -vn -af ebur128=peak=true -f null -
 ```
 

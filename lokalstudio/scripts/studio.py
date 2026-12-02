@@ -15,6 +15,8 @@ from PIL import Image, ImageChops, ImageStat
 
 
 HERE = Path(__file__).resolve().parent
+CUT_REPORT_SCHEMA = "lokalstudio.cut.v1"
+CUT_SOURCES_TAG = "lokalstudio_cut_sources_sha256"
 
 
 def digest(path):
@@ -136,6 +138,15 @@ def number(value, label, lower, upper):
     return value
 
 
+def cut_report_path(movie):
+    return movie.with_name(movie.name + ".schnitt.json")
+
+
+def cut_sources_sha256(segments):
+    source_list = json.dumps(segments, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(source_list).hexdigest()
+
+
 def assemble(args):
     planfile = Path(args.plan).resolve(strict=True)
     plan = json.loads(planfile.read_text(encoding="utf-8-sig"))
@@ -143,12 +154,17 @@ def assemble(args):
     dest = new_path(args.output)
     if dest.suffix.lower() != ".mp4":
         raise ValueError("Choose an .mp4 file for output.")
+    report = cut_report_path(dest)
+    if report.exists():
+        raise ValueError(f"Destination already exists: {report}")
     with tempfile.TemporaryDirectory(prefix="studio-", dir=dest.parent) as tmp:
         folder = Path(tmp)
         count = 0
         size = None
+        segments = []
         for shot in plan["shots"]:
             frames = planfile.parent / shot["frames"]
+            expected_hashes = None
             if "pattern" in shot:
                 pattern = shot["pattern"]
                 if Path(pattern).name != pattern or not pattern.lower().endswith(".png"):
@@ -159,6 +175,12 @@ def assemble(args):
             else:
                 pattern = "frame-{frame:06}.png"
                 meta = json.loads((frames / "frames.json").read_text(encoding="utf-8-sig"))
+                if "bildbelege" in meta:
+                    # Earlier render reports identify each PNG by frame number alone.
+                    expected_hashes = {r.get("file", pattern.format(frame=r["frame"])): r["sha256"]
+                                       for r in meta["bildbelege"]}
+                    if len(expected_hashes) != len(meta["bildbelege"]):
+                        raise ValueError(f"Duplicate frame evidence in {frames}")
                 if not math.isclose(fps, meta["fps"], rel_tol=1e-6):
                     raise ValueError(f"Frame rate mismatch in {frames}")
                 start, end = shot.get("start", meta["start"]), shot.get("end", meta["end"])
@@ -166,21 +188,25 @@ def assemble(args):
                     raise ValueError(f"Cut range outside the frame sequence in {frames}")
             if start > end:
                 raise ValueError(f"Invalid cut range in {frames}")
+            checksums = []
             for index in range(start, end + 1):
                 source = frames / pattern.format(frame=index)
-                with Image.open(source) as im:
+                target = folder / f"{count:08}.png"
+                shutil.copyfile(source, target)
+                with Image.open(target) as im:
                     if size and im.size != size:
                         raise ValueError(f"Frame dimensions differ in {source}")
                     size = im.size
-                target = folder / f"{count:08}.png"
-                try:
-                    os.link(source, target)
-                except OSError:
-                    shutil.copyfile(source, target)
+                checksum = digest(target)
+                if expected_hashes is not None and expected_hashes.get(source.name) != checksum:
+                    raise ValueError(f"Frame no longer matches the render report: {source}")
+                checksums.append(checksum)
                 count += 1
+            segments.append(checksums)
         if not count:
             raise ValueError("The edit plan contains no frames.")
-        cmd = [ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-framerate", str(fps),
+        cmd = [ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-xerror",
+               "-progress", "pipe:1", "-framerate", str(fps),
                "-i", str(folder / "%08d.png")]
         filters = []
         cues = plan.get("audio", [])
@@ -201,8 +227,9 @@ def assemble(args):
             n = len(filters)
             mix = "".join(f"[a{i}]" for i in range(1, n+1))
             filters.append(f"{mix}amix=inputs={n}:normalize=0,alimiter=limit=0.95:latency=1,apad[mix]")
+            # The output duration trims the padded audio. -shortest can cut the final video frame.
             cmd.extend(["-filter_complex", ";".join(filters), "-map", "0:v:0", "-map", "[mix]",
-                        "-c:a", "aac", "-ar", "48000", "-shortest"])
+                        "-c:a", "aac", "-ar", "48000"])
         else:
             cmd.extend(["-map", "0:v:0", "-an"])
         movie = folder / "film.mp4"
@@ -231,9 +258,23 @@ def assemble(args):
         video_filters.append("pad=ceil(iw/2)*2:ceil(ih/2)*2")
         cmd.extend(["-t", str(count / fps), "-vf", ",".join(video_filters),
                     "-c:v", "libx264", "-threads", "4", "-pix_fmt", "yuv420p", "-crf", "18",
-                    "-movflags", "+faststart", str(movie)])
-        subprocess.run(cmd, check=True, cwd=folder)
-        movie.rename(dest)
+                    "-metadata", f"{CUT_SOURCES_TAG}={cut_sources_sha256(segments)}",
+                    "-movflags", "+faststart+use_metadata_tags", str(movie)])
+        finished = subprocess.run(cmd, check=True, cwd=folder, stdout=subprocess.PIPE, text=True)
+        progress = dict(line.split("=", 1) for line in finished.stdout.splitlines() if "=" in line)
+        if progress.get("progress") != "end" or int(progress.get("frame", "0")) != count:
+            raise ValueError(f"The MP4 did not contain all {count} staged frames.")
+        record = {"schema": CUT_REPORT_SCHEMA, "sha256": digest(movie), "abschnitte": segments}
+        report_file = report.open("x", encoding="utf-8")
+        try:
+            with report_file:
+                json.dump(record, report_file)
+            if dest.exists():
+                raise ValueError(f"Destination already exists: {dest}")
+            movie.rename(dest)
+        except BaseException:
+            report.unlink(missing_ok=True)
+            raise
     print(f"{dest}: {count} frames, {fps:g} fps, {count/fps:.3f} s")
 
 

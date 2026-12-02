@@ -1,17 +1,19 @@
 # Film workshop
 
-Run each command locally from the installed skill folder and choose a new output directory for each run. Blender and FFmpeg use the same executable paths as `studio.py`. The motion analysis also needs NumPy in the system Python installation.
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
+Choose a new output directory for each run. Blender and FFmpeg use the same executable paths as `studio.py`. The motion analysis also needs NumPy in the system Python installation.
 
 ## Plan the production and its shots
 
-```text
-python scripts/produktion.py plan --titel "Architectural detail in raking light" --ausgabe arbeit/dreh
-python scripts/produktion.py schnittplan arbeit/dreh/filmplan.json --ausgabe arbeit/zeit
+```powershell
+python "$skill/scripts/produktion.py" plan --titel "Architectural detail in raking light" --ausgabe arbeit/dreh
+python "$skill/scripts/produktion.py" schnittplan arbeit/dreh/filmplan.json --ausgabe arbeit/zeit
 ```
 
 Edit `filmplan.json` between these commands. Record the goal, lighting mood, source of the visual reference and the question the image should answer. For each shot, specify the subject, camera name, focal length, effective horizontal sensor width (`sensor_horizontal_mm`), movement (`bewegung`) and continuity into the next cut (`anschluss`). A wide shot can establish location and scale. A detail shot of the same object can reveal a joint or an engraving. Keep framing and light fixed for material comparisons. If the reference is a reconstruction, record which features the evidence establishes.
 
-Source frame numbers `start` and `end` are inclusive. `zeitplan.json` gives the start time and duration of each shot on the shared timeline and the horizontal angle of view of a rectilinear lens. Supply the horizontal sensor width appropriate to the output. The planned angle of view leaves the saved Blender camera settings intact. Once the image sequences exist at the planned locations, run `python scripts/studio.py cut arbeit/zeit/schnitt.json arbeit/film.mp4`. Paths in the film plan are relative to the plan file.
+Source frame numbers `start` and `end` are inclusive. `zeitplan.json` gives the start time and duration of each shot on the shared timeline and the horizontal angle of view of a rectilinear lens. Supply the horizontal sensor width appropriate to the output. The planned angle of view leaves the saved Blender camera settings intact. Once the image sequences exist at the planned locations, run `python "$skill/scripts/studio.py" cut arbeit/zeit/schnitt.json arbeit/film.mp4`. Paths in the film plan are relative to the plan file.
 
 The edit plan inherits each shot’s optional `grade` and the audio cues. Audio paths and a local `grade.lut` path are relative to the film plan folder.
 
@@ -26,12 +28,12 @@ Enter the film title (`titel`), frame rate (`fps`), duration in seconds (`dauer_
    {"id":"detail","motiv":"Ledge","kamera":"Filmkamera","dauer_s":1.5,"brennweite_mm":65}]}
 ~~~
 
-~~~text
-python scripts/produktion.py plan --briefing arbeit/briefing.json --ausgabe arbeit/auftrag
-python scripts/atelier.py drehplan arbeit/dreh --szene arbeit/sockel.blend --shots arbeit/auftrag/filmplan.json --vorschau
-python scripts/studio.py render arbeit/dreh/einstellung-001.blend arbeit/dreh/bilder-001
-python scripts/studio.py render arbeit/dreh/einstellung-002.blend arbeit/dreh/bilder-002
-python scripts/studio.py cut arbeit/dreh/schnitt.json arbeit/sockel.mp4
+~~~powershell
+python "$skill/scripts/produktion.py" plan --briefing arbeit/briefing.json --ausgabe arbeit/auftrag
+python "$skill/scripts/atelier.py" drehplan arbeit/dreh --szene arbeit/sockel.blend --shots arbeit/auftrag/filmplan.json --vorschau
+python "$skill/scripts/studio.py" render arbeit/dreh/einstellung-001.blend arbeit/dreh/bilder-001
+python "$skill/scripts/studio.py" render arbeit/dreh/einstellung-002.blend arbeit/dreh/bilder-002
+python "$skill/scripts/studio.py" cut arbeit/dreh/schnitt.json arbeit/sockel.mp4
 ~~~
 
 The scheduler rounds cumulative cut times to whole frames. If you specify a total duration, it must yield the same frame count. Set `quellstart` (source start frame) per shot to reuse parts of an animation or change their order. Defaults are consecutive source frames starting at 1 and a 36 mm horizontal sensor. The editable film plan retains the visual intent, reference notes, movement and continuity. The selected scene camera supplies the motion. To design new moves, use the [camera keyframe and reference direction workflow](regie-werkzeuge.md).
@@ -40,8 +42,8 @@ The shooting plan produces an editable scene copy per shot with its frame range,
 
 ## Align a camera to a photograph
 
-```text
-python scripts/fotokamera.py figur.blend museumsfoto.jpg passpunkte.json --ausgabe arbeit/fotokamera
+```powershell
+python "$skill/scripts/fotokamera.py" figur.blend museumsfoto.jpg passpunkte.json --ausgabe arbeit/fotokamera
 ```
 
 In `passpunkte.json`, supply a `points` list. Each landmark needs a `name`, Blender world coordinates (`xyz`), matching pixel coordinates (`px`) in the upright photo and a `role` of `fit` or `check`. Example: `{"name":"Left ear tip","xyz":[0.08,-0.07,1.21],"px":[143,15],"role":"fit"}`. The origin is the center of the top-left pixel. In Blender, read coordinates from named landmarks or pick the surface in a known model view. Mark the corresponding points manually on the photo. The Anubis test handoff includes a complete example input.
@@ -52,8 +54,8 @@ The output includes a scene copy with the photo camera active, a render, the inp
 
 ## Measure render time per shot
 
-```text
-python scripts/produktion.py renderzeiten szene.blend --bild 1 --skala 35 --wiederholungen 3 --ausgabe arbeit/renderzeiten
+```powershell
+python "$skill/scripts/produktion.py" renderzeiten szene.blend --bild 1 --skala 35 --wiederholungen 3 --ausgabe arbeit/renderzeiten
 ```
 
 The background process warms up the scene once. For each supported active setting, it times the baseline and a single change in alternating order. Cycles tests samples, denoising, indirect light paths and motion blur where applicable. EEVEE tests the samples, ray tracing, shadows and motion-blur properties available in the local Blender version. The report lists inactive and unavailable variants separately. Times and images apply to the selected resolution, camera and frame.
@@ -64,15 +66,15 @@ The background process warms up the scene once. For each supported active settin
 
 `studio.py views` renders the saved frame from several existing cameras for shape or material comparison. This example uses actual camera and collection names from the Anubis model.
 
-```text
-python scripts/studio.py views Anubis.blend arbeit/figuransichten --camera "Front | Ohren und Brust" --camera "Kopf | Nordprofil" --collection "Anubis | Figur" --scale 50
+```powershell
+python "$skill/scripts/studio.py" views Anubis.blend arbeit/figuransichten --camera "Front | Ohren und Brust" --camera "Kopf | Nordprofil" --collection "Anubis | Figur" --scale 50
 ```
 
 Omit `--collection` to show the full scene. The filter includes the selected collection and its subcollections. Existing lights and world lighting remain active. Hiding geometry also removes its shadows and reflections. The command writes transparent PNGs, camera names and frame number in `ansichten.json`, and an offline `index.html` with enlargable views. The sequence editor and compositor are disabled for these direct camera views. Choose a new output folder.
 
-```text
-python scripts/produktion.py varianten arbeit/bogen.blend --bild 24 --feld brennweite --werte 35 55 --skala 50 --ausgabe arbeit/objektivtest
-python scripts/produktion.py packen arbeit/bogen.blend --ausgabe arbeit/renderpaket
+```powershell
+python "$skill/scripts/produktion.py" varianten arbeit/bogen.blend --bild 24 --feld brennweite --werte 35 55 --skala 50 --ausgabe arbeit/objektivtest
+python "$skill/scripts/produktion.py" packen arbeit/bogen.blend --ausgabe arbeit/renderpaket
 ```
 
 Set `--feld` (field) to `brennweite` (focal length) to compare framing from the same perspective camera position, `belichtung` (exposure) to vary exposure in stops, or `samples` for Cycles sampling. Pass the values with `--werte`. The `sekunden` field measures render and write time per frame in the same Blender session. Shader compilation can slow down the first run. Repeat in reverse order before making a timing decision. Compare the PNGs with `studio.py compare`.
@@ -81,16 +83,16 @@ Set `--feld` (field) to `brennweite` (focal length) to compare framing from the 
 
 ## Analyze cuts and motion in a reference film
 
-```text
-python scripts/produktion.py referenz arbeit/referenz.mp4 --schwelle 10 --ausgabe arbeit/referenzmessung
+```powershell
+python "$skill/scripts/produktion.py" referenz arbeit/referenz.mp4 --schwelle 10 --ausgabe arbeit/referenzmessung
 ```
 
 `referenz.json` reports each frame’s presentation time, brightness change and FFmpeg scene-change score. `schnittkandidaten` lists candidate cuts. Raise the threshold if there are too many. The tool estimates displacement by phase correlation on a 160 × 90 pixel grid. Positive `dx` means rightward image motion and positive `dy` means downward motion. No displacement is reported at cuts or where the signal is weak. A flash can resemble a cut, and a moving foreground can dominate the measurement. Inspect the affected frames to distinguish subject motion from camera motion.
 
 ## Master audio locally and document the sources
 
-```text
-python scripts/produktion.py master arbeit/mischung.wav --quellen arbeit/dreh/audioquellen.csv --lufs -23 --true-peak -1 --ausgabe arbeit/master
+```powershell
+python "$skill/scripts/produktion.py" master arbeit/mischung.wav --quellen arbeit/dreh/audioquellen.csv --lufs -23 --true-peak -1 --ausgabe arbeit/master
 ```
 
 For every source in the finished mix, record its file, origin, creator, license or own-recording status, evidence and edits in the CSV. Record any uncertainty about origin. Check rights separately from the source log.

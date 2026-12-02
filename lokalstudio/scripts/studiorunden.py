@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from PIL import Image, ImageOps
+from image_region import pixel_edges
 from studio import digest, new_path
 
 
@@ -51,8 +52,8 @@ def route(product, goal, asset, references):
     if product == "auto":
         words = goal.casefold()
         for name, terms in [("unreal", ("unreal",)), ("unity", ("unity",)), ("webfilm", ("webfilm","web-film")),
-                            ("webansicht", ("interaktiv","webansicht","web-3d")), ("blenderfilm", ("film","video")),
-                            ("modell", ("modell","figur","skulptur","rekonstru"))]:
+                            ("webansicht", ("interaktiv","interactive","webansicht","web-3d")), ("blenderfilm", ("film","video")),
+                            ("modell", ("model","figur","skulptur","rekonstru"))]:
             if any(term in words for term in terms):
                 product = name
                 break
@@ -114,7 +115,7 @@ def declared(path):
             if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
                 raise ValueError("The measurement range must be finite and ordered.")
         if "region" in s and (len(s["region"]) != 4 or not all(type(i) is int for i in s["region"])):
-            raise ValueError("Specify the region as four pixel coordinates x0,y0,x1,y1.")
+            raise ValueError("Specify pixel edges x0,y0,x1,y1. Right and bottom are exclusive.")
     quality = plan.get("qualitaet", {})
     if set(quality) - {"engine", "skala", "samples", "bildgroesse", "farbansicht", "look", "belichtung", "gamma"}:
         raise ValueError("Unknown quality field.")
@@ -179,10 +180,7 @@ def measured(path, box):
     with Image.open(path) as src:
         im = ImageOps.exif_transpose(src).convert("RGBA")
         if box is not None:
-            x, y, right, bottom = box
-            if not (0 <= x < right <= im.width and 0 <= y < bottom <= im.height):
-                raise ValueError("Measurement region falls outside the evidence image.")
-            im = im.crop(box)
+            im = im.crop(pixel_edges(im.size, box))
         # Transparent RGB values must not contribute invisible evidence.
         matte = Image.new("RGBA", im.size, (128,128,128,255))
         lum = np.asarray(Image.alpha_composite(matte, im).convert("L"), dtype=float)

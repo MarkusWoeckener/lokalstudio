@@ -1,5 +1,7 @@
 # Image, space and model
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 ## Composition
 
 Before the first shot, decide which detail the viewer should recognize and which visible reference establishes scale. For an arch, a frontal orthographic view shows the curve in outline. An offset perspective camera also reveals the depth of the stones. Save the camera position so you can compare a variant from the same viewpoint. Record the reference, camera position, focal length and any uncertain details separately.
@@ -16,12 +18,12 @@ Use the [material studio](materialstudio.md) to apply lighting setups to your ow
 
 In the example, `surface()` defines the materials and `area()` defines two independent light sources. Roughness controls the spread of reflections. Noise affects only the small-scale surface normals. Change roughness while keeping base color, bump, camera and lighting fixed. For a historical material, compare the documented surface type against a suitable reference photo.
 
-```text
-python scripts/studio.py example arbeit/matt.blend --roughness 0.85
-python scripts/studio.py example arbeit/glatt.blend --roughness 0.18
-python scripts/studio.py render arbeit/matt.blend arbeit/mattbild --start 36 --end 36
-python scripts/studio.py render arbeit/glatt.blend arbeit/glattbild --start 36 --end 36
-python scripts/studio.py compare arbeit/mattbild/frame-000036.png arbeit/glattbild/frame-000036.png arbeit/vergleich
+```powershell
+python "$skill/scripts/studio.py" example arbeit/matt.blend --roughness 0.85
+python "$skill/scripts/studio.py" example arbeit/glatt.blend --roughness 0.18
+python "$skill/scripts/studio.py" render arbeit/matt.blend arbeit/mattbild --start 36 --end 36
+python "$skill/scripts/studio.py" render arbeit/glatt.blend arbeit/glattbild --start 36 --end 36
+python "$skill/scripts/studio.py" compare arbeit/mattbild/frame-000036.png arbeit/glattbild/frame-000036.png arbeit/vergleich
 ```
 
 To test the lighting, vary the rotation, area or power of just one light. Use the same view transform. With raking light, inspect the shadow at the joint edge facing away from the light.
@@ -42,8 +44,8 @@ First model walkable surfaces, building masses and the horizon in the intended u
 
 `scripts/build_arch.py` defines a parametric voussoir (wedge-shaped arch stone) using inner radius, outer radius and angular interval. For your own object, record the dimensions and reference points on the model. Add small bevels once the silhouette and mating faces are correct.
 
-```text
-python scripts/studio.py asset arbeit/bogen.blend arbeit/modellpruefung --prefix Keil --prefix Pfeiler --views --glb
+```powershell
+python "$skill/scripts/studio.py" asset arbeit/bogen.blend arbeit/modellpruefung --prefix Keil --prefix Pfeiler --views --glb
 ```
 
 The command processes mesh objects in the current scene whose names match the given prefixes (`Keil` for arch stones and `Pfeiler` for piers in the example), at the saved frame. Omit the prefixes to include all mesh objects. `modell.json` records world-space bounds after modifiers, triangle count, UV layers, materials, open edges and zero-area polygons. Dimensions are in Blender units. `scale_length` records the configured scale factor. Investigate open edges on solid parts. An intentionally open surface may correctly have them.

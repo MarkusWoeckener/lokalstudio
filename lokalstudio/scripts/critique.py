@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageOps, ImageStat
+from image_region import pixel_extent
 
 
 def nonnegative(value):
@@ -54,9 +55,7 @@ def regions(specs, width, height):
         name = name.strip()
         if not name or name in result:
             raise ValueError(f"Provide a unique, nonempty region name: {spec!r}")
-        if x < 0 or y < 0 or w < 2 or h < 2 or x+w > width or y+h > height:
-            raise ValueError(f"Region {spec!r} must cover at least 2×2 pixels and fit within the image.")
-        result[name] = (x, y, x+w, y+h)
+        result[name] = pixel_extent((width, height), (x, y, w, h), minimum=2)
     return list(result.items())
 
 
@@ -134,7 +133,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path, help="Reference image")
     parser.add_argument("candidate", type=Path, help="Candidate image")
-    parser.add_argument("--region", action="append", default=[], metavar="NAME:X,Y,WIDTH,HEIGHT")
+    parser.add_argument("--region", action="append", default=[], metavar="NAME:X,Y,WIDTH,HEIGHT",
+                        help="Pixel origin and size from the top left. Right and bottom edges are exclusive.")
     parser.add_argument("--report", type=Path, help="Save the text report as UTF-8")
     parser.add_argument("--json", type=Path, help="Save all measurements and thresholds as JSON")
     parser.add_argument("--referenz-sha256", help="Expected checksum of the reference")

@@ -1,5 +1,7 @@
 # Film production
 
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
 ## Plan the production
 
 Record the subject, intended use, required cameras, image format, running time and decisive acceptance criterion with the project. For dimensional checks, add an orthographic view. For a camera move, render the start, midpoint and end. Use approved geometry from the project file. Try speculative changes in a copy or separate variant first.
@@ -10,10 +12,10 @@ Use one still to settle the most expensive open question. For a vaulted scene, t
 
 The included scene is a freely constructed geometry study of a masonry arch. The script builds the arch stones, piers, floor and background as separate mesh objects. The camera moves for three seconds at 24 fps. The scene is an editable Blender file. For your own film, use a file with an active camera.
 
-```text
-python scripts/studio.py example arbeit/bogen.blend --roughness 0.7 --mist 0.008
-python scripts/studio.py render arbeit/bogen.blend arbeit/testbild --start 36 --end 36 --scale 50 --samples 4
-python scripts/studio.py render arbeit/bogen.blend arbeit/bilder
+```powershell
+python "$skill/scripts/studio.py" example arbeit/bogen.blend --roughness 0.7 --mist 0.008
+python "$skill/scripts/studio.py" render arbeit/bogen.blend arbeit/testbild --start 36 --end 36 --scale 50 --samples 4
+python "$skill/scripts/studio.py" render arbeit/bogen.blend arbeit/bilder
 ```
 
 `--scale` is a percentage of the scene’s saved resolution. `--samples` overrides Cycles sampling for this run. Omit them to use the saved quality settings. Give each command a new destination so that an interrupted run cannot be mistaken for a finished sequence. External textures or linked libraries used by your scene must be accessible locally.
@@ -36,8 +38,8 @@ In the review request, specify the expected model file and every view. Paths are
 }
 ```
 
-```text
-python scripts/abnahme.py rendersatz arbeit/auftrag.json arbeit/geprueft --tafel
+```powershell
+python "$skill/scripts/abnahme.py" rendersatz arbeit/auftrag.json arbeit/geprueft --tafel
 ```
 
 The command checks each image against the specified model version and the required state for its view. On success it writes `pruefsatz.json`. Add `--tafel` to create `Tafel.jpg` from the verified image data, in request order. A failure identifies the image and blocks output. Re-render older images that lack render evidence before using them in this check. In an existing photo register for `abnahme.py ansichten`, setting `model` adds the same check to the camera comparison.
@@ -61,8 +63,8 @@ Save a file such as `schnitt.json` next to the `bilder` folder. Paths are relati
 }
 ```
 
-```text
-python scripts/studio.py cut arbeit/schnitt.json arbeit/film.mp4
+```powershell
+python "$skill/scripts/studio.py" cut arbeit/schnitt.json arbeit/film.mp4
 ```
 
 The example produces two seconds. The tool checks every frame, its range, the common frame rate and the dimensions as it joins the sequence. It writes H.264 video with optional AAC audio.
@@ -89,7 +91,7 @@ The mixer resamples to 48 kHz, sums the tracks, limits peaks and stops at the fi
 
 Set `"pan": -1` for left, `1` for right or `0` for center. `"distance_m": 2` attenuates direct sound by about 6 dB compared with one meter. This models free-field attenuation. Use additional recordings or processing for reflections and reverberation. For loudness mastering and the source log, see the [film workshop](filmwerkstatt.md).
 
-```text
+```powershell
 ffmpeg -hide_banner -i film.mp4 -vn -af ebur128=peak=true -f null -
 ```
 

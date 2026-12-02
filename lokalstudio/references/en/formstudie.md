@@ -1,15 +1,17 @@
 # Model a figure from two views, fit clothing and turn a prop
 
-These examples produce editable Blender meshes. Figure and spool dimensions are in meters. Python needs Pillow and NumPy. Blender runs in the background. Run the commands from the installed skill directory and choose a fresh output folder for each job.
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
+These examples produce editable Blender meshes. Figure and spool dimensions are in meters. Python needs Pillow and NumPy. Blender runs in the background. Choose a fresh output folder for each job.
 
 For custom cross sections, seamless joints, cut grooves, grip mounts, folds on an existing garment or a GLB round trip, see [technical modeling](modellbau.md).
 
 ## Build a figure from front and side views
 
-```text
-python scripts/formstudie.py vorlagen --ausgabe arbeit/vorlagen
-python scripts/formstudie.py figur --front arbeit/vorlagen/front.png --seite arbeit/vorlagen/seite.png --hoehe 1.72 --raster 96 --ausgabe arbeit/figur
-python scripts/studio.py asset arbeit/figur/modell.blend arbeit/kontrolle --prefix Figur --views
+```powershell
+python "$skill/scripts/formstudie.py" vorlagen --ausgabe arbeit/vorlagen
+python "$skill/scripts/formstudie.py" figur --front arbeit/vorlagen/front.png --seite arbeit/vorlagen/seite.png --hoehe 1.72 --raster 96 --ausgabe arbeit/figur
+python "$skill/scripts/studio.py" asset arbeit/figur/modell.blend arbeit/kontrolle --prefix Figur --views
 ```
 
 Generate the practice references with `vorlagen`. For your own figure (`figur`), use two orthographic silhouettes. Match the pixel scale and place the crown and baseline on the same image rows in both views. Image right is +X in the front view and +Y in the side view. Image widths may differ. The default expects a light figure on a dark background. Use `--maske dunkel` for a dark silhouette or `--maske alpha` for a cutout PNG. Register perspective photographs and isolate the figure first. The flags `--seite`, `--hoehe` and `--ausgabe` select the side view, height and output directory.
@@ -20,9 +22,9 @@ Two silhouettes determine only a rough body shape. They do not resolve musculatu
 
 ## Fit a close-fitting garment
 
-```text
-python scripts/formstudie.py kleidung arbeit/figur/modell.blend --koerper Figur --unten 0.50 --oben 0.63 --abstand 0.007 --staerke 0.002 --ausgabe arbeit/kleidung
-python scripts/studio.py asset arbeit/kleidung/modell.blend arbeit/passformbilder --prefix Figur --prefix Kleidungsband --views
+```powershell
+python "$skill/scripts/formstudie.py" kleidung arbeit/figur/modell.blend --koerper Figur --unten 0.50 --oben 0.63 --abstand 0.007 --staerke 0.002 --ausgabe arbeit/kleidung
+python "$skill/scripts/studio.py" asset arbeit/kleidung/modell.blend arbeit/passformbilder --prefix Figur --prefix Kleidungsband --views
 ```
 
 For `kleidung` (clothing), name the body with `--koerper`. Enter the lower and upper limits (`--unten`, `--oben`) as fractions of total height along world Z. The helper cuts a surface band from the evaluated body, keeps the largest connected surface and offsets it along the body normals. Use this to make a broad waist sash on an upright, closed mesh. Offset (`--abstand`) and thickness (`--staerke`) are in meters. A Solidify modifier keeps the thickness editable. The new Blend file contains the original body and the derived garment.
@@ -31,9 +33,9 @@ For `kleidung` (clothing), name the body with `--koerper`. Enter the lower and u
 
 ## Turn a dimensioned prop
 
-```text
-python scripts/formstudie.py requisite --radius 0.04 --hoehe 0.095 --bohrung 0.01 --ausgabe arbeit/spule
-python scripts/studio.py asset arbeit/spule/modell.blend arbeit/spulenpruefung --prefix Spule --views --glb
+```powershell
+python "$skill/scripts/formstudie.py" requisite --radius 0.04 --hoehe 0.095 --bohrung 0.01 --ausgabe arbeit/spule
+python "$skill/scripts/studio.py" asset arbeit/spule/modell.blend arbeit/spulenpruefung --prefix Spule --views --glb
 ```
 
 The prop (`requisite`) is a spool made from a closed radial profile. The profile includes the joins between core and flanges, small bevels and the wall of the through-hole. `--bohrung` takes the bore **radius**. One UV axis runs around the circumference and the other follows the profile. Adapt the radii and heights at the functional surfaces in `spool()` to make a turned grip or roller. Check the actual diameter, clear opening and edges.

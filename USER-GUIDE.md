@@ -12,10 +12,10 @@ Open the project folder where you want the results. Give your agent access to th
 
 ## From PowerShell
 
-Start in the **installed skill folder** printed by the installer. This example writes to `Lokalstudio-Example` in your Documents folder. Choose a fresh folder name for a second run. If your installation uses a different Python invocation, substitute it for `py -3.11`.
+Start in the **installed skill folder** printed by the installer. This example writes to `Lokalstudio Example` in your Documents folder. Choose a fresh folder name for a second run. If your installation uses a different Python invocation, substitute it for `py -3.11`.
 
 ```powershell
-$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio-Example'
+$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio Example'
 py -3.11 scripts/studio.py example "$project\arch.blend"
 py -3.11 scripts/studio.py render "$project\arch.blend" "$project\frames" --start 1 --end 1 --scale 25 --samples 2
 py -3.11 -c "from PIL import Image; import sys; im = Image.open(sys.argv[1]); im.load(); print(im.format, im.size)" "$project\frames\frame-000001.png"

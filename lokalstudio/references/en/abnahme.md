@@ -1,6 +1,8 @@
 # Review images and approve models
 
-Run the commands locally from the installed skill directory with Python, Pillow and NumPy. Choose a new output path. Model checks run Blender in the background.
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+
+Run the commands locally with Python, Pillow and NumPy. Choose a new output path. Model checks run Blender in the background.
 
 ## Recheck a reported defect
 
@@ -28,11 +30,11 @@ Register one reference, at least two candidates and the same criteria for each r
 {"reference":"Museum.png","candidates":{"Revision 1":"A.png","Correction":"B.png"},"reviewers":["A","B"],"criteria":["Ear outline","Neck material"]}
 ```
 
-```text
-python scripts/abnahme.py blind vergleich.json runde
-python scripts/abnahme.py auswerten runde bericht.json
-python scripts/abnahme.py bildfolge bilder fundstellen.json --schnitt 0025.png
-python scripts/abnahme.py bildfolge film.mp4 alle-frames.json --schnitt 00000025.png
+```powershell
+python "$skill/scripts/abnahme.py" blind vergleich.json runde
+python "$skill/scripts/abnahme.py" auswerten runde bericht.json
+python "$skill/scripts/abnahme.py" bildfolge bilder fundstellen.json --schnitt 0025.png
+python "$skill/scripts/abnahme.py" bildfolge film.mp4 alle-frames.json --schnitt 00000025.png
 ```
 
 `blind` prepares the round, `auswerten` evaluates it and `bildfolge` scans a sequence. Give each reviewer only their own folder (P01, P02, etc.). Keep the mapping and other reviewers' findings private until evaluation. The PNG copies have neutral random names and no file metadata. For each criterion in `urteil.json`, enter the preferred code without its file extension, `gleichwertig` (equivalent) or `unentscheidbar` (undecidable). Cite a visible location or frame number as evidence. Reviewers may prefer the same candidate while identifying different defects.
@@ -63,11 +65,11 @@ Review images respect EXIF orientation and transparency. Semitransparent pixels 
 }
 ```
 
-```text
-python scripts/bildregie.py panel pruefplan.json pruefrunde --verbindlich
+```powershell
+python "$skill/scripts/bildregie.py" panel pruefplan.json pruefrunde --verbindlich
 ```
 
-Under `panelregeln` (panel rules), `region` gives x, y, width and height as fractions of the image measured from the top left. If the reference framing differs, set its crop independently with `region_vorlage`. Omitting crops uses the full view. For each criterion, reviewers receive their own description of the reference crop and score each visible candidate crop separately. The review folders retain the actual crops shown.
+Under `panelregeln` (panel rules), `region` gives left, top, width and height as fractions of the image width and height measured from the top left. The tool rounds the four edges to whole pixels and excludes the right and bottom edges. If the reference framing differs, set its crop independently with `region_vorlage`. Omitting crops uses the full view. For each criterion, reviewers receive their own description of the reference crop and score each visible candidate crop separately. The review folders retain the actual crops shown. [Convert the crop for a brief or pixel comparison](produktionsrunde.md)
 
 The default minimum score is 3 (clear). Use 2 (partial) or 1 (weak) where the visual goal permits it. Every role must reach the threshold. If all roles rate the feature too weak, the candidate shows `verfehlt` (missed). Disagreement on the threshold or an unclear answer gives the criterion `Nachprüfung` (recheck). The `kandidaten` section gives the required criteria and overall outcome per candidate. The separate `criteria` section records comparative preference. A preferred candidate can still fail a requirement.
 
@@ -79,9 +81,9 @@ See [film review and follow-up](kritikrunden.md) for reviewing cuts and movement
 
 ## Review shape against several photographs
 
-```text
-python scripts/abnahme.py rundblick figur.blend "Figur" rundum --anzahl 8
-python scripts/abnahme.py ansichten register.json bericht.json
+```powershell
+python "$skill/scripts/abnahme.py" rundblick figur.blend "Figur" rundum --anzahl 8
+python "$skill/scripts/abnahme.py" ansichten register.json bericht.json
 ```
 
 `rundblick` (turnaround) isolates the selected collection and renders evenly spaced horizontal viewpoints from a slight elevation. Evaluated vertices determine the framing. Each direction gets a still and a labeled position on the contact sheet. If the source has no light, add inspection lighting first. `--anzahl` sets the number of views, and `ansichten` evaluates the view register.
@@ -98,9 +100,9 @@ For current camera files, view evaluation also verifies the SHA-256 checksums of
 
 ## Check clothing, mechanisms, props and game budgets
 
-```text
-python scripts/abnahme.py muster beispiel
-python scripts/abnahme.py modell beispiel/pruefmuster.blend beispiel/rezept.json ergebnis.json
+```powershell
+python "$skill/scripts/abnahme.py" muster beispiel
+python "$skill/scripts/abnahme.py" modell beispiel/pruefmuster.blend beispiel/rezept.json ergebnis.json
 ```
 
 `muster` creates an example with two modeled, folded fabric layers with open hems and waists, three poses, a two-piece beveled assembly with a flap, and a simplified hand holding a measuring rod. `modell` checks it. Use the editable recipe as a complete template for your own assets.
