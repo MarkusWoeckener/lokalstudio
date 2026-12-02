@@ -53,7 +53,10 @@ def portable(args):
     dest = args.output / "szene.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(dest), copy=True, compress=True)
     bpy.ops.wm.open_mainfile(filepath=str(dest), load_ui=False, use_scripts=False)
-    external = sorted(set(bpy.utils.blend_paths(absolute=True, packed=False)))
+    # Blender also reports its own default brush asset in freshly created scenes.
+    brushes = Path(bpy.utils.system_resource("DATAFILES", path="assets/brushes")).resolve()
+    external = sorted({path for path in bpy.utils.blend_paths(absolute=True, packed=False)
+                       if not (Path(path).suffix == ".blend" and Path(path).resolve().parent == brushes)})
     if external:
         raise ValueError("External data still present (such as video or cache): " + ", ".join(external))
     scene = bpy.context.scene

@@ -50,6 +50,26 @@ def framefile(job, n):
     return job / "bilder" / f"frame-{n:06}.png"
 
 
+def publish_sequence(db, job, config):
+    """Publish the normal Blender manifest only when every leased result is committed."""
+    manifest = job / "bilder" / "frames.json"
+    with db:
+        db.execute("begin immediate")
+        if db.execute("select 1 from frames where hash is null or evidence is null limit 1").fetchone():
+            return
+        records = [json.loads(row[0]) for row in db.execute("select evidence from frames order by n")]
+        times = [record["render_seconds"] for record in records]
+        report = dict(source=str(job / "szene.blend"), source_sha256=config["szene_sha256"],
+                      start=records[0]["frame"], end=records[-1]["frame"], fps=config["fps"],
+                      engine=records[-1]["qualitaet"]["engine"], scale=config["skala"], blender=config["blender"],
+                      frame_seconds=times, median_seconds=statistics.median(times),
+                      total_render_seconds=sum(times), bildbelege=records)
+        with tempfile.TemporaryDirectory(dir=manifest.parent) as tmp:
+            staged = Path(tmp) / manifest.name
+            staged.write_text(json.dumps(report, indent=2), encoding="utf-8")
+            os.replace(staged, manifest)
+
+
 def inspect(db, job):
     bad = []
     rows = db.execute("select n, hash, sec from frames order by n").fetchall()
@@ -80,10 +100,12 @@ def work(db, job, config, a):
         raise ValueError("--max must be positive")
     bad = inspect(db, job)["beschaedigt"]
     with db:
+        db.execute("begin immediate")
         for n in bad:
             row = db.execute("select hash from frames where n=?", (n,)).fetchone()
             if row[0] and (not framefile(job, n).is_file() or sha(framefile(job, n)) != row[0]):
-                db.execute("update frames set hash=null, sec=null, bereit=?, wartezeit=null, renderzeit=null where n=?", (time.time(),n))
+                (job / "bilder/frames.json").unlink(missing_ok=True)
+                db.execute("update frames set hash=null, evidence=null, sec=null, bereit=?, wartezeit=null, renderzeit=null where n=?", (time.time(),n))
     count = 0
     while a.max is None or count < a.max:
         token = uuid.uuid4().hex
@@ -94,7 +116,7 @@ def work(db, job, config, a):
                 (time.time(),),
             ).fetchone()
             if row is None:
-                return
+                break
             n = row[0]
             waited = max(0,time.time()-row[1]) if row[1] is not None else None
             db.execute(
@@ -146,11 +168,15 @@ def work(db, job, config, a):
                 with Image.open(source) as im:
                     im.verify()
                 fingerprint = sha(source)
+                record, = actual["bildbelege"]
+                if (record["file"] != source.name or record["frame"] != n or record["sha256"] != fingerprint
+                        or record["source_sha256"] != config["szene_sha256"]):
+                    raise ValueError(f"Render evidence does not match frame {n} of this job.")
                 with db:
                     db.execute("begin immediate")
                     if not db.execute(
-                        "update frames set hash=?, sec=?, wartezeit=?, renderzeit=?, token=null, deadline=null where n=? and token=?",
-                        (fingerprint, time.perf_counter() - start, waited, actual["total_render_seconds"], n, token),
+                        "update frames set hash=?, evidence=?, sec=?, wartezeit=?, renderzeit=?, token=null, deadline=null where n=? and token=?",
+                        (fingerprint, json.dumps(record), time.perf_counter() - start, waited, actual["total_render_seconds"], n, token),
                     ).rowcount:
                         raise RuntimeError("Frame lease expired.")
                     os.replace(source, framefile(job, n))
@@ -158,6 +184,7 @@ def work(db, job, config, a):
         finally:
             with db:
                 db.execute("update frames set token=null,deadline=null where n=? and token=?", (n, token))
+    publish_sequence(db, job, config)
 
 
 def main():
@@ -193,6 +220,12 @@ def main():
             for name in ("bereit","wartezeit","renderzeit"):
                 if name not in columns:
                     db.execute(f"alter table frames add column {name} real")
+            if "evidence" not in columns:
+                db.execute("alter table frames add column evidence text")
+            if a.action == "arbeiter":
+                # A legacy PNG has no scene/visibility evidence. Re-render it on resume.
+                db.execute("update frames set hash=null, sec=null, bereit=?, wartezeit=null, renderzeit=null "
+                           "where hash is not null and evidence is null", (time.time(),))
     if a.action == "ersetzen":
         with db:
             db.execute("begin immediate")
@@ -208,8 +241,9 @@ def main():
                 "select 1 from frames where n between ? and ? and deadline>?", (a.von, a.bis, time.time())
             ).fetchone():
                 raise ValueError("Frame range is already being processed.")
+            (job / "bilder/frames.json").unlink(missing_ok=True)
             db.execute(
-                "update frames set hash=null, sec=null, token=null,deadline=null, bereit=?, wartezeit=null, renderzeit=null where n between ? and ?",
+                "update frames set hash=null, evidence=null, sec=null, token=null,deadline=null, bereit=?, wartezeit=null, renderzeit=null where n between ? and ?",
                 (time.time(),a.von, a.bis),
             )
     elif a.action == "arbeiter":
