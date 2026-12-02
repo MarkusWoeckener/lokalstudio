@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Wasserrad im Lokalstudio</title>
+  <title>Lokalstudio 3D viewer</title>
   <style>
     :root { color-scheme: dark; font: 125%/1.45 system-ui,sans-serif; background:#10161c; color:#fafafa }
     body { max-width:65rem; margin:auto; padding:1rem }
@@ -11,6 +11,7 @@
     canvas { display:block; max-width:100%; width:100%; aspect-ratio:16/9; background:#163247; touch-action:pan-y }
     fieldset { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin:1rem 0; padding:1rem }
     button,select { padding:.6rem 1rem; font:inherit; background:#fff; color:#142332; border:2px solid #fff; border-radius:.3rem }
+    button[aria-pressed="true"] { background:#ffcb73; box-shadow:inset 0 0 0 3px #142332 }
     input { min-height:2.75rem; width:min(15rem,80vw); accent-color:#ffcb73 }
     :focus-visible { outline:.2rem solid #ffcb73; outline-offset:.2rem }
     [hidden]{display:none!important} #poster{width:100%;height:auto}
@@ -21,24 +22,24 @@
 </head>
 <body>
   <main>
-    <h1>Wasserrad</h1>
-    <canvas width="960" height="540" aria-label="Hölzernes Wasserrad mit zwölf Schaufeln zwischen zwei steinernen Lagern"></canvas>
+    <h1>Waterwheel</h1>
+    <canvas width="960" height="540" role="img" aria-label="Wooden waterwheel with twelve paddles between two stone supports"></canvas>
     <img hidden id="poster" alt="">
-    <p id="state" role="status">3D-Szene wird geladen.</p>
+    <p id="state" role="status">The 3D view requires JavaScript and the local viewer files.</p>
     <fieldset>
-      <legend>Ansicht steuern</legend>
-      <label for="camera">Kamerawinkel</label>
-      <input id="camera" type="range" min="-80" max="80" value="22" step="1" aria-valuetext="22 Grad" disabled>
+      <legend>View controls</legend>
+      <label for="camera">Camera angle</label>
+      <input id="camera" type="range" min="-80" max="80" value="22" step="1" aria-valuetext="22 degrees" disabled>
       <output for="camera">22°</output>
-      <label for="zoom">Vergrößerung</label>
-      <input id="zoom" type="range" min=".6" max="1.6" value="1" step=".05" disabled>
-      <output for="zoom">1,00×</output>
-      <label for="shot">Einstellung</label>
-      <select id="shot" disabled><option value="wide">Totale</option><option value="detail">Nahaufnahme</option><option value="fahrt">Kamerafahrt</option><option value="sequence">Film mit drei Einstellungen</option></select>
-      <button id="motion" aria-pressed="false" disabled>Bewegung starten</button>
-      <button id="scroll" aria-pressed="false" disabled>Kamera durch Seitenscrollen steuern</button>
+      <label for="zoom">Zoom</label>
+      <input id="zoom" type="range" min=".6" max="1.6" value="1" step=".05" aria-valuetext="100 percent" disabled>
+      <output for="zoom">100%</output>
+      <label for="shot">Camera shot</label>
+      <select id="shot" disabled><option value="wide">Wide shot</option><option value="detail">Close-up</option><option value="fahrt">Tracking shot</option><option value="sequence">Three-shot sequence</option></select>
+      <button id="motion" aria-pressed="false" disabled>Play animation</button>
+      <button id="scroll" aria-pressed="false" disabled>Control the camera by scrolling</button>
     </fieldset>
-    <p>Die Regler lassen sich mit den Pfeiltasten bedienen. Ziehen in der Szene dreht die Kamera. Umschalttaste und Mausrad vergrößern die Ansicht.</p>
+    <p>Tab to a control. Use the arrow keys to adjust the camera angle, zoom, or shot. Press Space to toggle animation or scrolling. You can also drag the scene to turn the camera or hold Shift and use the mouse wheel to zoom.</p>
   </main>
   <script type="module" src="./scene.js"></script>
 </body>

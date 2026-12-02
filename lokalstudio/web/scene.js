@@ -8,33 +8,41 @@ const toggle = document.querySelector("#motion");
 const shot = document.querySelector("#shot");
 const zoom = document.querySelector("#zoom");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const query = new URLSearchParams(location.search);
+const model = query.get("model");
+const kit = !model && (query.get("scene")==="werkstatt" || query.has("bauplan"));
+const interior = !model && !kit && query.get("scene")==="interior";
+const focus = !model && !kit && query.get("scene")==="focus";
+function describeScene(title, description) {
+  document.querySelector("h1").textContent = title;
+  canvas.setAttribute("aria-label", description);
+}
+if (model) describeScene("3D model", "View of the selected 3D model");
+else if (kit && query.has("bauplan")) describeScene("Custom building plan", "Scene from the selected building plan");
+else if (kit) describeScene("Workshop by the window", "Workshop with a workbench, climbing plant, and wall hanging");
+else if (interior) describeScene("Reading room", "Reading room with a curtain, desk, books, plants, and glass pitcher");
+else if (focus) describeScene("Focus test", "Two test charts at different distances from the camera");
 
 async function start() {
+  state.textContent = "Loading the 3D scene.";
   const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
   const scale=THREE.MathUtils.clamp(Number(new URLSearchParams(location.search).get("scale")||1),.25,2);
   renderer.setSize(Math.round(canvas.width*scale), Math.round(canvas.height*scale), false);
   renderer.setClearColor(0x163247);
   const scene = new THREE.Scene();
-  const query = new URLSearchParams(location.search);
-  const model = query.get("model");
-  const interior = !model && query.get("scene")==="interior";
-  const kit = !model && (query.get("scene")==="werkstatt" || query.has("bauplan"));
   let plan;
   if(kit){
     const src=new URL(query.get("bauplan")||"werkstatt.json",document.baseURI);
     if(src.origin!==location.origin)throw Error("Load the building plan from the local origin.");
     const response=await fetch(src);if(!response.ok)throw Error("Building plan not found.");plan=await response.json();
-    document.querySelector("h1").textContent=plan.titel||"Eigener Bauplan";
-    canvas.setAttribute("aria-label",plan.titel||"Eigene Bauteilszene");
+    if (plan.titel && query.has("bauplan")) describeScene(plan.titel, plan.titel);
   }
   const world = kit ? await (await import("./bauteile.js")).partsWorld(scene,plan,query) :
     interior ? await (await import("./interior.js")).setupInterior(scene,query) :
-    !model&&query.get("scene")==="focus"?(await import("./focus.js")).focusChart(scene):await setupWorld(scene, model);
+    focus?(await import("./focus.js")).focusChart(scene):await setupWorld(scene, model);
   renderer.shadowMap.enabled=interior;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   if(interior){
-    document.querySelector("h1").textContent="Lesezimmer";
-    canvas.setAttribute("aria-label","Lesezimmer mit Vorhang, Schreibtisch, Büchern, Pflanzen und Glaskrug");
     if(!query.get("omit")?.split(",").includes("grade")) renderer.toneMapping=THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure=1.18;
     window.studioBakeScene=world.snapshot;
@@ -84,12 +92,11 @@ async function start() {
   }
   function draw() { if (!lost) render(time()); }
   function updateControls() {
-    for (const control of [slider, shot, zoom]) control.disabled = lost;
+    for (const control of [slider, shot, zoom, scroll]) control.disabled = lost;
     toggle.disabled = lost || (!world.animated && shot.value !== "fahrt");
     toggle.setAttribute("aria-pressed", String(started !== null));
-    toggle.textContent = started === null ? "Bewegung starten" : "Bewegung anhalten";
-    state.textContent = lost ? "3D-Grafik unterbrochen. Wiederherstellung wird abgewartet."
-      : started === null ? world.info : model || interior || kit ? "Animation läuft." : "Das Rad dreht sich.";
+    state.textContent = lost ? "3D graphics interrupted. Waiting for the view to recover."
+      : started === null ? world.info : model || interior || kit || focus ? "Animation playing." : "The wheel is turning.";
   }
   function stop() {
     elapsed = time();
@@ -100,9 +107,9 @@ async function start() {
   function change(control, value) {
     control.value = String(THREE.MathUtils.clamp(value, Number(control.min), Number(control.max)));
     const degrees = control === slider;
-    const measured = degrees ? Math.round(Number(control.value)) : Number(control.value).toFixed(2);
-    control.setAttribute("aria-valuetext", measured + (degrees ? " Grad" : " fach"));
-    document.querySelector('output[for="' + control.id + '"]').textContent = measured + (degrees ? "°" : "×");
+    const measured = Math.round(Number(control.value) * (degrees ? 1 : 100));
+    control.setAttribute("aria-valuetext", measured + (degrees ? Math.abs(measured) === 1 ? " degree" : " degrees" : " percent"));
+    document.querySelector('output[for="' + control.id + '"]').textContent = measured + (degrees ? "°" : "%");
     draw();
   }
   for (const control of [slider, zoom]) control.addEventListener("input", () => change(control, Number(control.value)));
@@ -111,7 +118,6 @@ async function start() {
     document.body.classList.toggle("scroll-mode",on);
     scroll.setAttribute("aria-pressed",String(on));
   }
-  scroll.disabled=false;
   scroll.addEventListener("click",()=>scrollMode(scroll.getAttribute("aria-pressed")!=="true"));
   let scrollPending=false;
   window.addEventListener("scroll",()=>{
@@ -162,10 +168,6 @@ async function start() {
     updateControls();
     draw();
   });
-  if (model) {
-    document.querySelector("h1").textContent = "3D-Modell";
-    canvas.setAttribute("aria-label","Interaktive Ansicht des geladenen 3D-Modells");
-  }
   const copy = document.createElement("canvas");
   copy.width = canvas.width;
   copy.height = canvas.height;
@@ -241,21 +243,22 @@ async function start() {
   };
 }
 start().catch(error => {
-  const q=new URLSearchParams(location.search),model=q.get("model"),poster=q.get("poster");
+  state.dataset.error = error.message;
+  state.textContent = "3D view unavailable. " + error.message;
+  canvas.hidden = true;
+  console.error(error);
+  const poster=query.get("poster");
   const img=document.querySelector("#poster");
   const modelPoster=model?new URL(model,document.baseURI):null;
   if(modelPoster)modelPoster.pathname=modelPoster.pathname.replace(/\.glb$/i,".jpg");
-  const candidate=poster||(modelPoster?modelPoster.href:q.has("bauplan")?null:q.get("scene")==="werkstatt"?"werkstatt-poster.jpg":q.get("scene")==="interior"?"interior-poster.jpg":"waterwheel-poster.jpg");
+  const candidate=poster||(modelPoster?modelPoster.href:query.has("bauplan")||focus?null:kit?"werkstatt-poster.jpg":interior?"interior-poster.jpg":"waterwheel-poster.jpg");
   if(candidate){
     const source=new URL(candidate,document.baseURI);
     if(source.origin===location.origin){
-      img.onload=()=>{img.hidden=false;canvas.hidden=true;
-        state.textContent="Statische Ansicht. Interaktive 3D-Grafik ist nicht verfügbar.";};
-      img.alt=model?"Statische Ansicht des Modells":q.has("bauplan")?"Statische Ansicht des Bauplans":q.get("scene")==="werkstatt"?"Werkstatt mit Werkbank, Ranke und Wandstoff":q.get("scene")==="interior"?"Lesezimmer mit Schreibtisch und Fenster":"Hölzernes Wasserrad";
+      img.onload=()=>{img.hidden=false;
+        state.textContent="Showing a still image. The interactive 3D view is unavailable.";};
+      img.alt=canvas.getAttribute("aria-label");
       img.src=source.href;
     }
   }
-  state.dataset.error = error.message;
-  state.textContent = "3D-Ansicht nicht verfügbar. " + error.message;
-  console.error(error);
 });
