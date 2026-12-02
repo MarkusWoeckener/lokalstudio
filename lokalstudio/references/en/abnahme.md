@@ -10,6 +10,16 @@ Run the commands locally from the installed skill directory with Python, Pillow 
 
 Once the finding is resolved, generate the agreed full series from that same revision. **Overall approval** requires checking all agreed views and criteria.
 
+### Inspect a surface patch in context
+
+Capture the suspect surface in the assembled scene. Repeat the shot with only the affected asset visible, keeping its transform, camera and lighting fixed. If the patch disappears, restore suspect neighbors one at a time until the patch returns. Confirm the contributor by hiding just that neighbor in the assembly, then inspect a section through both meshes for an intersection or nearly coplanar faces. If the patch persists with all neighboring geometry hidden, check the material assignments and shading on the asset itself.
+
+**Enclosure faceplate.** The assembled view shows a blue rectangle on the right of the ivory plate. The plate viewed alone is uniformly ivory. Hiding only the blue internal bracket in the complete assembly also removes the rectangle while retaining the latch and housing. A section through the box-shaped parts shows the bracket protruded 3 cm beyond the front face. Moving it 14 cm inward leaves 3 cm between the bracket and the back of the plate. The corrected assembly shows a continuous ivory surface at the original location under the same light.
+
+[Assembled](../examples/engine-check/before.png) · [Faceplate alone](../examples/engine-check/faceplate.png) · [Bracket hidden](../examples/engine-check/isolated.png) · [Corrected assembly](../examples/engine-check/after.png) · [Measured clearance](../examples/engine-check/inspection.json) · [Pixel comparison](../examples/engine-check/isolation.json)
+
+If placement is constrained, obtain approval for a move that changes it. Recheck the required clearance in the corrected scene. Along a travel path, test the affected length across the required width and height and record the narrowest clearance or any obstruction against the project requirement.
+
 ## Independent image comparison
 
 Register one reference, at least two candidates and the same criteria for each reviewer in a JSON file. Image paths are relative to that file.
