@@ -18,6 +18,32 @@ python scripts/studio.py render arbeit/bogen.blend arbeit/bilder
 
 `--scale` ist der Prozentwert der in der Szene gespeicherten Auflösung. `--samples` überschreibt die Cycles-Abtastung für diesen Lauf. Ohne diese Optionen gelten die gespeicherten Qualitätswerte. Jeder Aufruf erwartet ein neues Ziel. Ein abgebrochener Lauf erscheint dadurch nicht als fertige Bildfolge. Externe Texturen oder verknüpfte Bibliotheken einer eigenen Szene müssen lokal erreichbar sein.
 
+### Herkunft eines Abnahmesatzes prüfen
+
+`studio.py render` schreibt für jedes PNG den Modell- und Bildhash (SHA-256), Frame, Kamera und die beim Rendern aktivierten Geometrieobjekte in `frames.json`. Bei `studio.py views`, der Fotokamera und dem Rundblick stehen die Nachweise in `ansichten.json`. Zum Wiederverwenden die Einzelbilder zusammen mit ihrem Renderbericht aufbewahren.
+
+Der Auftrag benennt die erwartete Modelldatei und jede Ansicht. Pfade gelten relativ zum Auftrag. In `required_parts` und `excluded_parts` stehen die exakten Blender-Objektnamen der für diese Ansicht geforderten und ausgeschlossenen Teile. Beide Listen sind optional.
+
+```json
+{
+  "model": "gehaeuse.blend",
+  "views": [
+    {"name": "Außenansicht", "render": "bilder/frame-000001.png",
+     "required_parts": ["Deckel"], "excluded_parts": ["Schnittmodell"]},
+    {"name": "Schnitt", "render": "detail/ansicht-01.png",
+     "required_parts": ["Schnittmodell"], "excluded_parts": ["Deckel"]}
+  ]
+}
+```
+
+```text
+python scripts/abnahme.py rendersatz arbeit/auftrag.json arbeit/geprueft --tafel
+```
+
+Der Befehl vergleicht alle Einzelbilder mit der angegebenen Modellfassung und prüft den Zustand je Ansicht. Bei Erfolg entsteht `pruefsatz.json`. Mit `--tafel` entsteht zusätzlich `Tafel.jpg` aus genau den geprüften Bilddaten in Auftragsreihenfolge. Ein Fehler benennt das Bild und sperrt die Ausgabe. Ältere Bilder ohne Rendernachweis müssen für diese Prüfung neu gerendert werden. Im vorhandenen Fotoregister von `abnahme.py ansichten` aktiviert `model` dieselbe Prüfung zusätzlich zum Kameravergleich.
+
+Ein bestätigter `pruefsatz.json` lässt sich als Auftrag erneut prüfen, solange die dort verzeichneten Einzelbilder und Renderberichte erreichbar sind. Die Objektliste erfasst Geometrieinstanzen in den ausgewerteten Render-Layern einschließlich animierter Schaltzustände, Sammlungsausschlüssen und der Kamerasichtbarkeit in Cycles. Ob ein aktives Teil im Bildausschnitt erkennbar oder verdeckt ist, entscheidet die Bildprüfung. Der Modellhash bezieht sich auf die geöffnete `.blend`. Separat gespeicherte Bibliotheken und Texturen sind eigene Quellen.
+
 ## Kamera und Schnitt
 
 In Blender entscheidet die aktive Kamera über die Ausgabe. Für mehrere Kameras in einer Szene lassen sich Kameras an Zeitmarker binden. Bei getrennten Einstellungen können mehrere Bildordner in einem Schnittplan zusammenlaufen. Gerenderte Perspektive und Bewegungsrichtung an den beiden Bildern unmittelbar vor und nach dem Schnitt vergleichen. Bei einer durchgehenden Fahrt Abstand und Blickrichtung zum Motiv an Anfang, Mitte und Ende prüfen.

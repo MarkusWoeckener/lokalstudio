@@ -13,13 +13,13 @@ Alle Befehle in den Referenzen sind relativ zu diesem Skill-Ordner. Die Werkzeug
 
 Die Nummern entsprechen den 13 angeforderten Bereichen und dienen zur Zuordnung.
 
-Für eine Rekonstruktion nach Maßkarte und Fotos verbindet der [Modellplan](references/modellplanung.md) Arbeitsschritte, Quellen, Annahmen, Sollmaße und offene Sichtfragen. Derselbe Einstieg führt zur Messung am fertigen Mesh und zum Abgleich einer sichtbaren Modellkante mit dem Foto.
+Für Modelle nach Zeichnungen, Character-Sheets oder markierten Screenshots zuerst die [Mehransichtsvorlagen im Modellplan ausrichten und gewichten](references/modellplanung.md#mehransichtsvorlagen). Dort steht, welche Ansicht ein Merkmal bestimmt und wie die sichtbare Abweichung vor der Freigabe geprüft wird. Für Maßkarten und Fotos führt der Modellplan auch zur Maßprüfung am Mesh und zum Konturvergleich.
 
 Für einen Film über mehrere Bereiche beginnt der [Produktionsablauf im Atelier](references/atelier.md) mit Konzeptvarianten und einem wiederaufnehmbaren Journal. Die Anleitung führt über Shotliste, Renderarbeiter und Tonspuren bis zum geprüften Übergabepaket.
 
 Vor der Shotliste lassen sich [Lookkarten auf das eigene Motiv anwenden, Motivoptik berechnen, Enthüllungen messen und referenzähnliche Filmpassagen finden](references/gestaltung-index.md).
 
-Bei historischen Objekten zuerst die [Fotokamera mit unabhängigen Kontrollpunkten ausrichten](references/filmwerkstatt.md#kamera-am-foto-ausrichten). Für eine Frage zur Kontur die [Fotokante am Originalausschnitt messen](references/regie-werkzeuge.md#14--lokalen-fotoausschnitt-prüfen). Für Materialwirkung den gleichen Ausschnitt im Render und im Foto vergleichen. Eine [referenzfreie Bildkritik](references/regie-werkzeuge.md#07--automatische-prüfrollen) liefert Beobachtungen, eine Materialbestimmung braucht Quellenbelege.
+Beim Vergleich mit einem historischen Objektfoto zuerst die [Fotokamera mit unabhängigen Kontrollpunkten ausrichten](references/filmwerkstatt.md#kamera-am-foto-ausrichten). Für eine Frage zur Kontur die [Fotokante am Originalausschnitt messen](references/regie-werkzeuge.md#14--lokalen-fotoausschnitt-prüfen). Für Materialwirkung den gleichen Ausschnitt im Render und im Foto vergleichen. Eine [referenzfreie Bildkritik](references/regie-werkzeuge.md#07--automatische-prüfrollen) liefert Beobachtungen, eine Materialbestimmung braucht Quellenbelege.
 
 | Bereich | Lokaler Einstieg |
 | --- | --- |

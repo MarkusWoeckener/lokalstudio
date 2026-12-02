@@ -6,6 +6,9 @@ from pathlib import Path
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from renderherkunft import RenderProof
+
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
 parser.add_argument("--camera", action="append", required=True)
@@ -42,13 +45,13 @@ render.film_transparent = True
 render.image_settings.file_format = "PNG"
 render.image_settings.color_mode = "RGBA"
 views = []
+proof = RenderProof()
 for index, camera in enumerate(cameras, start=1):
     scene.camera = camera
     filename = f"ansicht-{index:02d}.png"
     render.filepath = str(args.output / filename)
-    bpy.ops.render.render(write_still=True)
-    views.append({"file": filename, "camera": camera.name})
+    views.append(proof.still(scene))
 
-manifest = {"source": bpy.data.filepath, "frame": scene.frame_current,
+manifest = {**proof.source, "frame": scene.frame_current,
             "collection": args.collection, "scale": args.scale, "views": views}
 (args.output / "ansichten.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
