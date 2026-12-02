@@ -177,5 +177,5 @@ export async function partsWorld(scene,plan,query){
   scene.add(new T.HemisphereLight(0xfff4dd,0xb9c3cc,1.35));
   const power=Number(query.get("day")??plan.sonne??1);
   if(power>0){const sun=new T.DirectionalLight(0xffedcf,power);sun.position.set(-2,4,3);scene.add(sun);}
-  return {...result,info:plan.titel??"Eigener Bauplan",animated:false,setTime(){}};
+  return {...result,info:plan.titel||"Custom building plan",animated:false,setTime(){}};
 }

@@ -191,7 +191,7 @@ export async function setupInterior(scene, query) {
     return {meshes,sun:{position:sun.position.toArray(),target:sun.target.position.toArray()},lamp:lamp.position.toArray()};
   }
   const depthMat=new T.MeshDepthMaterial({side:T.DoubleSide});
-  return {info:"Lesezimmer mit Fensterlicht.", animated:true,groups,snapshot,ao,
+  return {info:"Reading room lit by window light.", animated:true,groups,snapshot,ao,
     prepare(renderer,camera){
       const bounds=new T.Box3(new T.Vector3(-3.42,.12,-2.8),new T.Vector3(2.85,3.29,2.85));
       fogBox.visible=!excluded.has("beam")&&bounds.distanceToPoint(camera.position)<=cutoff;

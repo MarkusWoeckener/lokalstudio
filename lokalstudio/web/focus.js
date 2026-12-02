@@ -14,5 +14,5 @@ export function focusChart(scene){
     const card=new T.Mesh(new T.PlaneGeometry(.28*distance,.28*distance),new T.MeshBasicMaterial({map:tex}));
     card.position.set(side*.17*distance,1.25,.35-distance);scene.add(card);
   }
-  return {info:"Fokustest mit zwei Prüftafeln.",animated:false,setTime(){}};
+  return {info:"Focus test with two test charts.",animated:false,setTime(){}};
 }

@@ -52,10 +52,10 @@ export async function setupWorld(scene, model) {
       mixer = new THREE.AnimationMixer(object);
       mixer.clipAction(gltf.animations[0]).play();
     }
-    info = "Modell geladen.";
+    info = "Model loaded.";
   } else {
     object = buildWaterwheel(scene);
-    info = "Das Rad steht.";
+    info = "The wheel is stationary.";
   }
   const ground = new THREE.PlaneGeometry(8, 6);
   ground.setAttribute("uv1", ground.getAttribute("uv").clone());
