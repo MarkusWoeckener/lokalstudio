@@ -15,7 +15,7 @@ Run automated modeling and exports in a separate background Blender process. Pas
 
 For an explicitly requested live edit, check the connected session before the first write. Read `bpy.data.filepath`, resolve it to the intended project file, and inspect `bpy.data.is_dirty`. An empty path identifies an unsaved file. If the file differs, use a separate process for the intended input. If opening, reverting or replacing the scene would discard pending work, use a separate process or ask how to preserve the live edits.
 
-Use PowerShell with Python 3.11 or newer, Pillow and Blender. Set `$skill` to the folder printed by the installer if you chose a custom destination. Choose an unused project folder, or open an existing project and use new output names.
+Use PowerShell with Python 3.11 or newer, Pillow and Blender. If you have a newer Python version, use its invocation in place of `py -3.11`. Set `$skill` to the folder printed by the installer if you chose a custom destination. Choose an unused project folder, or open an existing project and use new output names.
 
 ```powershell
 $skill = (Resolve-Path -LiteralPath "$env:USERPROFILE/.agents/skills/lokalstudio" -ErrorAction Stop).Path

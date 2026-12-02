@@ -42,7 +42,7 @@ Beim Vergleich mit einem historischen Objektfoto zuerst die [Fotokamera mit unab
 
 ## Erster Aufruf
 
-Verwende PowerShell, Python ab 3.11 mit Pillow und Blender. Wenn du einen anderen Installationsort gewählt hast, setze `$skill` auf den vom Installer ausgegebenen Ordner. Wähle einen freien Projektordner oder verwende für ein bestehendes Projekt neue Ausgabenamen.
+Verwende PowerShell, Python ab 3.11 mit Pillow und Blender. Bei einer neueren Python-Version ersetze `py -3.11` durch deinen Python-Aufruf. Wenn du einen anderen Installationsort gewählt hast, setze `$skill` auf den vom Installer ausgegebenen Ordner. Wähle einen freien Projektordner oder verwende für ein bestehendes Projekt neue Ausgabenamen.
 
 ```powershell
 $skill = (Resolve-Path -LiteralPath "$env:USERPROFILE/.agents/skills/lokalstudio" -ErrorAction Stop).Path

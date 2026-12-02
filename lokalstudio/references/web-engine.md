@@ -17,17 +17,17 @@ Mit Tab erreicht man Winkel, Zoom, Einstellung und Bewegungsschalter. Für die M
 
 ## Kamera und Einzelbilder
 
-In `web/world.js` erzeugt `buildWaterwheel` die Geometrie, `scene.js` setzt Kameraposition, Blickziel und Zeit. Der Export unterstützt Totale (`wide`), Nahaufnahme (`detail`) und eine zeitgesteuerte Kamerafahrt (`fahrt`). Den Blickpunkt einer Nahaufnahme stets auf das gewählte Merkmal am eigenen Modell setzen. Für einen räumlich ausgedehnten Gegenstand reicht das Zentrum als Fokus oft nicht aus.
+Verwende die oben angelegte Web-Arbeitskopie für den Export. In `web/world.js` erzeugt `buildWaterwheel` die Geometrie, `web/scene.js` setzt Kameraposition, Blickziel und Zeit. Der Export unterstützt Totale (`wide`), Nahaufnahme (`detail`) und eine zeitgesteuerte Kamerafahrt (`fahrt`). Den Blickpunkt einer Nahaufnahme stets auf das gewählte Merkmal am eigenen Modell setzen. Für einen räumlich ausgedehnten Gegenstand reicht das Zentrum als Fokus oft nicht aus.
 
 ```powershell
-node "$skill/web/render.mjs" arbeit/web-bilder 48 24
-node "$skill/web/render.mjs" arbeit/fahrt 48 24 fahrt meine-szene.glb
-node "$skill/web/render.mjs" arbeit/detail 24 24 detail --samples 8 --shutter 0.5 --aperture 0.035
+node web/render.mjs arbeit/web-bilder 48 24
+node web/render.mjs arbeit/fahrt 48 24 fahrt meine-szene.glb
+node web/render.mjs arbeit/detail 24 24 detail --samples 8 --shutter 0.5 --aperture 0.035
 ```
 
 Das erste Beispiel erzeugt zwei Sekunden Bewegung als 48 PNG-Dateien mit 960 × 540 Pixeln. Der Zielordner muss leer oder neu sein. Für die Vorschau reicht ein Sample. Bei mehreren Samples mittelt das Werkzeug die Belichtungen in linearem RGB. `--shutter` ist die Belichtungszeit als Anteil der Bilddauer. `--aperture` ist der Linsenradius in Einheiten der Vorschauszene. Mehrere versetzte Kameraansichten mit gleichem Fokusziel erzeugen eine geometrische Annäherung an Schärfentiefe. Für den fertigen Film kann die Bildfolge mit dem lokalen Filmschnitt verarbeitet werden.
 
-Der Export nutzt Chrome oder Edge ohne sichtbares Fenster, Software-WebGL und das lokale `playwright-core`. Alle Seitendaten stammen aus `web/` oder der ausdrücklich angegebenen GLB-Datei. Auf anderen Systemen können `STUDIO_CHROMIUM` auf eine Chromium-Datei und `STUDIO_PLAYWRIGHT` auf den lokalen Paketordner zeigen. Der interaktive Viewer selbst braucht nur den Browser. Nach jedem Export stehen Ladezeit, Dreieckszahl, Zeichenaufrufe sowie Median/P95 für die Aufnahme und das Schreiben eines PNG bereit. Die Werte sind Exportzeiten einschließlich Bildkompression.
+Der Export nutzt Chrome oder Edge ohne sichtbares Fenster, Software-WebGL und das lokale `playwright-core`. Alle Seitendaten stammen aus der Arbeitskopie `web/` oder der angegebenen GLB-Datei. Für das unveränderte Beispiel kannst du aus dem Projektordner auch `node "$skill/web/render.mjs" arbeit/web-bilder 48 24` ausführen. Auf anderen Systemen können `STUDIO_CHROMIUM` auf eine Chromium-Datei und `STUDIO_PLAYWRIGHT` auf den lokalen Paketordner zeigen. Der interaktive Viewer selbst braucht nur den Browser. Nach jedem Export stehen Ladezeit, Dreieckszahl, Zeichenaufrufe sowie Median/P95 für die Aufnahme und das Schreiben eines PNG bereit. Die Werte sind Exportzeiten einschließlich Bildkompression.
 
 ### Licht vorberechnen
 
@@ -50,7 +50,7 @@ $godot = (Get-Command godot -ErrorAction Stop).Source
 & $godot --headless --path game --fixed-fps 60 --quit-after 180 -- --studio-test
 ```
 
-Der Test lädt die gesamte Szene. Nach zwölf Physikschritten prüft er Meshes, aktive Kamera und eine messbare Drehung. Für Assets aus Blender zunächst `.glb` mit eingebetteten Materialien und passendem Ursprung in die Arbeitskopie von `game/` exportieren. Dann im Projekt `--headless --path <Arbeitskopie> --import` ausführen. Als `PackedScene` in `main.tscn` eintragen und über `imported_scene = ExtResource("…")` dem Rad zuweisen. Den Test erneut ausführen und die ausgegebene Meshzahl mit dem Modell vergleichen. Kamera und Beleuchtung anschließend anhand eines tatsächlichen Renderbildes im Zielprojekt beurteilen. [Godot-Kommandozeile](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
+Der Test lädt die gesamte Szene. Nach zwölf Physikschritten prüft er Meshes, aktive Kamera und eine messbare Drehung. Für Assets aus Blender zunächst `.glb` mit eingebetteten Materialien und passendem Ursprung in die Arbeitskopie von `game/` exportieren. Dann im Projektordner `& $godot --headless --path game --import` ausführen. Als `PackedScene` in `game/main.tscn` eintragen und über `imported_scene = ExtResource("…")` dem Rad zuweisen. Den Test erneut ausführen und die ausgegebene Meshzahl mit dem Modell vergleichen. Kamera und Beleuchtung anschließend anhand eines tatsächlichen Renderbildes im Zielprojekt beurteilen. [Godot-Kommandozeile](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
 
 Die portable Windows-Laufzeit stammt aus dem offiziellen Godot-Release 4.5.1. Der SHA-256-Wert des heruntergeladenen ZIP-Archivs war `defccc78669e644861b4247626b01ae362cd9f23975edf19c8bfd2eb1f6a1783`. [Godot-Release](https://github.com/godotengine/godot-builds/releases/tag/4.5.1-stable) · [Godot-Lizenz](https://godotengine.org/license/)
 
