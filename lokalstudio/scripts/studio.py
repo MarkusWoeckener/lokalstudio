@@ -115,15 +115,15 @@ def camera_views(args):
             label = html.escape(view["camera"])
             file = view["file"]
             cards.append(f'<section><h2>{label}</h2><a href="{file}">'
-                         f'<img src="{file}" alt="Einzelbild aus {label} vergrößern"></a></section>')
-        scope = html.escape(args.collection or "Gesamte Szene")
-        page = ('<!doctype html><html lang="de"><meta charset="utf-8">'
+                         f'<img src="{file}" alt="Enlarge the frame from {label}"></a></section>')
+        scope = html.escape(args.collection or "Entire scene")
+        page = ('<!doctype html><html lang="en"><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
-                '<title>Modellansichten</title><style>'
+                '<title>Model views</title><style>'
                 'body{background:#181b20;color:white;font:1.25rem/1.5 system-ui;margin:2vw}'
                 'main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1rem}'
                 'img{display:block;width:100%;background:#677079}a:focus-visible{outline:4px solid gold}'
-                '</style><h1>Modellansichten</h1><p>' + scope + '</p><main>'
+                '</style><h1>Model views</h1><p>' + scope + '</p><main>'
                 + ''.join(cards) + '</main></html>')
         (staged / "index.html").write_text(page, encoding="utf-8")
         staged.rename(dest)

@@ -164,15 +164,15 @@ def scan(source, plan, stage, runtime, width):
             model_calls += 1
             raw = model(
                 scratch / "pruefbild.png",
-                "Bewerte ausschließlich sichtbare Pixel. Frage: "
+                "Use only the visible pixels. Question: "
                 + question
-                + " Beginne mit JA, NEIN oder UNKLAR. Gib einen kurzen sichtbaren Beleg auf Deutsch.",
+                + " Start with YES, NO or UNCLEAR. Give a short reason in English based on visible evidence.",
                 runtime,
                 90,
-                grammar=r'root ::= ("JA" | "NEIN" | "UNKLAR") ": " [^\r\n]+',
+                grammar=r'root ::= ("YES" | "NO" | "UNCLEAR") ": " [^\r\n]+',
             )
-            first = re.match(r"^\s*\**(ja|nein|unklar)\b", raw, re.I)
-            value = {"ja": True, "nein": False}.get(first[1].lower()) if first else None
+            first = re.match(r"^\s*\**(yes|no|unclear)\b", raw, re.I)
+            value = {"yes": True, "no": False}.get(first[1].lower()) if first else None
             return {"erfuellt": value, "modellaussage": raw}
 
         def ask(q, pic):

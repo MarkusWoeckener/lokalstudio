@@ -141,11 +141,11 @@ def benchmark(args, staging):
             row["bilddifferenz_rgb_0_255"] = round(sum(means[:3])/3, 3)
             row["bilddifferenz_alpha_0_255"] = round(means[3],3)
     save_json(path, report)
-    lines = [f"Renderzeiten bei {report['aufloesung_px']} Pixeln, Frame {report['bild']}.",
-             "Positive Zeitdifferenz bedeutet, dass die Variante schneller war."]
+    lines = [f"Render times at {report['aufloesung_px'][0]} × {report['aufloesung_px'][1]} pixels, frame {report['bild']}.",
+             "A positive time difference means the variant rendered faster."]
     for row in report["vergleich"]:
         lines.append(f"{row['name']}: {row['differenz_s']:+.3f} s ({row['prozent']:+.1f} %), "
-                     f"mittlere RGB-Abweichung {row['bilddifferenz_rgb_0_255']} von 255; {row['richtung']}.")
+                     f"mean RGB difference {row['bilddifferenz_rgb_0_255']} out of 255, {row['richtung']}.")
     (staging/"messung.txt").write_text("\n".join(lines)+"\n", encoding="utf-8")
 
 

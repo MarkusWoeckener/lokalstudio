@@ -150,7 +150,7 @@ def figur(args, staging, tmp):
         fit[name] = silhouette_fit(mask, actual, staging / (name+"-ueberlagerung.png"))["iou"]
     report = {"rasterhoehe":args.raster,"hoehe_m":args.hoehe,"silhouetten_iou":fit,"isowert":level,
               "front":str(args.front.resolve()),"seite":str(args.seite.resolve()),
-              "querschnitt":"Ellipse je zusammenhängendem Breiten- und Tiefenintervall"}
+              "querschnitt":"An ellipse for each contiguous span of width and depth"}
     (staging/"vorlagenvergleich.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
 

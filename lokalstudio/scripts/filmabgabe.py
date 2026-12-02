@@ -23,7 +23,7 @@ def main():
     a=p.parse_args()
     if not (16 <= a.breite <= 4096 and a.breite % 2 == 0 and a.titel.strip()):
         p.error("Specify an even width between 16 and 4096 and a title.")
-    body = a.post.strip() if a.post else f"Eine Filmstudie im Format {a.format}."
+    body = a.post.strip() if a.post else f"A film study in {a.format} format."
     text=a.titel.strip()+"\n\n"+body+"\n"
     if re.search(r"(?i)(?<![\w])(?:[a-z]:[\\/]|/users/|/home/|\\\\[^\s\\]+\\)|[\w.+-]+@[\w.-]+\.\w{2,}",text):
         p.error("The draft contains a local path or email address. Review the text before publishing.")
@@ -49,7 +49,7 @@ def main():
         (stage/"Beitrag.txt").write_text(text,"utf8")
         report=dict(format=a.format,quelle_sha256=digest(source),film_sha256=digest(video),
                     beitrag_sha256=digest(stage/"Beitrag.txt"),dekodiert=info,
-                    metadaten="Quelldatei-Metadaten und Kapitel beim Export verworfen",
+                    metadaten="Source metadata and chapters were removed during export",
                     inhaltssichtung="offen",lokale_git_arbeitskopie=a.repo)
         (stage/"Abgabe.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),"utf8")
         if a.repo:

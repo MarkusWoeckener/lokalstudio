@@ -159,7 +159,7 @@ def motion(cfg):
             old = previous.get(name)
             record = dict(welt=list(pos), ursprung_px=pixel, ursprung_im_bild=visible)
             if visible is False and limits.get("im_bild"):
-                issue(f, name, "Ursprung außerhalb des Kamerabilds oder Objekt ausgeblendet")
+                issue(f, name, "Origin outside the camera frame or object hidden")
             if old:
                 delta = (pos - old[0]).length * unit
                 deg = math.degrees(2 * math.acos(min(1, abs(rot.dot(old[1])))))
@@ -169,22 +169,22 @@ def motion(cfg):
                     angles[name] += deg
                     record.update(schritt_m=delta, drehung_grad=deg)
                     if delta > limits.get("max_schritt_m", math.inf):
-                        issue(f, name, "Positionssprung")
+                        issue(f, name, "Abrupt change in position")
                     if deg > limits.get("max_drehung_grad", math.inf):
-                        issue(f, name, "Drehsprung")
+                        issue(f, name, "Abrupt rotation")
                 if pixel and not cut and old[2]:
                     jump = math.dist(pixel, old[2])
                     record["bildschritt_px"] = jump
                     if jump > limits.get("max_bildschritt_px", math.inf):
-                        issue(f, name, "Sprung im Bild")
+                        issue(f, name, "Abrupt change in image position")
             previous[name] = (pos, rot, pixel, camera.name)
             row["werte"][name] = record
         rows.append(row)
     for n, total in travel.items():
         if total < rules.get(n, {}).get("min_weg_m", 0):
-            issue(last, n, "Mindestbewegung unterschritten")
+            issue(last, n, "Motion below the minimum")
         if angles[n] < rules.get(n, {}).get("min_drehung_grad", 0):
-            issue(last, n, "Mindestdrehung unterschritten")
+            issue(last, n, "Rotation below the minimum")
     write(
         "bewegung.json",
         dict(

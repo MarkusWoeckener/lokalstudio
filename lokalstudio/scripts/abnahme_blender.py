@@ -77,7 +77,7 @@ def main():
         budget = data["budget"]
         invalid = sum(mesh(name)["invalid_uv"] for name in members)
         uv_missing = sorted(name for name in members if mesh(name)["uv_layers"] < budget["min_uv_layers"])
-        result("Spielbudget", total <= budget["max_triangles"] and not uv_missing and invalid <= budget["max_invalid_uv"],
+        result("Game asset budget", total <= budget["max_triangles"] and not uv_missing and invalid <= budget["max_invalid_uv"],
                triangles=total, mesh_count=len(members), invalid_uv_triangles=invalid, missing_uv=uv_missing, limits=budget)
         for item in data.get("stacks", []):
             obj = scene.objects[item["object"]]
@@ -86,7 +86,7 @@ def main():
             good = types == item["types"] and not st["zero_area"]
             if item.get("closed_oriented"):
                 good = good and not st["inconsistent_edges"] and st["volume"] > 0
-            result("Stapel und Netz: " + obj.name, good, modifiers=types,
+            result("Modifier stack and mesh: " + obj.name, good, modifiers=types,
                    inconsistent_edges=st["inconsistent_edges"], zero_area=st["zero_area"], signed_volume=st["volume"])
         for item in data.get("collisions", []):
             a,b = mesh(item["outside"]),mesh(item["obstacle"])
@@ -107,7 +107,7 @@ def main():
                     body_faces = [tuple(b["vertices"][i] for i in face) for face in b["faces"]]
                     surface_distance, _ = fabric_clearance(a["vertices"], a["faces"], body_faces, b["tree"], clearance)
                 good = good and min(min_distance, surface_distance) >= clearance - 1e-7
-            result("Kollision: " + item["outside"] + " / " + item["obstacle"], good,
+            result("Collision: " + item["outside"] + " / " + item["obstacle"], good,
                    surface_intersections=hits, minimum_signed_vertex_distance=min_distance,
                    minimum_surface_distance=surface_distance, minimum_required=clearance)
         for item in data.get("segments", []):
