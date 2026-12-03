@@ -1,6 +1,6 @@
 ---
 name: lokalstudio
-description: Create and inspect local 3D models, Blender or Unreal films, soundtracks, three.js scenes and interactive 3D views. Use Lokalstudio for material variants, camera moves and transfers to game engines.
+description: Create and inspect local 3D models, reference-based portraits, Blender or Unreal films, soundtracks, three.js scenes and interactive 3D views. Use Lokalstudio for material variants, camera moves and transfers to game engines.
 ---
 
 # Lokalstudio
@@ -33,6 +33,8 @@ Verify that `frames/frame-000001.png` in the project opens as a 320 × 180 PNG. 
 Keep `$skill` set as above and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `arbeit` there if needed with `New-Item -ItemType Directory -Path arbeit -Force`. Relative paths, including `arbeit/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
 
 ## Select a workflow
+
+For a face or portrait from new references, [build and check the subject’s editable portrait](references/en/formstudie.md#model-a-face-from-project-references). Derive the fit from the supplied views and repeat the lip correction on the project sculpt.
 
 For a curved casing or furniture panel with a crisp profiled ledge, [fit an editable subdivision cage to the project's outline and shoulder dimensions](references/en/modellbau.md#curved-panel-with-a-profiled-ledge).
 

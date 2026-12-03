@@ -8,6 +8,8 @@ Beginne im Projektordner des Benutzers und lege dort Eingaben, Zwischenstände u
 
 ## Arbeitsbereich wählen
 
+Für ein Gesicht oder Porträt nach neuen Vorlagen [das editierbare Porträt der dargestellten Person modellieren und prüfen](references/formstudie.md#ein-gesicht-nach-projektvorlagen-modellieren). Die Passpunkte aus den gelieferten Ansichten bestimmen und die Lippenkorrektur am Projektsculpt wiederholen.
+
 Für ein geschwungenes Gehäuse oder Möbelteil mit profiliertem Absatz [ein editierbares Subdivision-Kontrollnetz an die Projektkontur und die Absatzmaße anpassen](references/modellbau.md#geschwungenes-bauteil-mit-profiliertem-absatz).
 
 Für Henkel, Griffe, Handläufe oder Profilleisten [den gemessenen Querschnitt entlang des Projektpfads führen](references/modellbau.md#einen-henkel-mit-editierbarem-profil-und-zierringen-bauen). Bei wiederkehrenden Ornamenten die Zierangaben mitgeben.

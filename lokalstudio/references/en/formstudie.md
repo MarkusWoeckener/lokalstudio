@@ -20,6 +20,26 @@ The method measures occupied width and depth at each height, connects elliptical
 
 Two silhouettes determine only a rough body shape. They do not resolve musculature, surface details or the depth of occluded limbs. A swapped arm or leg can score well in both silhouettes. Inspect an oblique view to catch such ambiguities. [Silhouettes and viewing directions](https://doi.org/10.1109/34.273735)
 
+## Model a face from project references
+
+For a new static portrait, start in its project folder. Use the person's front view for widths, the profile for the nose and lip projection, and the oblique view to check the turn of the cheeks and jaw. Record which features are visible and where occlusion, perspective or expression make the depth uncertain. The [scan study below](#sculpt-and-retopologize-a-static-portrait) illustrates how to inspect the result.
+
+1. Split a sheet into front, profile and oblique images. Register the crown, eye line and base. Use the same physical extent in each view. The profile faces left. A positive oblique angle shows the nose pointing left, with 0° at the front and 90° at the left-facing profile. Reflect a right-facing **profile** and its mask before measuring it. Preserve the handedness of the other views. For perspective photographs, align the cameras first or record the orthographic approximation.
+2. Write a project JSON plan. Supply `front`, `profile` and `oblique` as objects such as `{"image":"front.png"}` for a transparent cutout or `{"image":"front.jpg","mask":"front-mask.png"}` for an opaque photograph with a white-on-black silhouette. Paths are relative to the plan. Add the subject's `height_m` (mark an assumed scale), signed `oblique_degrees`, and an `evidence` object with observations under `nose`, `lips`, `cheeks` and `uncertain_depth`.
+3. In `landmarks`, give each named point as **[frontal horizontal position, profile horizontal position, height above base]**. Measure within the tight silhouette rectangle of each image. Left and bottom are 0, right and top are 1. For example, a tip 122 pixels across a 240-pixel front silhouette, 8 pixels across a 215-pixel profile silhouette, and 109 pixels above a 300-pixel baseline is `"nose_tip": [0.508, 0.037, 0.363]`. Measure the actual subject for every entry. Use `nose_root`, `nose_tip`, `nose_wing`, `mouth_corner`, `lip_seam`, `cheek`, `eye_inner`, `eye_outer` and `chin`. For bilateral points use the side on the **right in the frontal image**. The fitter reflects them about the midline. Mark inferred depths explicitly. Supply `upper_lid` and `lower_lid` together at the pupil for the observed lid opening, and `upper_lip` and `lower_lip` for central lip fullness.
+4. Run the build, inspect `comparison.jpg` and compare front, profile and oblique in each row. Check the nose width and tip, lip line and cheek turn. If likeness is weak, revise the measured points or sculpt the project mesh in Blender. For a change of the overall fit, rebuild to a fresh directory.
+
+```powershell
+python "$skill/scripts/formstudie.py" gesicht portrait.json --ausgabe portrait-build
+python "$skill/scripts/formstudie.py" gesicht-korrektur portrait-build/portrait.blend --ausgabe portrait-recheck
+```
+
+The build starts with elliptical sections of the measured silhouettes and adapts the licensed anatomical template to the project. The scene contains the blockout, editable project sculpt, base cage, baked Multires target, matched cameras and packed reference images. The comparison uses one camera per view for every stage. The outline overlap in `portrait.json` measures silhouettes. Judge facial depth on the untextured renders.
+
+On the target, set Multires to level 0 to select the eye and lip rim groups in Edit Mode. On the transfer mesh, select **Upper lip witnesses**. Disabling its second Shrinkwrap pass reproduces the hit on the opposite lip. Re-enabling it restricts those vertices to their intended upper-lip surface. Save a project copy after editing the sculpt locally, keeping vertex order and topology. Run `gesicht-korrektur` on that copy. It refreshes the patch from the current sculpt and rebakes the witness vertices. Compare wrong-side and corrected distances, and check how far vertices outside the patch moved. A new output directory preserves the previous model and measurements.
+
+For broader sculpt revisions, save the edited project scene and run the same correction command with `--gesamt`. It rebuilds the complete transfer from that scene’s sculpt onto its current base cage and locates the lip patch again. Use the local correction for edits confined to the witness patch.
+
 ## Sculpt and retopologize a static portrait
 
 Open the [worked face in Blender](../examples/face-study/face-study.blend). It opens on the finished target. The six numbered meshes are aligned in world space. In the Outliner, hide the current mesh with its eye icon and show the stage you want. For a render, also switch the camera icons for those meshes. Choose the same Front, Profile or Oblique camera for each stage.

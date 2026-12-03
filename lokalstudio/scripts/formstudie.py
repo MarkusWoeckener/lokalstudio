@@ -91,7 +91,7 @@ def surface_net(field):
     return vertices, indices
 
 
-def figur(args, staging, tmp):
+def silhouette_mesh(args, staging=None):
     if not 32 <= args.raster <= 140 or not math.isfinite(args.hoehe) or args.hoehe <= 0:
         raise ValueError("Specify a grid height of 32–140 and a positive physical height.")
     front, side = (load_mask(f, args.maske) for f in (args.front, args.seite))
@@ -134,9 +134,8 @@ def figur(args, staging, tmp):
         raise ValueError("The outlines produce ambiguous branches. Change the grid height or silhouette.")
     vertices = raw - np.array([(nx+1)/2, (ny+1)/2, raw[:,2].min()])
     vertices *= args.hoehe / vertices[:,2].max()
-    data = tmp / "figur.npz"
-    np.savez(data, vertices=vertices, faces=faces)
-    run_blender("formstudie_blender.py", ["figur", staging, data])
+    if staging is None:
+        return vertices, faces
     fit = {}
     for name, mask, axis in [("front", front, 0), ("seite", side, 1)]:
         # Supersample to avoid integer pixel bias on sloping or short edges.
@@ -152,6 +151,14 @@ def figur(args, staging, tmp):
               "front":str(args.front.resolve()),"seite":str(args.seite.resolve()),
               "querschnitt":"An ellipse for each contiguous span of width and depth"}
     (staging/"vorlagenvergleich.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return vertices, faces
+
+
+def figur(args, staging, tmp):
+    vertices, faces = silhouette_mesh(args, staging)
+    data = tmp / "figur.npz"
+    np.savez(data, vertices=vertices, faces=faces)
+    run_blender("formstudie_blender.py", ["figur", staging, data])
 
 
 def example_masks(staging):
@@ -194,6 +201,11 @@ def main():
     fig.add_argument("--maske", choices=["hell","dunkel","alpha"], default="hell")
     fig.add_argument("--hoehe", type=float, required=True, help="Model height in metres")
     fig.add_argument("--raster", type=int, default=80, help="Vertical sampling resolution (32–140)")
+    portrait = sub.add_parser("gesicht", help="Build an editable portrait from registered project references")
+    portrait.add_argument("plan", type=Path)
+    correction = sub.add_parser("gesicht-korrektur", help="Reproject the current sculpt in a saved portrait")
+    correction.add_argument("blend", type=Path)
+    correction.add_argument("--gesamt", action="store_true", help="Reproject the whole edited project sculpt")
     dress = sub.add_parser("kleidung", help="Derive a fitted garment from part of the body surface")
     dress.add_argument("blend", type=Path)
     dress.add_argument("--koerper", required=True)
@@ -206,7 +218,7 @@ def main():
     prop.add_argument("--hoehe", type=float, default=.095, help="Height in metres")
     prop.add_argument("--bohrung", type=float, default=.010, help="Bore radius in metres")
     prop.add_argument("--konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
-    for parser in (sheets,fig,dress,prop,outlines):
+    for parser in (sheets,fig,dress,prop,outlines,portrait,correction):
         parser.add_argument("--ausgabe", required=True)
     args = cli.parse_args()
     target = new_path(args.ausgabe)
@@ -225,6 +237,13 @@ def main():
             print(f"Overlap {report['iou']:.4f}, missing {report['fehlen_px']} px, extra {report['zusaetzlich_px']} px.")
         elif args.op == "figur":
             figur(args, staging, Path(tmp))
+        elif args.op == "gesicht":
+            from portrait import build_portrait
+            build_portrait(args.plan.resolve(strict=True), staging, Path(tmp))
+        elif args.op == "gesicht-korrektur":
+            from portrait import write_comparison
+            run_blender("portrait_blender.py", ["rebuild" if args.gesamt else "rerun", staging], args.blend)
+            write_comparison(staging)
         elif args.op == "kleidung":
             if not 0 <= args.unten < args.oben <= 1 or not 0 < args.staerke <= args.abstand:
                 raise ValueError("Choose hems with 0 <= --unten < --oben <= 1 and thickness with 0 < --staerke <= --abstand.")
