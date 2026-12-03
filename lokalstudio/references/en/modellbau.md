@@ -15,6 +15,23 @@ Open a working copy of the [editable Blender example](../examples/curved-handle.
 5. **Check twist.** Follow the off-center ridge on the mesh from the lower cap, around the crown, to the upper cap. Its raised side faces down at the lower end, outward at the crown and up at the upper end. For an unwanted roll, edit the original path point's **Tilt** (Ctrl+T) and recheck the neighboring rings. Remove the measurement duplicate before continuing.
 6. **Repeat an ornament.** Turn **Show trim** back on. The second branch takes the same path through **Trim Curve** (12% to 88%) and **Curve to Points** (Count = 9). Connect **Points** and **Rotation** to **Instance on Points** and use **Master collar** from a second **Object Info** as the instance geometry. The master's local Z follows the tangent. Join the instances to the swept handle. To check center spacing along the bend, divide the trimmed arc length by the number of gaps. In the saved example that is 122.77 mm / 8, or 15.35 mm between adjacent centers. Moving the bend redistributes all nine collars.
 
+## Curved panel with a profiled ledge
+
+Trace the project's outer silhouette in local XY. Take at least eight approximately evenly spaced stations going counterclockwise around a smooth, strictly convex outline. Orient a furniture back in this plane before placing it in the scene. Between stations the reference is a periodic interpolating cubic spline. Measure the overall thickness along Z, the height up to the horizontal ledge, and its width normal to the outline between the skirt and raised body walls.
+
+Write the dimensions in millimeters to a project plan, for example:
+
+~~~json
+{"name":"Oval cover","kontur_mm":[[72,0],[51,34],[0,48],[-51,34],[-72,0],[-51,-34],[0,-48],[51,-34]],
+ "hoehe_mm":18,"absatzhoehe_mm":6,"absatzbreite_mm":5,"stuetzabstand_mm":1,"kantenfalte":0.35,"toleranz_mm":0.4}
+~~~
+
+Run `python "$skill/scripts/modellbau.py" profilkante plan.json build`. Open `build/modell.blend` to edit the coarse mesh. The Catmull-Clark modifier stays live. Use the reference highlight to choose `stuetzabstand_mm` (support-loop spacing) and `kantenfalte` (edge crease, 0–1). Wider spacing spreads the turn over a larger band. A greater crease concentrates it at the lip and root. Keep spacing below half the ledge width, a quarter of the skirt height and a sixth of the rise above it.
+
+To widen a ledge, change `absatzbreite_mm` in a copy of the plan. Run `python "$skill/scripts/modellbau.py" profilkante wider.json wider --szene build/modell.blend`. This moves the original cage loops by the dimensional change and preserves local vertex adjustments. Keep the same object name, outline stations and topology. For direct edits, select a named loop via Vertex Groups in Edit Mode. Inspect the lip and root from a fixed three-quarter view under a broad grazing light. Toggle the modifier and wire overlay to compare cage and surface. Hold the camera and lighting fixed while changing spacing and crease one at a time.
+
+`befund.json` measures the subdivided surface at eight samples per outline interval. It compares the complete top-view silhouette with the reference along its normals. The width ranges from measurements between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Exit code 2 retains the measured scene and identifies a missed tolerance. See the [editable instrument casing and matched grazing-light views](../examples/profile-ledge/README.md) for the measured effect of each edge control.
+
 ## Build a solid from cross sections
 
 `python "$skill/scripts/modellbau.py" querschnitte gehaeuse.json arbeit/gehaeuse` creates a mesh, UV layout, Blender file and a report for each stage of construction. Enter ring heights and XY coordinates in meters. Each ring must use the same number of vertices, starting at corresponding points and following a strictly convex contour counterclockwise. Set `xy` on a ring to override its perimeter.

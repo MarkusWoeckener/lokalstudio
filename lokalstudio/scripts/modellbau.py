@@ -13,6 +13,9 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     parts = sub.add_parser("querschnitte", help="Connect closed profiles and cut joints.")
     parts.add_argument("plan", type=Path)
+    ledge = sub.add_parser("profilkante", help="Build or revise a curved subdivision casing with a ledge.")
+    ledge.add_argument("plan", type=Path)
+    ledge.add_argument("--szene", type=Path, help="Revise the control loops of an existing profile scene.")
     parts.add_argument(
         "--zwischenansichten",
         action="store_true",
@@ -40,19 +43,20 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, hold, fold, check):
+    for cmd in (parts, ledge, hold, fold, check):
         cmd.add_argument("ausgabe")
     a = p.parse_args()
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
-        dest = Path(tmp) / "ergebnis"
-        dest.mkdir()
+        # Stage beside the final directory so Blender's relative asset paths
+        # keep the same depth when the completed project is published.
+        dest = Path(tmp)
         if a.cmd == "rueckimport":
             inputs = {"szene": a.szene, "glb": a.glb}
             plan = dict(glb=str(a.glb.resolve(strict=True)), objekte=a.objekt, toleranz=a.toleranz)
         else:
             inputs = {"plan": a.plan}
-            if a.cmd in ("griff", "falten"):
+            if getattr(a, "szene", None):
                 inputs["szene"] = a.szene
             plan = json.loads(a.plan.read_text(encoding="utf-8-sig"))
             if a.cmd == "querschnitte":
