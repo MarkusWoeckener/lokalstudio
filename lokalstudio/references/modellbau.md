@@ -4,6 +4,21 @@
 
 ## Einen Henkel mit editierbarem Profil und Zierringen bauen
 
+Im Projektordner `python "$skill/scripts/modellbau.py" profilpfad bauteil.json ausgabe --szene projekt.blend` ausführen. Für ein einzelnes Bauteil `--szene` weglassen. Die XYZ-Punkte der Mittellinie in Weltkoordinaten und die gemessenen lokalen XY-Ecken des Profils in Millimetern angeben. Jede Profilecke einmal gegen den Uhrzeigersinn aufführen. Blender führt eine glatte Bézierkurve durch die Pfadpunkte.
+
+```json
+{
+  "name": "Schrankgriff",
+  "pfad_mm": [[17,0,12], [48,3,24], [50,9,80], [17,0,100]],
+  "profil_mm": [[-5,-2], [5,-2], [5,1], [2,4], [-5,2]],
+  "zier": {"anzahl": 7, "bereich": [0.15,0.85], "dicke_mm": 3}
+}
+```
+
+Für ein glattes Bauteil `zier` weglassen. Die Anzahl schließt beide Grenzen des gewählten Bogenabschnitts ein. Der erzeugte Zierring ist 25 % breiter und tiefer als der Querschnitt. Für ein vorhandenes Projektornament `"dicke_mm": 3` durch `"objekt": "Ornament"` ersetzen. Sein lokaler Ursprung ist der Setzpunkt, seine lokale Z-Achse folgt der Tangente. Die Skalierung des Masters in der Ausgangsszene anwenden, damit seine Maße übernommen werden.
+
+In `ausgabe/modell.blend` den benannten Pfad bearbeiten, um die Biegung zu ändern. Für Änderungen an allen Querschnitten das separate Objekt **- Profile** im Outliner einblenden und seine Kontur bearbeiten. Die gespeicherte Datei erneut öffnen. Profilbreite, lichte Öffnung, beide Ansätze, Gratlage und Ornamentabstand wie unten beschrieben an den eigenen Messpunkten und Projektflächen prüfen.
+
 Öffne eine Arbeitskopie der [Blender-Beispieldatei](examples/curved-handle.blend). Der braune Henkel ist eine räumliche Bézierkurve namens **Handle path**. Beide Enden liegen bei Y = 0, der mittlere Punkt bei Y = 6 mm. Die neun goldenen Zierringe sind Instanzen von **Master collar**.
 
 ![Braunes Gefäß mit offenem Henkel rechts. Neun goldene Zierringe folgen der Biegung und lassen beide Ansätze frei.](examples/curved-handle.png)

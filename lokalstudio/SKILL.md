@@ -34,6 +34,8 @@ Keep `$skill` set as above and run the examples in PowerShell from the chosen pr
 
 ## Select a workflow
 
+For a handle, rail or molding, [sweep the measured section along the project path](references/en/modellbau.md#sweep-a-handle-and-repeat-trim-along-its-path). Supply trim settings when the design repeats an ornament.
+
 When writing a project-specific Blender model generator, [finish each generated mesh](references/en/modellbau.md#finish-a-custom-model) before saving. The modeling commands below apply their built-in checks automatically.
 
 The numbers match the project’s production areas. Keep German command names, configuration keys and material IDs as shown.

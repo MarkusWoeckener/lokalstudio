@@ -4,6 +4,21 @@
 
 ## Sweep a handle and repeat trim along its path
 
+Run `python "$skill/scripts/modellbau.py" profilpfad part.json output --szene project.blend` from the project folder. Omit `--szene` for a standalone part. Supply the project's XYZ centerline stations in world coordinates and its measured local XY outline in millimeters. List the outline corners counterclockwise, once each. Blender fits a smooth Bézier through the stations.
+
+```json
+{
+  "name": "Cabinet rail",
+  "pfad_mm": [[17,0,12], [48,3,24], [50,9,80], [17,0,100]],
+  "profil_mm": [[-5,-2], [5,-2], [5,1], [2,4], [-5,2]],
+  "zier": {"anzahl": 7, "bereich": [0.15,0.85], "dicke_mm": 3}
+}
+```
+
+Omit `zier` for a plain sweep. The count includes both ends of the selected arc fraction. The generated collar is 25% wider and deeper than the section. To repeat an existing project mesh instead, replace `"dicke_mm": 3` with `"objekt": "Ornament"`. Its local origin is the placement point and local Z follows the tangent. Apply the master's scale in the source scene to use its measured dimensions.
+
+Open `output/modell.blend`. Edit the named path to change the bend. Reveal its separate **- Profile** object in the Outliner and edit the outline to change every section. Reopen the saved result and check section width, clearance, both attachments, ridge orientation and spacing as described below, at the project's own stations and against its own surfaces.
+
 Open a working copy of the [editable Blender example](../examples/curved-handle.blend). The brown handle is a three-point 3D Bézier curve named **Handle path**. Its two ends sit at Y = 0 and its middle point at Y = 6 mm. The gold collars are nine instances of **Master collar**.
 
 ![A brown vessel with an open handle on the right. Nine gold collars turn with the bend and leave both attachments clear.](../examples/curved-handle.png)
