@@ -18,6 +18,7 @@ from model_surface import finish_model, finish_surface
 from profile_ledge import profile_ledge
 from profilpfad import build_sweep
 from assembly_lattice import revise_assembly
+from cloth_drape import drape
 
 
 def vec(value, size):
@@ -557,7 +558,7 @@ cmd, directory = sys.argv[sys.argv.index("--") + 1 :]
 dest = Path(directory)
 plan = json.loads((dest / "auftrag.json").read_text("utf8"))
 report = {"querschnitte": build, "profilkante": profile_ledge, "profilpfad": build_sweep, "baugruppe": revise_assembly,
-          "griff": grip, "falten": folds, "rueckimport": check_glb}[cmd](plan, dest)
+          "griff": grip, "falten": folds, "drape": drape, "rueckimport": check_glb}[cmd](plan, dest)
 (dest / "befund.json").write_text(
     json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf8"
 )

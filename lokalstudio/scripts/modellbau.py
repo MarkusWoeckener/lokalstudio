@@ -39,6 +39,9 @@ def main():
     )
     fold.add_argument("szene", type=Path)
     fold.add_argument("plan", type=Path)
+    drape = sub.add_parser("drape", help="Settle a pinned garment against a posed body under gravity.")
+    drape.add_argument("szene", type=Path)
+    drape.add_argument("plan", type=Path, help="JSON with body, garment, pin_group and bending_stiffness.")
     check = sub.add_parser(
         "rueckimport", help="Import a GLB into an empty Blender scene and compare it with the source."
     )
@@ -51,7 +54,7 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, ledge, sweep, bend, hold, fold, check):
+    for cmd in (parts, ledge, sweep, bend, hold, fold, drape, check):
         cmd.add_argument("ausgabe")
     a = p.parse_args()
     target = new_path(a.ausgabe)
