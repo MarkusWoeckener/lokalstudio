@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 import tempfile
@@ -31,9 +32,10 @@ def bind_source_uv(tree, name, groups):
             tree.links.new(uv_node.outputs["UV"], input_socket)
 
 
-def bake(source_name, folder, size, pixels_per_meter=None):
+def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, ray_distance=None):
     import bpy
     import numpy as np
+    from mathutils import Matrix
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from uv_atlas import build_atlas
     from mesh_normals import orient_faces, triangulate_for_tangents, validate_shading
@@ -42,6 +44,15 @@ def bake(source_name, folder, size, pixels_per_meter=None):
     original = scene.objects.get(source_name)
     if original is None or original.type != "MESH":
         raise ValueError("Specify a mesh by its full object name.")
+    detail = None
+    if detail_source is not None:
+        detail = scene.objects.get(detail_source)
+        if detail is None or detail.type != "MESH" or detail == original:
+            raise ValueError("The detail source must name a separate mesh in the scene.")
+        if ray_distance is None or not math.isfinite(ray_distance) or ray_distance <= 0:
+            raise ValueError("Set --ray-distance to a finite positive projection distance.")
+    elif ray_distance is not None:
+        raise ValueError("--ray-distance requires --detail-source.")
     graph = bpy.context.evaluated_depsgraph_get()
     evaluated = original.evaluated_get(graph)
     mesh = bpy.data.meshes.new_from_object(
@@ -135,12 +146,26 @@ def bake(source_name, folder, size, pixels_per_meter=None):
                 tree.links.new(emit.outputs[0], out.inputs["Surface"])
             tree.nodes.active = target
             temp_nodes.append((target, emit))
+        projection = {}
+        if detail is not None and label == "normal":
+            # Link a private instance so a hidden sculpt can be used without changing
+            # its collection, transforms, modifier stack or material overrides.
+            sculpt = detail.copy()
+            scene.collection.objects.link(sculpt)
+            sculpt.hide_render = sculpt.hide_viewport = sculpt.hide_select = False
+            sculpt.select_set(True)
+            projection = dict(use_selected_to_active=True, use_cage=False, cage_object="",
+                              max_ray_distance=ray_distance, cage_extrusion=ray_distance / 2,
+                              normal_r="POS_X", normal_g="POS_Y", normal_b="POS_Z")
         result = bpy.ops.object.bake(
             type="EMIT" if socket else "NORMAL",
             uv_layer=atlas.name,
             margin=uv_report["bake_padding_px"],
             normal_space="TANGENT",
+            **projection,
         )
+        if projection:
+            bpy.data.objects.remove(sculpt, do_unlink=True)
         if "FINISHED" not in result:
             raise RuntimeError(f"Bake failed: {label}")
         for (tree, out, shader), (target, emit) in zip(slots, temp_nodes):
@@ -193,6 +218,9 @@ def bake(source_name, folder, size, pixels_per_meter=None):
     mesh.materials.append(mat)
     for face in mesh.polygons:
         face.material_index = 0
+    # glTF coordinates are meters. Blender's exporter takes the object's world
+    # transform as-is, while the importer converts meters back to scene units.
+    obj.matrix_world = Matrix.Scale(scene.unit_settings.scale_length, 4) @ obj.matrix_world
     result = bpy.ops.export_scene.gltf(
         filepath=str(folder / "modell.glb"),
         export_format="GLB",
@@ -206,6 +234,8 @@ def bake(source_name, folder, size, pixels_per_meter=None):
         json.dumps(
             {
                 "source": source_name,
+                **({"detail_source": detail_source, "ray_distance": ray_distance,
+                    "ray_offset": ray_distance / 2} if detail_source is not None else {}),
                 "size": size,
                 "triangles": len(mesh.loop_triangles),
                 "atlas": atlas_name,
@@ -227,16 +257,18 @@ def bake(source_name, folder, size, pixels_per_meter=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("blend", type=Path)
-    parser.add_argument("object")
+    parser.add_argument("object", help="Target mesh supplying the geometry and PBR material.")
     parser.add_argument("output", type=Path)
     parser.add_argument(
         "--size", type=int, choices=(64, 128, 256, 512, 1024, 2048, 4096), default=512
     )
     parser.add_argument("--pixels-per-meter", type=float, help="Required atlas texel density in world space.")
+    parser.add_argument("--detail-source", help="Separate mesh supplying relief for the tangent normal map.")
+    parser.add_argument("--ray-distance", type=float, help="Projection length; starts half this distance outside a unit-scale target.")
     inside = "--" in sys.argv and "bpy" in sys.modules
     a = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if inside else None)
     if inside:
-        bake(a.object, a.output, a.size, a.pixels_per_meter)
+        bake(a.object, a.output, a.size, a.pixels_per_meter, a.detail_source, a.ray_distance)
         return
     from studio import new_path, run_blender
 
@@ -247,6 +279,10 @@ def main():
         args = [a.blend, a.object, staged, "--size", a.size]
         if a.pixels_per_meter is not None:
             args.extend(["--pixels-per-meter", a.pixels_per_meter])
+        if a.detail_source is not None:
+            args.extend(["--detail-source", a.detail_source])
+        if a.ray_distance is not None:
+            args.extend(["--ray-distance", a.ray_distance])
         run_blender("bake_asset.py", args, a.blend)
         staged.rename(dest)
 
