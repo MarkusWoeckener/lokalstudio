@@ -1,7 +1,7 @@
 """Interpolate editable hair curves on a rigid scalp and bake guide-tip inertia."""
 
 from bisect import bisect_right
-from itertools import accumulate
+from itertools import accumulate, count
 import math
 import random
 
@@ -127,6 +127,36 @@ def scalp_vertices(scalp):
     return coordinates
 
 
+def section_registry(scene, scalp, guides, size):
+    """Remember actual outputs so duplicates and external object references survive a rebuild."""
+    tag = "lokalstudio_hairstyles"
+    if tag not in scene:
+        scene[tag] = {}
+    styles = scene[tag]
+    for style in styles.values():
+        if style["scalp"] == scalp and style["guides"] == guides:
+            break
+    else:
+        key = next(str(i) for i in count() if str(i) not in styles)
+        styles[key] = {"scalp": scalp, "guides": guides, "sections": {}}
+        style = styles[key]
+    sections = style["sections"]
+    for key, obj in list(sections.items()):
+        if obj is None or scene not in obj.users_scene:
+            del sections[key]
+            continue
+        if len(obj.users_scene) != 1:
+            raise ValueError(f"Separate the shared hair section {obj.name} before regenerating.")
+        if int(key) >= size:
+            # The scene registry and one collection each own a reference.
+            users = bpy.data.user_map(subset={obj})[obj]
+            if users - {scene, *obj.users_collection} or obj.use_fake_user or len(obj.users_collection) != 1:
+                raise ValueError(f"Remove external references to obsolete hair section {obj.name} first.")
+            del sections[key]
+            bpy.data.objects.remove(obj, do_unlink=True)
+    return sections
+
+
 def hairstyle(plan, dest):
     scene = bpy.context.scene
     if bpy.context.mode != "OBJECT":
@@ -155,12 +185,7 @@ def hairstyle(plan, dest):
         raise ValueError("Add at least one guide spline.")
     roots = distribute_roots(scalp.evaluated_get(graph).data, binding.inverted(), paths,
                              density * (100 * unit) ** 2)
-    # Only replace sections previously generated for this pair in the output copy.
-    for obj in list(scene.objects):
-        if obj.get("lokalstudio_guides") == guides and obj.get("lokalstudio_scalp") == scalp:
-            if len(obj.users_scene) != 1 or obj.children:
-                raise ValueError("Separate shared hair sections and their children before regenerating.")
-            bpy.data.objects.remove(obj, do_unlink=True)
+    sections = section_registry(scene, scalp, guides, len(paths))
     curves = []
     for i in range(len(paths)):
         name = f"{guides.name} Hair {i + 1}"
@@ -169,14 +194,23 @@ def hairstyle(plan, dest):
         data.bevel_depth = 0.00005 / unit
         if guides.active_material:
             data.materials.append(guides.active_material)
-        obj = bpy.data.objects.new(name, data)
-        scene.collection.objects.link(obj)
+        obj = sections.get(str(i))
+        if obj is None:
+            obj = bpy.data.objects.new(name, data)
+            scene.collection.objects.link(obj)
+            sections[str(i)] = obj
+        else:
+            obj.data = data
         obj.parent = scalp
         obj.matrix_parent_inverse = binding
-        obj["lokalstudio_guides"] = guides
-        obj["lokalstudio_scalp"] = scalp
         curves.append(obj)
     grow_strands(curves, paths, roots)
+    # Keep the editable source in the Outliner without drawing rigid guide fibres.
+    guides.hide_set(True)
+    if not guides.hide_render:
+        if len(guides.users_scene) > 1 or not guides.is_editable:
+            raise ValueError("Disable render visibility for shared or linked guides before generating.")
+        guides.hide_render = True
     if simulate:
         matrices = []
         reference = scalp_vertices(scalp.evaluated_get(graph))
