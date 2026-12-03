@@ -92,7 +92,7 @@ Der unterstützte Fall sind deckende Oberflächen mit einem direkt an den Materi
 
 ### Gravuren von einem separaten Mesh backen
 
-Im [Beispiel mit zweiseitiger Platte](examples/relief/engraving.blend) liefert `Plate` den Umriss, den quadratischen Durchbruch und das deckende Material. Das deckungsgleiche Mesh `Engraving` liefert die feinen Rillen. Starte den Bake aus deinem Projektordner.
+Im [Beispiel mit zweiseitiger Platte](examples/relief/engraving.blend) liefert `Plate` den 20 cm breiten Umriss, den quadratischen Durchbruch und das deckende Material mit 324 Dreiecken. Das deckungsgleiche Mesh `Engraving` liefert die feinen Rillen mit 102.240 Dreiecken. Starte den Bake aus deinem Projektordner.
 
 ```powershell
 python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engraving.blend" Plate arbeit/platten-export --detail-source Engraving --ray-distance 0.04 --size 1024

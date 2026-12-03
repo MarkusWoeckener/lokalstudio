@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -18,10 +19,10 @@ from mathutils import Vector
 
 def plate(name, steps, engraved):
     """The same clipped outline and through-hole at two mesh resolutions."""
-    vertices, faces, indices, boundary = [], [], {}, {}
+    vertices, faces, indices, boundary = [], [], {}, set()
 
-    def vertex(i, j, side, panel):
-        key = (i, j, side, panel)
+    def vertex(i, j, side):
+        key = (i, j, side)
         if key not in indices:
             x, y = 2*i/steps - 1, 2*j/steps - 1
             y -= 1.6 * max(0, x-.5) * max(0, y-.5)
@@ -41,28 +42,32 @@ def plate(name, steps, engraved):
         for i in range(steps):
             if steps//8 <= i < steps//4 and steps//8 <= j < steps//4:
                 continue
-            # A physical UV split down the middle makes the ring cross an
-            # island boundary twice, regardless of the atlas packer's rotation.
-            panel = int(not engraved and i >= steps//2)
-            corners = [(i,j), (i+1,j), (i+1,j+1), (i,j+1)]
+            corners = [(i, j), (i+1, j), (i+1, j+1), (i, j+1)]
             for side in (1, -1):
-                face = [vertex(*p, side, panel) for p in corners]
+                face = [vertex(*p, side) for p in corners]
                 faces.append(face if side == 1 else face[::-1])
             for a, b in zip(corners, corners[1:] + corners[:1]):
                 if (b, a) in boundary:
-                    del boundary[b, a]
+                    boundary.remove((b, a))
                 else:
-                    boundary[a, b] = panel
+                    boundary.add((a, b))
     panel_face_count = len(faces)
-    for (a, b), panel in boundary.items():
-        faces.append([vertex(*a,-1,panel), vertex(*b,-1,panel),
-                      vertex(*b,1,panel), vertex(*a,1,panel)])
+    for a, b in sorted(boundary):
+        faces.append([vertex(*a, -1), vertex(*b, -1), vertex(*b, 1), vertex(*a, 1)])
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
     mesh.update()
     if engraved:
         for poly in mesh.polygons:
             poly.use_smooth = poly.index < panel_face_count
+    else:
+        edit = bmesh.new()
+        edit.from_mesh(mesh)
+        for edge in edit.edges:
+            center = all(abs(v.co.x) < 1e-7 for v in edge.verts)
+            edge.seam = center or edge.calc_face_angle() > .25
+        edit.to_mesh(mesh)
+        edit.free()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     return obj
@@ -151,6 +156,16 @@ def check(folder):
     mapped.data.calc_loop_triangles()
     assert len(mapped.data.loop_triangles) == len(target.data.loop_triangles)
     assert len(mapped.data.uv_layers) == 1
+    # Require two actual UV coordinates at each interior vertex of the
+    # central seam on both faces of the delivered asset.
+    centers = {}
+    uvs = mapped.data.uv_layers.active.uv
+    for loop in mapped.data.loops:
+        point = mapped.matrix_world @ mapped.data.vertices[loop.vertex_index].co
+        if abs(point.x) < 1e-5 and abs(point.y) < .99:
+            key = (round(point.y, 4), round(point.z, 4))
+            centers.setdefault(key, set()).add(tuple(uvs[loop.index].vector))
+    assert len(centers) == 14 and all(len(coords) >= 2 for coords in centers.values()), centers
     print("Triangles, source vs GLB:", 2*len(source.data.polygons), len(mapped.data.loop_triangles))
     render_pair(folder, source, mapped)
 
@@ -158,7 +173,7 @@ def check(folder):
 if __name__ == "__main__":
     if "--" in sys.argv:
         folder = Path(sys.argv[sys.argv.index("--")+1]).resolve()
-        folder.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=False)
         check(folder)
     else:
         with tempfile.TemporaryDirectory() as tmp:

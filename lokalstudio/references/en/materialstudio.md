@@ -92,7 +92,7 @@ Use opaque surfaces with a Principled BSDF connected directly to the material ou
 
 ### Bake an engraving from a separate mesh
 
-In the [two-sided plate example](../examples/relief/engraving.blend), `Plate` supplies the silhouette, square through-hole and opaque material. The aligned `Engraving` mesh supplies the narrow grooves. Run the bake from your project folder:
+In the [two-sided plate example](../examples/relief/engraving.blend), `Plate` supplies the 20 cm outline, square through-hole and opaque material in 324 triangles. The aligned `Engraving` mesh supplies the narrow grooves in 102,240 triangles. Run the bake from your project folder.
 
 ```powershell
 python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engraving.blend" Plate arbeit/plate-export --detail-source Engraving --ray-distance 0.04 --size 1024
