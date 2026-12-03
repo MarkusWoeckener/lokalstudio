@@ -30,7 +30,7 @@ Run `python "$skill/scripts/modellbau.py" profilkante plan.json build`. Open `bu
 
 To widen a ledge, change `absatzbreite_mm` in a copy of the plan. Run `python "$skill/scripts/modellbau.py" profilkante wider.json wider --szene build/modell.blend`. This moves the original cage loops by the dimensional change and preserves local vertex adjustments. Keep the same object name, outline stations and topology. For direct edits, select a named loop via Vertex Groups in Edit Mode. Inspect the lip and root from a fixed three-quarter view under a broad grazing light. Toggle the modifier and wire overlay to compare cage and surface. Hold the camera and lighting fixed while changing spacing and crease one at a time.
 
-`befund.json` measures the subdivided surface at eight samples per outline interval. It reports the largest normal deviation from the reference and the width range between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Compare the highlight separately for dents and pinches. Exit code 2 retains the measured scene and identifies a missed tolerance.
+`befund.json` measures the subdivided surface at eight samples per outline interval. It compares the complete top-view silhouette with the reference along its normals. The width ranges from measurements between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Exit code 2 retains the measured scene and identifies a missed tolerance. See the [editable instrument casing and matched grazing-light views](../examples/profile-ledge/README.md) for the measured effect of each edge control.
 
 ## Build a solid from cross sections
 

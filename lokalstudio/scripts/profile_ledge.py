@@ -114,6 +114,8 @@ def revise_cage(plan, coords, faces):
         raise ValueError("Dimensioned revisions require the original cage connectivity and unit scale.")
     # Keep hand-edited vertex offsets while moving the same support rings.
     _, _, previous_coords = profile(previous)
+    if obj.data.users > 1:
+        obj.data = obj.data.copy()
     for vertex, delta in zip(obj.data.vertices, coords - previous_coords):
         vertex.co += Vector(delta)
     obj.data.update()
@@ -122,6 +124,13 @@ def revise_cage(plan, coords, faces):
 
 def measurements(obj, cage, plan):
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.data
+    vertices = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", vertices)
+    xy = vertices.reshape(-1, 3)[:, :2].astype(float) * 1000
+    edge_indices = np.empty(len(mesh.edges) * 2, dtype=np.int32)
+    mesh.edges.foreach_get("vertices", edge_indices)
+    start, end = edge_indices.reshape(-1, 2).T
     step = plan["absatzhoehe_mm"]
     rise = plan["hoehe_mm"] - step
     reach = float(np.ptp(cage, axis=0).max()) * 2
@@ -141,7 +150,15 @@ def measurements(obj, cage, plan):
                 if not hit:
                     raise ValueError("The evaluated casing missed a reference section.")
                 hits.append(float((np.array(point[:2]) * 1000 - ref) @ outward))
-            silhouette.append(abs(hits[0]))
+            # In top view a hand-edited crown can overhang the skirt datum.
+            # Intersect the projected mesh edges with this reference normal
+            # and take the outermost crossing anywhere on the surface.
+            along = xy[:, 0] * tangent[0] + xy[:, 1] * tangent[1] - ref @ tangent
+            crossings = (along[start] <= 0) != (along[end] <= 0)
+            a, b = start[crossings], end[crossings]
+            fraction = (along[a] / (along[a] - along[b]))[:, None]
+            points = xy[a] + fraction * (xy[b] - xy[a])
+            silhouette.append(abs(float(np.max((points - ref) @ outward))))
             widths.append(hits[0] - hits[1])
     return dict(samples=len(widths), max_outline_error_mm=max(silhouette),
                 ledge_min_mm=min(widths), ledge_max_mm=max(widths),

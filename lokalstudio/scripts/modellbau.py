@@ -48,8 +48,9 @@ def main():
     a = p.parse_args()
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
-        dest = Path(tmp) / "ergebnis"
-        dest.mkdir()
+        # Stage beside the final directory so Blender's relative asset paths
+        # keep the same depth when the completed project is published.
+        dest = Path(tmp)
         if a.cmd == "rueckimport":
             inputs = {"szene": a.szene, "glb": a.glb}
             plan = dict(glb=str(a.glb.resolve(strict=True)), objekte=a.objekt, toleranz=a.toleranz)
