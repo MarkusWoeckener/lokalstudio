@@ -92,6 +92,8 @@ Der unterstützte Fall sind deckende Oberflächen mit einem direkt an den Materi
 
 ### Gravuren von einem separaten Mesh backen
 
+Ermittle in der Blend-Datei deines Projekts die Objektnamen von deckungsgleichem Sculpt und Spielmesh. Übergib das Spielmesh als Positionsargument und das Sculpt nach `--detail-source`. Wähle einen neuen Ausgabeordner und bestimme die Strahllänge für dieses Paar.
+
 Im [Beispiel mit zweiseitiger Platte](examples/relief/engraving.blend) liefert `Plate` den 20 cm breiten Umriss, den quadratischen Durchbruch und das deckende Material mit 324 Dreiecken. Das deckungsgleiche Mesh `Engraving` liefert die feinen Rillen mit 102.240 Dreiecken. Starte den Bake aus deinem Projektordner.
 
 ```powershell

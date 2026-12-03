@@ -92,6 +92,8 @@ Use opaque surfaces with a Principled BSDF connected directly to the material ou
 
 ### Bake an engraving from a separate mesh
 
+Open your project’s blend file and identify the aligned sculpt and game mesh by object name. Pass the game mesh as the positional object and the sculpt after `--detail-source`. Choose a fresh output directory and set the projection length for this pair.
+
 In the [two-sided plate example](../examples/relief/engraving.blend), `Plate` supplies the 20 cm outline, square through-hole and opaque material in 324 triangles. The aligned `Engraving` mesh supplies the narrow grooves in 102,240 triangles. Run the bake from your project folder.
 
 ```powershell

@@ -8,6 +8,8 @@ Beginne im Projektordner des Benutzers und lege dort Eingaben, Zwischenstände u
 
 ## Arbeitsbereich wählen
 
+Für ein Spielmesh mit Gravuren aus einem separaten Sculpt [die Detailquelle des Projekts auf das Zielmesh backen und das reimportierte GLB prüfen](references/materialstudio.md#gravuren-von-einem-separaten-mesh-backen).
+
 Automatische Modellierung und Exporte in einem eigenen Blender-Hintergrundprozess ausführen. Die gewünschte Projekteingabe und einen neuen Ausgabepfad ausdrücklich angeben. Die Lokalstudio-Befehle für Blender verwenden diesen Ablauf.
 
 Bei einer ausdrücklich beauftragten Live-Bearbeitung vor dem ersten Schreibzugriff die verbundene Sitzung prüfen. `bpy.data.filepath` auslesen, den aufgelösten Pfad mit der gewünschten Projektdatei vergleichen und `bpy.data.is_dirty` abfragen. Ein leerer Pfad bezeichnet eine ungespeicherte Datei. Bei abweichender Datei die gewünschte Eingabe in einem eigenen Prozess öffnen. Würden beim Öffnen, Zurücksetzen oder Ersetzen der Szene Änderungen verloren gehen, einen eigenen Prozess verwenden oder klären, wie die Live-Änderungen erhalten werden sollen.

@@ -34,6 +34,8 @@ Keep `$skill` set as above and run the examples in PowerShell from the chosen pr
 
 ## Select a workflow
 
+For a game mesh that needs engravings from a separate sculpt, [bake the project’s detail source onto its target and check the reimported GLB](references/en/materialstudio.md#bake-an-engraving-from-a-separate-mesh).
+
 When writing a project-specific Blender model generator, [finish each generated mesh](references/en/modellbau.md#finish-a-custom-model) before saving. The modeling commands below apply their built-in checks automatically.
 
 The numbers match the project’s production areas. Keep German command names, configuration keys and material IDs as shown.
