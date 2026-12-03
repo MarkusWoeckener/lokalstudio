@@ -272,7 +272,7 @@ def open_eyes(obj, points, faces, groups, sockets, markers):
         radius = np.linalg.norm(radial[:, [0,2]], axis=1)
         # The top and bottom lids cover part of the iris. Bound its circular
         # outline by the actual opening instead of painting an eye on a closed lid.
-        iris_fraction = np.minimum(.97, .19*width / np.maximum(radius, width*.005))
+        iris_fraction = np.minimum(.92, .19*width / np.maximum(radius, width*.005))
         pupil_fraction = np.minimum(.70*iris_fraction, .075*width / np.maximum(radius,width*.005))
         def globe(fraction):
             f = np.broadcast_to(fraction, radius.shape)[:, None]
