@@ -8,6 +8,8 @@ Beginne im Projektordner des Benutzers und lege dort Eingaben, Zwischenstände u
 
 ## Arbeitsbereich wählen
 
+Für ein geschwungenes Gehäuse oder Möbelteil mit profiliertem Absatz [ein editierbares Subdivision-Kontrollnetz an die Projektkontur und die Absatzmaße anpassen](references/modellbau.md#geschwungenes-bauteil-mit-profiliertem-absatz).
+
 Für Henkel, Griffe, Handläufe oder Profilleisten [den gemessenen Querschnitt entlang des Projektpfads führen](references/modellbau.md#einen-henkel-mit-editierbarem-profil-und-zierringen-bauen). Bei wiederkehrenden Ornamenten die Zierangaben mitgeben.
 
 Für ein Spielmesh mit Gravuren aus einem separaten Sculpt [die Detailquelle des Projekts auf das Zielmesh backen und das reimportierte GLB prüfen](references/materialstudio.md#gravuren-von-einem-separaten-mesh-backen).

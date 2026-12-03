@@ -13,6 +13,9 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     parts = sub.add_parser("querschnitte", help="Connect closed profiles and cut joints.")
     parts.add_argument("plan", type=Path)
+    ledge = sub.add_parser("profilkante", help="Build or revise a curved subdivision casing with a ledge.")
+    ledge.add_argument("plan", type=Path)
+    ledge.add_argument("--szene", type=Path, help="Revise the control loops of an existing profile scene.")
     sweep = sub.add_parser("profilpfad", help="Sweep a measured profile along an editable 3D path.")
     sweep.add_argument("plan", type=Path)
     sweep.add_argument("--szene", type=Path, help="Add the part to a copy of this project scene.")
@@ -43,12 +46,13 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, sweep, hold, fold, check):
+    for cmd in (parts, ledge, sweep, hold, fold, check):
         cmd.add_argument("ausgabe")
     a = p.parse_args()
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
-        # Stage beside the final folder so relative Blender asset paths survive the rename.
+        # Stage beside the final directory so Blender's relative asset paths
+        # keep the same depth when the completed project is published.
         dest = Path(tmp)
         if a.cmd == "rueckimport":
             inputs = {"szene": a.szene, "glb": a.glb}

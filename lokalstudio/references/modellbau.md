@@ -30,6 +30,23 @@ In `ausgabe/modell.blend` den benannten Pfad bearbeiten, um die Biegung zu ände
 5. **Verdrehung prüfen.** Verfolge den seitlich versetzten Grat am Mesh vom unteren Ansatz über den Scheitel zum oberen Ansatz. Seine erhabene Seite weist unten nach unten, am Scheitel nach außen und oben nach oben. Eine unerwünschte Drehung korrigierst du am Kontrollpunkt des Originalpfads über **Tilt** (Strg+T). Prüfe danach die benachbarten Querschnitte und entferne das Messduplikat.
 6. **Zierringe verteilen.** Aktiviere **Show trim** wieder. Ein zweiter Zweig führt denselben Pfad durch **Trim Curve** (12 % bis 88 %) und **Curve to Points** (Count = 9). Verbinde **Points** und **Rotation** mit **Instance on Points**. Schließe **Master collar** über einen zweiten **Object Info** als Instanzgeometrie an und führe die Instanzen mit dem Henkel zusammen. Die lokale Z-Achse jedes Rings folgt der Tangente. Für den Abstand entlang des Bogens teile die gekürzte Bogenlänge durch die Zahl der Zwischenräume. Im Ausgangsmodell ergeben 122,77 mm geteilt durch acht einen Mittenabstand von 15,35 mm. Änderst du die Biegung, verteilen sich die neun Ringe neu.
 
+## Geschwungenes Bauteil mit profiliertem Absatz
+
+Die Außenkontur aus der Projektzeichnung in der lokalen XY-Ebene erfassen. Mindestens acht annähernd gleichmäßig verteilte Punkte gegen den Uhrzeigersinn um einen glatten, streng konvexen Umriss setzen. Zwischen den Punkten gilt eine geschlossene kubische Interpolationskurve als Referenz. Eine Möbelrückwand beim Modellieren in diese Ebene legen. Gesamtdicke und Höhe des Absatzes entlang Z messen, die Absatzbreite senkrecht zur Kontur zwischen Außenwand und aufgesetztem Körper.
+
+Beispiel für einen Projektplan in Millimetern:
+
+~~~json
+{"name":"Ovaler Deckel","kontur_mm":[[72,0],[51,34],[0,48],[-51,34],[-72,0],[-51,-34],[0,-48],[51,-34]],
+ "hoehe_mm":18,"absatzhoehe_mm":6,"absatzbreite_mm":5,"stuetzabstand_mm":1,"kantenfalte":0.35,"toleranz_mm":0.4}
+~~~
+
+Mit `python "$skill/scripts/modellbau.py" profilkante plan.json entwurf` entsteht `entwurf/modell.blend` mit grobem Kontrollnetz und aktivem Catmull-Clark-Modifier. Den Stützabstand an der Breite des Lichtsaums in der Vorlage ausrichten. Größerer Abstand macht den Übergang weicher, ein höheres Kantengewicht (0 bis 1) bündelt ihn an Lippe und Absatzfuß. Der Abstand muss kleiner sein als die halbe Absatzbreite, ein Viertel der Absatzhöhe und ein Sechstel der darüberliegenden Höhe.
+
+Für eine breitere Stufe `absatzbreite_mm` in einer Plankopie ändern. `python "$skill/scripts/modellbau.py" profilkante breiter.json revision --szene entwurf/modell.blend` verschiebt die vorhandenen Kontrollringe um die Maßänderung. Lokale Punktkorrekturen bleiben dabei erhalten. Objektname, Referenzpunkte und Netztopologie beibehalten. Für Handarbeit einzelne Ringe im Editiermodus über die benannten Vertexgruppen wählen. Kontrollnetz und Oberfläche aus derselben Dreiviertelansicht vergleichen. Im Streiflicht Stützabstand und Kantengewicht einzeln ändern und auf Einschnürungen oder Dellen achten.
+
+`befund.json` misst die ausgewertete Oberfläche an acht Stellen je Konturabschnitt. Der Bericht vergleicht die vollständige Silhouette der Draufsicht entlang der Normalen mit der Sollkontur und nennt die Spannweite der Absatzbreite. Diese Breite wird zwischen den Wänden durch die Rundung hindurch gemessen, außen auf halber Absatzhöhe, innen auf einem Drittel des Anstiegs über dem Absatz. Bei überschrittener Toleranz bleiben Szene und Befund zur Korrektur erhalten (Exitcode 2). Das [editierbare Beispielgehäuse mit Streiflichtvergleich](examples/profile-ledge/README.md) zeigt den gemessenen Effekt beider Kantenkorrekturen.
+
 ## Querschnittskörper
 
 `python "$skill/scripts/modellbau.py" querschnitte gehaeuse.json arbeit/gehaeuse` erzeugt ein Mesh, ein UV-Layout, die Blender-Datei und einen Befund zu jedem Bauabschnitt. Die Ringhöhen und XY-Koordinaten sind Meter. Jeder Ring verwendet dieselbe Anzahl Eckpunkte, beginnend am entsprechenden Punkt einer streng konvexen, gegen den Uhrzeigersinn geordneten Kontur. `xy` am Ring ersetzt bei Bedarf den Umfang dieses Querschnitts.
