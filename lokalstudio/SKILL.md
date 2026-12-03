@@ -36,6 +36,8 @@ Keep `$skill` set as above and run the examples in PowerShell from the chosen pr
 
 For a curved casing or furniture panel with a crisp profiled ledge, [fit an editable subdivision cage to the project's outline and shoulder dimensions](references/en/modellbau.md#curved-panel-with-a-profiled-ledge).
 
+For a handle, rail or molding, [sweep the measured section along the project path](references/en/modellbau.md#sweep-a-handle-and-repeat-trim-along-its-path). Supply trim settings when the design repeats an ornament.
+
 For a game mesh that needs engravings from a separate sculpt, [bake the project’s detail source onto its target and check the reimported GLB](references/en/materialstudio.md#bake-an-engraving-from-a-separate-mesh).
 
 When writing a project-specific Blender model generator, [finish each generated mesh](references/en/modellbau.md#finish-a-custom-model) before saving. The modeling commands below apply their built-in checks automatically.

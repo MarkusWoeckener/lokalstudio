@@ -16,6 +16,9 @@ def main():
     ledge = sub.add_parser("profilkante", help="Build or revise a curved subdivision casing with a ledge.")
     ledge.add_argument("plan", type=Path)
     ledge.add_argument("--szene", type=Path, help="Revise the control loops of an existing profile scene.")
+    sweep = sub.add_parser("profilpfad", help="Sweep a measured profile along an editable 3D path.")
+    sweep.add_argument("plan", type=Path)
+    sweep.add_argument("--szene", type=Path, help="Add the part to a copy of this project scene.")
     parts.add_argument(
         "--zwischenansichten",
         action="store_true",
@@ -43,7 +46,7 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, ledge, hold, fold, check):
+    for cmd in (parts, ledge, sweep, hold, fold, check):
         cmd.add_argument("ausgabe")
     a = p.parse_args()
     target = new_path(a.ausgabe)
