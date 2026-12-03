@@ -30,6 +30,29 @@ In `ausgabe/modell.blend` den benannten Pfad bearbeiten, um die Biegung zu ände
 5. **Verdrehung prüfen.** Verfolge den seitlich versetzten Grat am Mesh vom unteren Ansatz über den Scheitel zum oberen Ansatz. Seine erhabene Seite weist unten nach unten, am Scheitel nach außen und oben nach oben. Eine unerwünschte Drehung korrigierst du am Kontrollpunkt des Originalpfads über **Tilt** (Strg+T). Prüfe danach die benachbarten Querschnitte und entferne das Messduplikat.
 6. **Zierringe verteilen.** Aktiviere **Show trim** wieder. Ein zweiter Zweig führt denselben Pfad durch **Trim Curve** (12 % bis 88 %) und **Curve to Points** (Count = 9). Verbinde **Points** und **Rotation** mit **Instance on Points**. Schließe **Master collar** über einen zweiten **Object Info** als Instanzgeometrie an und führe die Instanzen mit dem Henkel zusammen. Die lokale Z-Achse jedes Rings folgt der Tangente. Für den Abstand entlang des Bogens teile die gekürzte Bogenlänge durch die Zahl der Zwischenräume. Im Ausgangsmodell ergeben 122,77 mm geteilt durch acht einen Mittenabstand von 15,35 mm. Änderst du die Biegung, verteilen sich die neun Ringe neu.
 
+## Kantensteuerung aus der Vorlage ableiten
+
+Zuerst die grobe Projektform mit aktivem Catmull-Clark-Modifier auswerten. Schnitt oder Fotoansicht und Maßstab der Vorlage nachstellen. Änderungen von Umriss oder Flächenrichtung am konkreten Kontrollnetz lokalisieren, auch auslaufende Linien und deren Endpunkte. Eine gemalte Linie, eine Bauteilfuge oder ein Reflex kann wie eine Falte aussehen. Bei Bedarf Schnitt, weitere Ansicht oder Silhouette hinzuziehen. Bleibt der Befund unklar, die Stelle editierbar lassen und die sichtbaren Indizien festhalten.
+
+Für jede Stelle am neuen oder vorhandenen Modell entscheiden:
+
+- Folgt die geglättete Fläche dem weichen Bogen bereits, das Netz dort belassen. Benachbarte scharfe Details begründen keine Schärfung der ganzen Fläche.
+- Zeigt der Schnitt eine Rundung mit erkennbarer Breite, auf der enger zu führenden Seite eine Stützreihe setzen. Die Gegenseite nur bei entsprechendem Befund stützen. Den Startabstand aus der Übergangsbreite der Vorlage ableiten. Der Abstand entlang des Kontrollnetzes und der Radius der geglätteten Fläche sind verschiedene Maße. Am ausgewerteten Schnitt nachstellen.
+- Läuft ein Knick oder Grat auf eine Linie zu, nur den zugehörigen Kantenzug gewichten. Die Enden der Linie beachten. Wo sie ausläuft, die Gewichte abschnittsweise absenken. Das Gewicht nur so weit erhöhen, bis Schnitt oder Lichtsaum passen. An einem Pol oder Dreieck kann ein kurzer gewichteter Kantenzug die Nachbarfläche schonen.
+
+Im projektspezifischen Blender-Hintergrundskript die Helfer aus dem installierten `scripts/edge_control.py` importieren. Die Stelle auf geordnete Vertices des Projekt-BMesh abbilden und dort die gewählte Operation anwenden:
+
+~~~python
+from edge_control import set_crease, support_loop
+
+set_crease(bm, knickpunkte, kantengewicht)
+support_loop(bm, rundungspunkte, nachbarreihe, abstand_in_lokalen_einheiten)
+~~~
+
+Die zweite Funktion unterteilt die Quads zwischen zwei einander zugeordneten Reihen und liefert die neuen Vertices. Offene Streifen bis zum Netzrand führen. Für einen geschlossenen Ring `closed=True` setzen und den Startpunkt einmal angeben. Endet ein Merkmal mitten auf der Fläche, einen lokal auslaufenden Netzverlauf konstruieren oder das Kantengewicht entlang vorhandener Kanten abstufen. Bei Rig oder Shape Keys die Zuordnung der Vertices bewahren. Änderungen an einer separaten Mesh-Kopie ausführen und den Subdivision-Modifier editierbar lassen.
+
+Nach jeder Korrektur aus derselben Ansicht neu auswerten. Schnitt, Umriss oder Lichtsaumbreite am bearbeiteten Merkmal **und an einer benachbarten weichen Stelle** vergleichen. Im Streiflicht auf Dellen oder einen abrupt endenden Reflex achten. Festhalten, welches Vorlagenmerkmal die Entscheidung begründet und was sich an der geglätteten Oberfläche geändert hat. Bei Fotos ohne Maßstab ausgerichtete Bildabstände oder Proportionen verwenden.
+
 ## Geschwungenes Bauteil mit profiliertem Absatz
 
 Die Außenkontur aus der Projektzeichnung in der lokalen XY-Ebene erfassen. Mindestens acht annähernd gleichmäßig verteilte Punkte gegen den Uhrzeigersinn um einen glatten, streng konvexen Umriss setzen. Zwischen den Punkten gilt eine geschlossene kubische Interpolationskurve als Referenz. Eine Möbelrückwand beim Modellieren in diese Ebene legen. Gesamtdicke und Höhe des Absatzes entlang Z messen, die Absatzbreite senkrecht zur Kontur zwischen Außenwand und aufgesetztem Körper.

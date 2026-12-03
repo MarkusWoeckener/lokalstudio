@@ -30,6 +30,29 @@ Open a working copy of the [editable Blender example](../examples/curved-handle.
 5. **Check twist.** Follow the off-center ridge on the mesh from the lower cap, around the crown, to the upper cap. Its raised side faces down at the lower end, outward at the crown and up at the upper end. For an unwanted roll, edit the original path point's **Tilt** (Ctrl+T) and recheck the neighboring rings. Remove the measurement duplicate before continuing.
 6. **Repeat an ornament.** Turn **Show trim** back on. The second branch takes the same path through **Trim Curve** (12% to 88%) and **Curve to Points** (Count = 9). Connect **Points** and **Rotation** to **Instance on Points** and use **Master collar** from a second **Object Info** as the instance geometry. The master's local Z follows the tangent. Join the instances to the swept handle. To check center spacing along the bend, divide the trimmed arc length by the number of gaps. In the saved example that is 122.77 mm / 8, or 15.35 mm between adjacent centers. Moving the bend redistributes all nine collars.
 
+## Choose edge controls from the reference
+
+Start with the project's coarse shape and evaluate it with Catmull-Clark active. Match the drawing's section or the photo's view and scale. Locate each visible change in silhouette or surface direction on the actual cage, including where a line fades or stops. A painted line, joint between separate pieces or reflection can resemble a fold. Resolve it from a section, another view or the silhouette where available. Leave uncertain areas editable and record what the source shows.
+
+Choose the treatment per feature, including on an existing model:
+
+- If the evaluated outline and highlight already follow the broad turn, keep the cage there. A nearby sharp detail does not justify tightening the whole mesh.
+- If the surface rolls through a measurable band, place a support row on the side that needs a tighter turn. Add a second only where the opposite side also needs control. Take the initial spacing from the visible transition width, then fit the **evaluated** section. The spacing is measured along the cage and is not the final radius.
+- For a distinct fold or ridge that reaches a line, weight just its run of existing edges. Follow its ends. Use lower weights on successive segments where the reference softens. Increase the weight only until the section or highlight matches. On a pole or triangle, a short crease can avoid carrying a loop into an unrelated surface.
+
+In a project-specific background Blender script, import the installed `scripts/edge_control.py` helpers. Map the feature to ordered vertices on the project's BMesh. Use the operation selected for that location:
+
+~~~python
+from edge_control import set_crease, support_loop
+
+set_crease(bm, fold_vertices, crease_weight)
+support_loop(bm, roll_vertices, adjacent_vertices, spacing_in_local_units)
+~~~
+
+The second call cuts the quads between two corresponding rows and returns the new vertices. Open strips run to mesh boundaries. Pass `closed=True` for a complete ring, listing its first vertex once. For a feature that dies out inside a surface, lay out a terminating patch or taper the crease along existing edges. On a rigged or shape-keyed mesh, preserve vertex correspondence when selecting a treatment. Work on a separate mesh copy for revisions and keep the subdivision modifier editable.
+
+Re-evaluate from the same view after each correction. Compare the section, silhouette or highlight width at the treated feature **and at an adjacent smooth feature**. Use oblique light to look for dents or an abrupt end to a highlight. Record which reference feature justified each edit and what changed on the evaluated surface. For an unscaled photograph use aligned image distances or proportions.
+
 ## Curved panel with a profiled ledge
 
 Trace the project's outer silhouette in local XY. Take at least eight approximately evenly spaced stations going counterclockwise around a smooth, strictly convex outline. Orient a furniture back in this plane before placing it in the scene. Between stations the reference is a periodic interpolating cubic spline. Measure the overall thickness along Z, the height up to the horizontal ledge, and its width normal to the outline between the skirt and raised body walls.
