@@ -8,6 +8,8 @@ Beginne im Projektordner des Benutzers und lege dort Eingaben, Zwischenstände u
 
 ## Arbeitsbereich wählen
 
+Für ein Gesicht oder Porträt nach neuen Vorlagen [das editierbare Porträt der dargestellten Person modellieren und prüfen](references/formstudie.md#ein-gesicht-nach-projektvorlagen-modellieren). Die Passpunkte aus den gelieferten Ansichten bestimmen und die Lippenkorrektur am Projektsculpt wiederholen.
+
 Für ein Spielmesh mit Gravuren aus einem separaten Sculpt [die Detailquelle des Projekts auf das Zielmesh backen und das reimportierte GLB prüfen](references/materialstudio.md#gravuren-von-einem-separaten-mesh-backen).
 
 Automatische Modellierung und Exporte in einem eigenen Blender-Hintergrundprozess ausführen. Die gewünschte Projekteingabe und einen neuen Ausgabepfad ausdrücklich angeben. Die Lokalstudio-Befehle für Blender verwenden diesen Ablauf.
