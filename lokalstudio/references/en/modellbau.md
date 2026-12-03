@@ -2,6 +2,19 @@
 
 [Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
 
+## Sweep a handle and repeat trim along its path
+
+Open a working copy of the [editable Blender example](../examples/curved-handle.blend). The brown handle is a three-point 3D Bézier curve named **Handle path**. Its two ends sit at Y = 0 and its middle point at Y = 6 mm. The gold collars are nine instances of **Master collar**.
+
+![A brown vessel with an open handle on the right. Nine gold collars turn with the bend and leave both attachments clear.](../examples/curved-handle.png)
+
+1. **Build the sweep.** Draw the centerline as a 3D Bézier spline. In a separate curve object, draw a closed outline in local XY around the origin. The example section has an 8 mm back edge and an off-center ridge. In a Geometry Nodes modifier on the path, connect the input geometry to **Curve to Mesh → Curve**. Feed the section through **Object Info** (Original space, As Instance off) into **Profile Curve**. Enable **Fill Caps**. This also works for rails and moldings.
+2. **Change the bend.** On **Handle path**, turn off **Show trim** in the modifier. In Edit Mode select only the middle control point and move it 10 mm along global X. The two end rings stay in the vessel wall. The measured opening increases from 46.31 to 56.32 mm and the back edge stays 8 mm wide.
+3. **Change the section.** In the Outliner show **Section - offset ridge** using its eye icon. Select it, enter Edit Mode, select all points, set the pivot to **Bounding Box Center**, and scale X by 1.5. Every ring now has a 12 mm back edge, and the centerline keeps its bend. Hide the source again. The collar has its own dimensions. If it also needs to widen, scale its master mesh in local X.
+4. **Measure the surfaces.** In Object Mode duplicate the handle in place with trim off and use **Object → Convert → Mesh** on the duplicate. With vertex snapping, measure the long back edge of a ring. For clearance, take a horizontal section through the crown at Z = 90 mm and measure parallel to X at Y = 6 mm, from the vessel exterior to the near handle surface. At both attachments inspect each cap corner against the outer and inner walls in section. In the saved example all ten corners end inside the wall, 2.86–2.97 mm beneath the exterior along X. The vessel and handle are separate objects.
+5. **Check twist.** Follow the off-center ridge on the mesh from the lower cap, around the crown, to the upper cap. Its raised side faces down at the lower end, outward at the crown and up at the upper end. For an unwanted roll, edit the original path point's **Tilt** (Ctrl+T) and recheck the neighboring rings. Remove the measurement duplicate before continuing.
+6. **Repeat an ornament.** Turn **Show trim** back on. The second branch takes the same path through **Trim Curve** (12% to 88%) and **Curve to Points** (Count = 9). Connect **Points** and **Rotation** to **Instance on Points** and use **Master collar** from a second **Object Info** as the instance geometry. The master's local Z follows the tangent. Join the instances to the swept handle. To check center spacing along the bend, divide the trimmed arc length by the number of gaps. In the saved example that is 122.77 mm / 8, or 15.35 mm between adjacent centers. Moving the bend redistributes all nine collars.
+
 ## Build a solid from cross sections
 
 `python "$skill/scripts/modellbau.py" querschnitte gehaeuse.json arbeit/gehaeuse` creates a mesh, UV layout, Blender file and a report for each stage of construction. Enter ring heights and XY coordinates in meters. Each ring must use the same number of vertices, starting at corresponding points and following a strictly convex contour counterclockwise. Set `xy` on a ring to override its perimeter.
