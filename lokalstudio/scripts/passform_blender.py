@@ -1,6 +1,5 @@
 """Blender-Hintergrundteil für bildgestützte Formanpassung und Kleidungsübertragung."""
 
-from collections import Counter
 import json
 from pathlib import Path
 import sys
@@ -8,22 +7,14 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mesh_abstand import fabric_clearance, signed_contact
+from mesh_abstand import coords, fabric_clearance, signed_contact, surface
 
 
 def read(path):
     return json.loads(path.read_text("utf-8-sig"))
-
-
-def coords(obj):
-    values = np.empty(len(obj.data.vertices) * 3, dtype=np.float32)
-    obj.data.vertices.foreach_get("co", values)
-    matrix = np.array(obj.matrix_world)
-    return values.reshape(-1, 3) @ matrix[:3, :3].T + matrix[:3, 3]
 
 
 def write_coords(obj, world):
@@ -292,22 +283,6 @@ def fit_figure(plan, base):
         },
         bearbeitete_objekte={k: v.name for k, v in duplicates.items()},
     )
-
-
-def surface(obj, world, closed=False):
-    obj.data.calc_loop_triangles()
-    tris = [tuple(t.vertices) for t in obj.data.loop_triangles]
-    if not tris:
-        raise ValueError("No triangles: " + obj.name)
-    if closed:
-        edges = Counter((a, b) for tri in tris for a, b in zip(tri, tri[1:] + tri[:1]))
-        if any(n != 1 or edges[b, a] != 1 for (a, b), n in edges.items()):
-            raise ValueError("The collision body must be closed with consistently oriented faces.")
-        vertices = world[np.asarray(tris)] - world.mean(axis=0)
-        volume = np.einsum("ij,ij->i", vertices[:, 0], np.cross(vertices[:, 1], vertices[:, 2])).sum()
-        if volume <= 0:
-            raise ValueError("Body normals point inward.")
-    return BVHTree.FromPolygons(world.tolist(), tris, all_triangles=True)
 
 
 def source_garment(config, base):

@@ -156,3 +156,17 @@ Im [Modellplan](modellplanung.md) kann jede Messstrecke mehrere `belege_cm` erha
 ~~~
 
 Die Quellen müssen am Schritt und im Quellenverzeichnis genannt sein. Abweichende ursprüngliche Beobachtungen und Maße bleiben im JSON erhalten. Die fachliche Rangfolge legt der Bearbeiter fest.
+
+## Krümmung einer Baugruppe ändern
+
+Die vorhandene Baugruppe in einer Projektkopie verwenden. Spannrichtung und Versatz in der Spannmitte aus der geänderten Zeichnung ablesen. An jedem Teil die Anschlüsse als Vertexgruppen markieren. Gewicht 1 fixiert den Anschluss, Zwischenwerte bilden den Übergang. Auf der Leiste alle Eckpunkte der Anlageflächen in einer eigenen Gruppe mit Gewicht 1 markieren. Für vorzeichenbehaftete Abstände muss der Grundkörper geschlossen sein und nach außen gerichtete Normalen haben.
+
+Das [JSON-Beispiel](en/modellbau.md#revise-the-curvature-of-fitted-parts) zeigt die Felder. Objektnamen, Gruppen, Anschluss- und Passtoleranzen aus dem Projekt übernehmen. Koordinaten, Mittelversatz und Toleranzen in physischen Welt-Millimetern angeben. Einen unabhängigen Oberflächenpunkt für die Kontrolle zurückhalten. Einen [Modellplan](modellplanung.md) mit einem Sollmaß der neuen Vorlage bereitstellen.
+
+```powershell
+python "$skill/scripts/modellbau.py" baugruppe original.blend revision.json ueberarbeitet --modellplan masse.json
+```
+
+In `modell.blend` bleibt die mittlere Gitterebene im Edit-Modus verstellbar. `befund.json` enthält Kontrollpunktabstand, Anschlussverschiebung und vorzeichenbehaftete Spaltmaße an Eckpunkten, Kantenmitten und Dreieckszentren der Anlageflächen. `modellplan.json` prüft das Maß am gespeicherten Modell. Bei einer Toleranzüberschreitung bleiben Modell und Befunde erhalten (Exitcode 2). Original und Revision mit `studio.py render` aus derselben Projektkamera am selben Frame vergleichen. Nach weiteren Änderungen die Projektmaße an der erneut geöffneten Baugruppe prüfen.
+
+[Übungsbaugruppe, geänderte Zeichnung, Pläne und Kameravergleich](examples/assembly-lattice/README.md). Die Anlageflächen müssen zum Grundkörper weisen. Der Befund prüft auch die Flächendeckung im erlaubten Spaltbereich entlang der Flächennormalen und das Eindringen der Leiste in den Grundkörper.

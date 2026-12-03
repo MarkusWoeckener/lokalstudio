@@ -156,3 +156,28 @@ report = finish_model(obj, size=1024)
 ~~~
 
 The finishing step preserves rig and shape-key topology. For animated assets pass representative frames, for example `frames=[1, 12]`, and regenerate the atlas if an animation changes face connectivity. Existing texture UVs keep their material bindings. The report names the dedicated UV layer for baking.
+
+## Revise the curvature of fitted parts
+
+Read the span direction and the change at midspan from the revised drawing. In a project copy, identify the affected meshes. Mark each fixed connection with a vertex group. Weight 1 fixes a vertex and intermediate weights ease the bend near the joint. On the trim, mark all vertices of its mating faces at weight 1 in a separate group. The base must be a closed mesh with outward normals for signed distance checks.
+
+For example, a drawing that moves the crown of a backrest 8 mm along world Y could specify this revision. Substitute the project names and measurements. Coordinates, displacement and tolerances are physical world millimetres including the scene unit scale. Each connection tolerance limits movement from its original position. An empty part entry lets the whole mesh follow the cage.
+
+```json
+{
+  "parts": {"Backrest": {"Mounts": 0.1}, "Brass rim": {"Screws": 0.1}},
+  "span_axis": "X", "center_shift_mm": [0, 8, 0],
+  "control": {"part": "Backrest", "world_mm": [0, 43, 120], "tolerance_mm": 0.25},
+  "fits": [{"base": "Backrest", "trim": "Brass rim", "group": "Seat", "gap_mm": 0, "tolerance_mm": 0.15}]
+}
+```
+
+Supply a separate [model plan](modellplanung.md) with a measured extent from the revised reference. Reserve an independent surface point for `control`. Run from the project folder with a new output directory.
+
+```powershell
+python "$skill/scripts/modellbau.py" baugruppe original.blend revision.json revised --modellplan dimensions.json
+```
+
+Open `revised/modell.blend`. Move the middle lattice plane in Edit Mode for a further change. `befund.json` gives the control point error, signed seat distances at vertices, edge midpoints and triangle centres, and maximum fixed connection drift. `modellplan.json` measures the saved mesh. Exit code 2 retains the evidence for a missed tolerance. Render original and revision from the same project camera and frame with `studio.py render`. Check the visible curve and seam alongside the measurements. Repeat the project gauges on reopened geometry after further edits.
+
+[Practice assembly, revised drawing, plans and fixed-camera comparison](../examples/assembly-lattice/README.md). The seat faces must point toward the base. The report also measures mating area outside the permitted gap band along the seat normals and checks the trim for intrusion into the base.

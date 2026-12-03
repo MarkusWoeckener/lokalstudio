@@ -1,0 +1,34 @@
+{
+  "parts": {
+    "Backrest": {
+      "Mounts": 0.08
+    },
+    "Seat rail": {
+      "End screws": 0.08
+    }
+  },
+  "span_axis": "X",
+  "center_shift_mm": [
+    0,
+    16,
+    0
+  ],
+  "control": {
+    "part": "Backrest",
+    "world_mm": [
+      0,
+      63,
+      66.0
+    ],
+    "tolerance_mm": 0.14
+  },
+  "fits": [
+    {
+      "base": "Backrest",
+      "trim": "Seat rail",
+      "group": "Mating face",
+      "gap_mm": 0,
+      "tolerance_mm": 0.1
+    }
+  ]
+}

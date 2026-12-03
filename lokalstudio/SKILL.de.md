@@ -1,5 +1,7 @@
 # Lokalstudio
 
+Ändert sich die Krümmung mehrerer aufeinander angepasster Teile, [die vorhandene Baugruppe mit einem gemeinsamen Gitter überarbeiten](references/modellbau.md#krümmung-einer-baugruppe-ändern). Anschlüsse und Sollmaße aus der Projektvorlage übernehmen.
+
 [English](SKILL.md)
 
 Lies diese Datei über die Skill-Erkennung deines Agenten oder direkt über ihren Pfad. Für die Ausführung sind Zugriff auf die lokale Konsole und die Werkzeuge des jeweiligen Arbeitsbereichs erforderlich.
