@@ -193,3 +193,20 @@ python "$skill/scripts/modellbau.py" baugruppe original.blend revision.json revi
 Open `revised/modell.blend`. Move the middle lattice plane in Edit Mode for a further change. `befund.json` gives the control point error, signed seat distances at vertices, edge midpoints and triangle centres, and maximum fixed connection drift. `modellplan.json` measures the saved mesh. Exit code 2 retains the evidence for a missed tolerance. Render original and revision from the same project camera and frame with `studio.py render`. Check the visible curve and seam alongside the measurements. Repeat the project gauges on reopened geometry after further edits.
 
 [Practice assembly, revised drawing, plans and fixed-camera comparison](../examples/assembly-lattice/README.md). The seat faces must point toward the base. The report also measures mating area outside the permitted gap band along the seat normals and checks the trim for intrusion into the base.
+## Grow a hairstyle from guide strands
+
+Make a mesh patch for the area where hair grows. Parent it to the head object or head bone so it moves as a rigid surface. In a single 3D Curve object, draw open Poly or Bézier splines from root to tip. Place the first point of each spline at a distinct position on the patch. The guides set the resting directions and lengths. Their active material supplies the hair colour.
+
+Save this plan as `hair.json`, substituting your object names and strand count per square centimetre. For a still hairstyle, omit `simulate` or set it to `false`.
+
+```json
+{"scalp": "Scalp", "guides": "Tail guides", "density_per_cm2": 48, "simulate": true}
+```
+
+```powershell
+python "$skill/scripts/modellbau.py" frisur head.blend hair.json result
+```
+
+Open `result/modell.blend`. Each guide supplies one root projected onto the patch. The remaining roots are distributed by surface area. Nearby guides blend their shapes. Static generation uses the current frame. For motion, set the scene's frame range to the head animation, beginning in the resting style. The command bakes damped spring motion into shape keys with increasing influence toward the tips. Playback works without an external cache. This model follows rigid head motion and omits body and strand collisions.
+
+To revise a section, edit a guide in the saved scene, save the file and repeat the command with that file as input and a fresh output folder. It replaces the generated hair for that scalp and guide pair. Regenerate after changing the head animation or frame rate. [Editable ponytail and playback measurements](../examples/guide-hair/README.md)

@@ -182,3 +182,20 @@ python "$skill/scripts/modellbau.py" baugruppe original.blend revision.json uebe
 In `modell.blend` bleibt die mittlere Gitterebene im Edit-Modus verstellbar. `befund.json` enthält Kontrollpunktabstand, Anschlussverschiebung und vorzeichenbehaftete Spaltmaße an Eckpunkten, Kantenmitten und Dreieckszentren der Anlageflächen. `modellplan.json` prüft das Maß am gespeicherten Modell. Bei einer Toleranzüberschreitung bleiben Modell und Befunde erhalten (Exitcode 2). Original und Revision mit `studio.py render` aus derselben Projektkamera am selben Frame vergleichen. Nach weiteren Änderungen die Projektmaße an der erneut geöffneten Baugruppe prüfen.
 
 [Übungsbaugruppe, geänderte Zeichnung, Pläne und Kameravergleich](examples/assembly-lattice/README.md). Die Anlageflächen müssen zum Grundkörper weisen. Der Befund prüft auch die Flächendeckung im erlaubten Spaltbereich entlang der Flächennormalen und das Eindringen der Leiste in den Grundkörper.
+## Frisur aus Leitsträhnen erzeugen
+
+Lege die bewachsene Kopfhaut als eigenes Mesh an und hänge es als starre Fläche an das Kopfobjekt oder den Kopfknochen. Zeichne in einem einzigen 3D-Kurvenobjekt offene Poly- oder Bézier-Splines vom Ansatz zur Spitze. Setze jeden Ansatz an eine eigene Stelle auf der Kopfhaut. Die Kurven bestimmen Richtung und Länge in Ruhe. Ihr aktives Material gibt die Haarfarbe vor.
+
+Speichere die Objektnamen und die gewünschte Anzahl Haare pro Quadratzentimeter in `haar.json`. Für ein Standmodell kannst du `simulate` weglassen oder auf `false` setzen.
+
+```json
+{"scalp": "Scalp", "guides": "Tail guides", "density_per_cm2": 48, "simulate": true}
+```
+
+```powershell
+python "$skill/scripts/modellbau.py" frisur kopf.blend haar.json ergebnis
+```
+
+Öffne `ergebnis/modell.blend`. Jede Leitsträhne erhält einen Ansatz auf der Kopfhaut. Die weiteren Ansätze verteilen sich nach Fläche, ihre Form folgt den benachbarten Leitsträhnen. Das Standmodell verwendet den aktuellen Frame. Für Bewegung den Bildbereich auf die Kopfanimation einstellen und mit der Ruhepose beginnen. Ein gedämpftes Federmodell lässt die freien Spitzen nachschwingen. Die Bewegung ist als Shape Keys in der Datei gespeichert. Körper- und Haarkollisionen sind dabei unberücksichtigt.
+
+Zum Überarbeiten eine Leitsträhne in der gespeicherten Szene bearbeiten und speichern. Den Befehl mit dieser Datei und einem neuen Ausgabeordner wiederholen. Die Haarpartien dieses Kopfhaut-Kurven-Paars werden neu erzeugt. Nach Änderungen an Kopfbewegung oder Bildrate die Bewegung ebenfalls neu berechnen. [Beispielszene mit Pferdeschwanz](examples/guide-hair/ponytail.blend)
