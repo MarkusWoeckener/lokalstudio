@@ -56,12 +56,37 @@ def blender_fixture(action):
         assert not ob.ray_cast(origin, Vector((0,0,-1)))[0], "Bore closed"
         origin.x = .7
         assert ob.ray_cast(origin, Vector((0,0,-1)))[0], "Outer plate disappeared"
+    elif action == "world_offset":
+        from mesh_topology import optimize_static, preserve_deformation
+        scene = bpy.context.scene
+        scene.unit_settings.system = "METRIC"
+        scene.unit_settings.scale_length = .01
+        reports = []
+        bounds = []
+        for offset in ((0, 0, 0), (1e8, -1e8, 1e8)):
+            bpy.ops.mesh.primitive_grid_add(x_subdivisions=4, y_subdivisions=4, size=2)
+            obj = bpy.context.object
+            obj.location = offset
+            obj.scale = (.5, 2, 3)
+            obj.rotation_euler.z = math.pi/2
+            bpy.context.view_layer.update()
+            reports.append(optimize_static(obj))
+            pose = preserve_deformation(obj)["posen"][0]
+            bounds.append(pose["grenzen_m"])
+            for i, radius in enumerate((.02,.005,0)):
+                # World translation comes from Blender; multiplication/addition for
+                # the expected bounds must retain the centimetre-scale detail.
+                origin = offset[i] * scene.unit_settings.scale_length
+                for actual, expected in zip(pose["grenzen_m"][i], (origin-radius, origin+radius)):
+                    assert math.isclose(actual, expected, rel_tol=0, abs_tol=1e-8), (actual, expected)
+        assert reports[0] == reports[1] and reports[0]["entscheidung"] == "optimiert", reports
+        print("Translation-invariant optimization and absolute pose bounds:", bounds)
     elif action == "protected":
-        from mesh_topology import _assess, _features, _world_mesh
+        from mesh_topology import _assess, _features, _metric_mesh, optimize_static
         bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16)
         ob = bpy.context.object
         ob.data.edges[37].use_seam = True
-        reference = _world_mesh(ob, ob.data)
+        reference = _metric_mesh(ob, ob.data)
         original_features = _features(ob.data)
         mod = ob.modifiers.new("Damaged low-poly", "DECIMATE")
         mod.ratio = .5
@@ -74,6 +99,36 @@ def blender_fixture(action):
         assert check["dreiecke"] < len(reference[1]) and check["entscheidung"] == "schutzmerkmal_verloren", check
         assert ob.data.edges[37].use_seam
         print("Rejected candidate with lost marked UV seam:", check)
+        # An interior UV kink changes interpolated paint across a planar face
+        # even when every island boundary and every geometric dimension matches.
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=4, y_subdivisions=4, size=2)
+        grid = bpy.context.object
+        layer = grid.data.uv_layers.active
+        central = min(grid.data.vertices, key=lambda v: v.co.length).index
+        for loop in grid.data.loops:
+            if loop.vertex_index == central:
+                layer.uv[loop.index].vector.x += .13
+        source = grid.data
+        uv = [corner.vector.copy() for corner in layer.uv]
+        assert optimize_static(grid)["entscheidung"] == "quell_uv_erhalten"
+        assert grid.data == source and uv == [corner.vector.copy() for corner in layer.uv]
+        for loop in grid.data.loops:
+            v = grid.data.vertices[loop.vertex_index]
+            layer.uv[loop.index].vector = ((v.co.x+1)/2,(v.co.y+1)/2)
+        planar = optimize_static(grid)
+        assert planar["entscheidung"] == "optimiert", planar
+        for loop in grid.data.loops:
+            v = grid.data.vertices[loop.vertex_index]
+            assert (grid.data.uv_layers.active.uv[loop.index].vector -
+                    Vector(((v.co.x+1)/2, (v.co.y+1)/2))).length < 1e-6
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=4, y_subdivisions=4, size=2)
+        authored = bpy.context.object
+        mesh = authored.data
+        mesh.normals_split_custom_set([(.6,0,.8) if mesh.vertices[c.vertex_index].co.length < .2
+                                       else (0,0,1) for c in mesh.loops])
+        assert optimize_static(authored)["entscheidung"] == "ecknormalen_erhalten"
+        assert authored.data == mesh and max(c.vector.x for c in mesh.corner_normals) > .59
+        print("Preserved non-affine image placement and individually authored shading normals.")
 
 
 def main():
@@ -100,6 +155,7 @@ def main():
                     ringe=[{"z":z} for z in heights])
 
     internal("protected")
+    internal("world_offset")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         circle = [[math.cos(math.tau*j/48), math.sin(math.tau*j/48)] for j in range(48)]

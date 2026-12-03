@@ -66,6 +66,10 @@ Verlauf und Hub sind senkrechte Weltrichtungen. Amplitude und Wellenlänge gelte
 
 ## GLB durch Rückimport prüfen
 
+Der statische Export berechnet Normalmap-Tangenten auf Blenders Dreieckszerlegung jedes N-Gons. Bei verformbaren N-Gons prüft er den Tangentenraum an einer ausgewerteten Kopie. Die GLB erhält die ursprünglichen Morph-Daten, der Renderer leitet die Tangenten aus den UVs ab. Den gewählten Weg nennt `tangent_export` im Objektbericht.
+
+Verwendet ein Material eine abweichende UV-Basis für die Normalmap oder ist die Basis im Knotennetz mehrdeutig, berechnet der Renderer die Tangenten für die gesamte GLB anhand der exportierten Texturkoordinaten je Material. Unter `tangent_export` nennt der Exportbericht die auslösenden Objekte und Gründe.
+
 ~~~powershell
 python "$skill/scripts/studio.py" asset quelle.blend arbeit/export --prefix Messgerät --glb --views
 python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät

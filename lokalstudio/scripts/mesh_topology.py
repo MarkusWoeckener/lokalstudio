@@ -3,6 +3,7 @@ import math
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector, kdtree
 from mathutils.bvhtree import BVHTree
 
@@ -21,13 +22,54 @@ def ring_segments(radius, error, arc=math.tau):
     return count
 
 
-def _world_mesh(obj, mesh):
-    scale = bpy.context.scene.unit_settings.scale_length if bpy.context.scene.unit_settings.system != "NONE" else 1
-    vertices = [(obj.matrix_world @ v.co) * scale for v in mesh.vertices]
+def _metres_per_unit():
+    units = bpy.context.scene.unit_settings
+    return units.scale_length if units.system != "NONE" else 1
+
+
+def _metric_mesh(obj, mesh):
+    # World axes and scale, relative to the object origin. Adding a survey-scale
+    # translation to a float32 Blender vector can collapse neighbouring corners.
+    linear = obj.matrix_world.to_3x3()
+    scale = _metres_per_unit()
+    vertices = [(linear @ v.co) * scale for v in mesh.vertices]
     mesh.calc_loop_triangles()
     faces = [tuple(t.vertices) for t in mesh.loop_triangles]
     bounds = [(min(v[i] for v in vertices), max(v[i] for v in vertices)) for i in range(3)]
     return vertices, faces, bounds
+
+
+def _uv_coordinates(mesh):
+    # Coordinates and UVs belong to corners: separate UVs at one vertex may differ.
+    indices = np.array([loop.vertex_index for loop in mesh.loops])
+    points = np.array([tuple(v.co) for v in mesh.vertices], dtype=float)[indices]
+    return np.column_stack((points, np.ones(len(points))))
+
+
+def _affine_maps(mesh):
+    """Only a single affine map per channel is provably invariant under retriangulation."""
+    if not mesh.uv_layers:
+        return {}
+    points = _uv_coordinates(mesh)
+    maps = {}
+    for layer in mesh.uv_layers:
+        uv = np.array([tuple(corner.vector) for corner in layer.uv], dtype=float)
+        if not np.isfinite(uv).all():
+            return None
+        transform = np.linalg.lstsq(points, uv, rcond=None)[0]
+        if not np.allclose(points @ transform, uv, rtol=0, atol=1e-7):
+            return None
+        maps[layer.name] = transform
+    return maps
+
+
+def _keeps_affine_maps(mesh, maps):
+    if not maps:
+        return True
+    points = _uv_coordinates(mesh)
+    return all(name in mesh.uv_layers and np.allclose(
+        points @ transform, [tuple(c.vector) for c in mesh.uv_layers[name].uv], rtol=0, atol=1e-7)
+        for name, transform in maps.items())
 
 
 def _features(mesh):
@@ -163,16 +205,18 @@ def _silhouette_error(source, target):
     return deviation
 
 
-def _assess(obj, candidate, reference, features, limits):
+def _assess(obj, candidate, reference, features, limits, uv_maps=None):
     if not len(candidate.vertices):
         return dict(dreiecke=0, entscheidung="schutzmerkmal_verloren")
-    mesh = _world_mesh(obj, candidate)
+    mesh = _metric_mesh(obj, candidate)
     triangles = len(mesh[1])
     result = {"dreiecke": triangles}
     if not triangles or triangles >= len(reference[1]):
         return dict(result, entscheidung="keine_reduktion")
     if any(t.area == 0 for t in candidate.loop_triangles):
         return dict(result, entscheidung="dreieck_ohne_flaeche")
+    if not _keeps_affine_maps(candidate, uv_maps):
+        return dict(result, entscheidung="quell_uv_veraendert")
     topology, protected = _features(candidate)
     epsilon = max(max(v.co[i] for v in obj.data.vertices)-min(v.co[i] for v in obj.data.vertices)
                   for i in range(3)) * 1e-7
@@ -189,7 +233,7 @@ def optimize_static(obj, tolerances=None):
     """Test a planar dissolve and, for dense bodies, successive collapse ratios on copies."""
     if obj.vertex_groups or obj.data.shape_keys or obj.modifiers:
         return preserve_deformation(obj)
-    source = _world_mesh(obj, obj.data)
+    source = _metric_mesh(obj, obj.data)
     default = max(b-a for a,b in source[2]) * .001
     limits = dict.fromkeys(("mass_m","oberflaeche_m","silhouette_m"), default)
     for key, value in (tolerances or {}).items():
@@ -199,9 +243,15 @@ def optimize_static(obj, tolerances=None):
     count = len(source[1])
     report = dict(dreiecke_vor=count, dreiecke_nach=count, entscheidung="original", toleranzen=limits,
                   kandidaten=[], mass_m=0.0, oberflaeche_m=0.0, silhouette_m=0.0)
+    if obj.data.has_custom_normals:
+        return dict(report, entscheidung="ecknormalen_erhalten")
+    uv_maps = _affine_maps(obj.data)
+    if uv_maps is None:
+        return dict(report, entscheidung="quell_uv_erhalten")
     reference_features = _features(obj.data)
+    open_boundary = any("open" in labels for _, labels in reference_features[1])
     methods = [("DISSOLVE", 1.0)]
-    if count >= 96:
+    if count >= 96 and not uv_maps:
         methods += [("COLLAPSE", r) for r in (.5, .8)]
     old = obj.data
     best = None
@@ -213,7 +263,7 @@ def optimize_static(obj, tolerances=None):
             mod.decimate_type = mode
             if mode == "DISSOLVE":
                 mod.angle_limit = math.radians(.05)
-                mod.use_dissolve_boundaries = True
+                mod.use_dissolve_boundaries = not open_boundary
                 mod.delimit = {"NORMAL","MATERIAL","SEAM","SHARP","UV"}
             else:
                 mod.ratio = ratio
@@ -223,7 +273,7 @@ def optimize_static(obj, tolerances=None):
                                                   preserve_all_data_layers=True, depsgraph=graph)
             temporary.modifiers.remove(mod)
             try:
-                check = _assess(obj, mesh, source, reference_features, limits)
+                check = _assess(obj, mesh, source, reference_features, limits, uv_maps)
                 report["kandidaten"].append(dict(verfahren=mode, anteil=ratio, **check))
                 if check["entscheidung"] == "geeignet" and check["dreiecke"] < report["dreiecke_nach"]:
                     if best is not None:
@@ -268,13 +318,17 @@ def preserve_deformation(obj, frames=None):
             evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
             mesh = evaluated.to_mesh()
             try:
-                vertices, faces, bounds = _world_mesh(evaluated, mesh)
+                vertices, faces, bounds = _metric_mesh(evaluated, mesh)
                 if not faces or not all(math.isfinite(c) for p in vertices for c in p):
                     raise ValueError(f"Invalid deformed surface at frame {frame}.")
                 if any((vertices[b]-vertices[a]).cross(vertices[c]-vertices[a]).length_squared == 0
                        for a,b,c in faces):
                     raise ValueError(f"Collapsed deformed triangle at frame {frame}.")
-                poses.append(dict(frame=frame, dreiecke=len(faces), grenzen_m=bounds))
+                translation = evaluated.matrix_world.translation
+                scale = _metres_per_unit()
+                world_bounds = [(low + offset * scale, high + offset * scale)
+                                for (low, high), offset in zip(bounds, translation)]
+                poses.append(dict(frame=frame, dreiecke=len(faces), grenzen_m=world_bounds))
             finally:
                 evaluated.to_mesh_clear()
     finally:

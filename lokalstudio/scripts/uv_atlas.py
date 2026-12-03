@@ -12,6 +12,31 @@ def _coordinates(layer):
     return data.reshape(-1, 2)
 
 
+def _uv_seams(mesh, layer):
+    """Recover cuts where adjacent polygons map either shared endpoint differently."""
+    uv = _coordinates(layer)
+    cuts = np.zeros(len(mesh.edges), dtype=bool)
+    if not np.isfinite(uv).all():
+        return cuts
+    loops = len(mesh.loops)
+    vertices = np.empty(loops, dtype=np.int32)
+    edges = np.empty(loops, dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", vertices)
+    mesh.loops.foreach_get("edge_index", edges)
+    following = np.arange(1, loops + 1)
+    for poly in mesh.polygons:
+        following[poly.loop_start + poly.loop_total - 1] = poly.loop_start
+    # Orient both half-edges the same way before comparing their endpoint UVs.
+    pairs = np.stack((uv, uv[following]), axis=1)
+    reverse = vertices > vertices[following]
+    pairs[reverse] = pairs[reverse, ::-1]
+    order = np.argsort(edges)
+    neighbors = edges[order[1:]] == edges[order[:-1]]
+    discontinuity = np.any(np.abs(pairs[order[1:]] - pairs[order[:-1]]) > 1e-6, axis=(1, 2))
+    cuts[edges[order[1:][neighbors & discontinuity]]] = True
+    return cuts
+
+
 def _geometry(obj):
     mesh = obj.data
     mesh.calc_loop_triangles()
@@ -157,7 +182,7 @@ def _scale_islands(layer, geometry, density, size):
     layer.uv.foreach_set("vector", coords.ravel())
 
 
-def build_atlas(obj, size=512, pixels_per_meter=None):
+def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None):
     """Set an independent active atlas layer and return measured candidate decisions."""
     if size < 1 or (pixels_per_meter is not None and (
             not math.isfinite(pixels_per_meter) or pixels_per_meter <= 0)):
@@ -171,7 +196,10 @@ def build_atlas(obj, size=512, pixels_per_meter=None):
     bpy.context.view_layer.objects.active = obj
     old_layer = mesh.uv_layers.active.name if mesh.uv_layers.active else None
     old_render = next((uv.name for uv in mesh.uv_layers if uv.active_render), None)
-    layer = mesh.uv_layers.new(name="Studio-Atlas", do_init=False)
+    layer = mesh.uv_layers[replace_layer] if replace_layer else mesh.uv_layers.new(name="Studio-Atlas", do_init=False)
+    if layer is None:
+        raise ValueError("No free UV layer for the generated atlas.")
+    old_coords = _coordinates(layer) if replace_layer else None
     name = layer.name
     mesh.uv_layers.active = layer
     sync = bpy.context.scene.tool_settings.use_uv_select_sync
@@ -182,15 +210,27 @@ def build_atlas(obj, size=512, pixels_per_meter=None):
     best_coords = None
     seams = np.empty(len(mesh.edges), dtype=bool)
     mesh.edges.foreach_get("use_seam", seams)
+    construction = seams
+    seam_uv = None
+    if not seams.any():
+        for source in dict.fromkeys((old_render, old_layer)):
+            if source is not None:
+                cuts = _uv_seams(mesh, mesh.uv_layers[source])
+                if cuts.any():
+                    construction, seam_uv = cuts, source
+                    break
     try:
         for method in ("minimum_stretch", "smart_project"):
             entry = {"method": method}
             report["candidates"].append(entry)
             try:
+                if method == "minimum_stretch":
+                    entry.update(seam_uv=seam_uv, seam_edges=int(construction.sum()))
+                    mesh.edges.foreach_set("use_seam", construction)
                 bpy.ops.object.mode_set(mode="EDIT")
                 bpy.ops.mesh.select_all(action="SELECT")
                 if method == "minimum_stretch":
-                    if not seams.any():
+                    if not construction.any():
                         bpy.ops.uv.smart_project(island_margin=0, correct_aspect=False)
                         bpy.ops.uv.seams_from_islands(mark_seams=True, mark_sharp=False)
                     bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", correct_aspect=False)
@@ -231,7 +271,10 @@ def build_atlas(obj, size=512, pixels_per_meter=None):
         layer.uv.foreach_set("vector", best_coords.ravel())
         layer.active_render = True
     except Exception:
-        mesh.uv_layers.remove(mesh.uv_layers[name])
+        if old_coords is None:
+            mesh.uv_layers.remove(mesh.uv_layers[name])
+        else:
+            mesh.uv_layers[name].uv.foreach_set("vector", old_coords.ravel())
         if old_layer is not None:
             mesh.uv_layers.active = mesh.uv_layers[old_layer]
         if old_render is not None:

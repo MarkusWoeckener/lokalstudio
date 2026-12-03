@@ -40,15 +40,38 @@ def check_model(scripts):
         sys.path.insert(0, str(scripts))
         from studio import blender
         subprocess.run([blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "2", str(source),
-                        "--python-exit-code", "1", "--python-expr",
-                        "import bpy; ob=bpy.context.scene.objects['Case']; "
-                        "assert any(m.type=='BEVEL' for m in ob.modifiers); "
-                        "me=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; "
-                        "me.calc_loop_triangles(); uv=me.uv_layers.active.data; "
-                        "assert all(abs((uv[b].uv-uv[a].uv).cross(uv[c].uv-uv[a].uv))>1e-12 "
-                        "for a,b,c in (t.loops for t in me.loop_triangles))"], check=True)
+                        "--python-exit-code", "1", "-P", __file__, "--", str(scripts)], check=True)
         print("Editable beveled case with enclosed cavity passed modeling, reload, export and reimport.")
 
 
+def check_reloaded():
+    import bpy
+    from model_surface import finish_surface
+
+    obj = bpy.context.scene.objects["Case"]
+    assert any(m.type == "BEVEL" for m in obj.modifiers)
+    mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    mesh.calc_loop_triangles()
+    uv = mesh.uv_layers.active.data
+    assert all(abs((uv[b].uv - uv[a].uv).cross(uv[c].uv - uv[a].uv)) > 1e-12
+               for a, b, c in (t.loops for t in mesh.loop_triangles))
+    original = obj.data.uv_layers.active.name
+    references = len(bpy.data.objects)
+    assert finish_surface(obj)["uv_atlas"]["layer"] == original
+    assert len(obj.data.uv_layers) == 1 and sum(m.type == "DATA_TRANSFER" for m in obj.modifiers) == 1
+    assert len(bpy.data.objects) == references, "The previous atlas reference was orphaned."
+    # An atlas later used for painting becomes an authored source UV.
+    tex = obj.active_material.node_tree.nodes.new("ShaderNodeUVMap")
+    tex.uv_map = original
+    replacement = finish_surface(obj)["uv_atlas"]["layer"]
+    assert replacement != original and obj.data.uv_layers.active.name == original
+    assert finish_surface(obj)["uv_atlas"]["layer"] == replacement
+    assert len(obj.data.uv_layers) == 2
+
+
 if __name__ == "__main__":
-    check_model(Path(__file__).resolve().parents[1] / "lokalstudio" / "scripts")
+    if "--" in sys.argv:
+        sys.path.insert(0, sys.argv[sys.argv.index("--") + 1])
+        check_reloaded()
+    else:
+        check_model(Path(__file__).resolve().parents[1] / "lokalstudio" / "scripts")

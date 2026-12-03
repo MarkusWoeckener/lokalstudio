@@ -18,10 +18,15 @@ def curved_model():
     bpy.ops.mesh.primitive_cylinder_add(vertices=48)
     obj = bpy.context.object
     mesh = obj.data
+    source_name = mesh.uv_layers.active.name
+    mesh.uv_layers.active = mesh.uv_layers.new(name="Unused editor mapping", do_init=False)
+    mesh.uv_layers[source_name].active_render = True
     for edge in mesh.edges:
-        a, b = (mesh.vertices[i].co for i in edge.vertices)
-        edge.use_seam = a.z == b.z or min(a.x, b.x) > 0.999
+        edge.use_seam = False
     report = build_atlas(obj, 256, pixels_per_meter=16)
+    minimum = next(c for c in report["candidates"] if c["method"] == "minimum_stretch")
+    assert minimum["seam_uv"] == source_name and minimum["seam_edges"] == 97, minimum
+    assert not any(e.use_seam for e in mesh.edges)
     assert report["selected"] in {"minimum_stretch", "smart_project"}, report
     winner = next(c for c in report["candidates"] if c["method"] == report["selected"])
     assert winner["minimum_gap_px"] >= report["required_gap_px"] - 0.02, report

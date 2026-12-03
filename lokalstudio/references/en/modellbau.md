@@ -52,6 +52,10 @@ Enter the mesh name in `objekt` and the vertex group in `gruppe`. Wave travel (`
 
 ## Verify a GLB by importing it again
 
+The static export computes normal-map tangents on Blender’s tessellation of each N-gon. For deformable N-gons, it checks the tangent frame on an evaluated copy; the GLB keeps the original morph data and the renderer derives tangents from its UVs. See `tangent_export` in the object’s export report.
+
+When a material uses a different normal-map UV basis or its node graph leaves that basis ambiguous, the whole GLB uses runtime tangents. Each material then uses its exported normal texture coordinates. The export report lists the triggering objects and reasons under `tangent_export`.
+
 ~~~powershell
 python "$skill/scripts/studio.py" asset quelle.blend arbeit/export --prefix Messgerät --glb --views
 python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät
@@ -70,6 +74,7 @@ In the [model plan](modellplanung.md), each measurement can have several source 
 ~~~
 
 Record the observations in `aussagen`. List each source both in the step and in the source register. The JSON retains conflicting original observations and measurements. The modeler decides their order of precedence.
+
 ## Finish a custom model
 
 Cross-section and fold commands report topology, orientation, atlas candidates and shading in `befund.json`. In a cross-section plan, `topologie` accepts tolerances in meters for dimensions (`mass_m`), the surface (`oberflaeche_m`) and the silhouette (`silhouette_m`). The optional `atlasgroesse` sets the square texture size in pixels (default 512), and `texeldichte` sets the target pixels per meter. A fold plan accepts `pruefframes` for deformation checks and `vorderseite` for a known mesh-local front direction.

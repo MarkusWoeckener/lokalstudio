@@ -125,6 +125,8 @@ def test_roundtrip(folder, python):
             panel.shape_key_add(name="Basis")
             key = panel.shape_key_add(name="Bend")
             key.data[3].co.z += 0.25
+            key.value = 0
+            posed_normal = Vector(key.normals_polygon_get()[:3])
     source = folder / "source.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(source))
     env = {**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}
@@ -136,8 +138,19 @@ def test_roundtrip(folder, python):
     size = struct.unpack_from("<I", data, 12)[0]
     gltf = json.loads(data[20:20 + size])
     meshes = {n["name"]: gltf["meshes"][n["mesh"]] for n in gltf["nodes"] if "mesh" in n}
-    assert all("TANGENT" in meshes[name]["primitives"][0]["attributes"] for name in names)
-    assert "POSITION" in meshes["BevelMorphPanel"]["primitives"][0]["targets"][0]
+    assert all("TANGENT" in meshes[name]["primitives"][0]["attributes"] for name in names[:2])
+    panel_primitive = meshes["BevelMorphPanel"]["primitives"][0]
+    assert "TANGENT" not in panel_primitive["attributes"]
+    assert "POSITION" in panel_primitive["targets"][0]
+    # For a shape-keyed N-gon the GLB must retain the modeled polygon normal
+    # at the bent pose. Triangulating the cage changes this morph attribute.
+    access = gltf["accessors"][panel_primitive["targets"][0]["NORMAL"]]
+    view = gltf["bufferViews"][access["bufferView"]]
+    start = 28 + size + view.get("byteOffset", 0) + access.get("byteOffset", 0)
+    expected = Vector((posed_normal.x, posed_normal.z - 1, -posed_normal.y))
+    for i in range(access["count"]):
+        delta = Vector(struct.unpack_from("<3f", data, start + i * view.get("byteStride", 12)))
+        assert (delta - expected).length < 0.001, (delta, expected)
     primitive = meshes["Bevel"]["primitives"][0]
     def accessor_offset(name):
         accessor = gltf["accessors"][primitive["attributes"][name]]
@@ -155,8 +168,10 @@ def test_roundtrip(folder, python):
     def compare(file, name, code):
         dest = folder / name
         objects = [part for name in names for part in ("--objekt", name)]
-        assert cli("modellbau.py", ["rueckimport", source, file, dest, *objects]) == code
-        return json.loads((dest / "befund.json").read_text(encoding="utf8"))["pruefung"][0]
+        actual = cli("modellbau.py", ["rueckimport", source, file, dest, *objects])
+        report = json.loads((dest / "befund.json").read_text(encoding="utf8"))
+        assert actual == code, report
+        return report["pruefung"][0]
     good = compare(glb, "good", 0)
     # Alter only a NORMAL accessor in the actual GLB, retaining topology, UVs and material.
     offset = accessor_offset("NORMAL")
@@ -169,6 +184,38 @@ def test_roundtrip(folder, python):
     assert min(failed["max_ecknormalen_winkel_grad"]) > 45, failed
     print("GLB corner angles (degrees)", good["max_ecknormalen_winkel_grad"],
           "corrupted", failed["max_ecknormalen_winkel_grad"])
+
+    # Blender's exporter calculates one default tangent frame for the selection.
+    # A material using a second, rotated UV channel must derive its frame there.
+    panel = bpy.data.objects["BevelPanel"]
+    panel_mat = mat.copy()
+    panel.data.materials[0] = panel_mat
+    uv1 = panel.data.uv_layers.new(name="Rotated normal UV")
+    uv0 = panel.data.uv_layers[0]
+    for i in range(len(panel.data.loops)):
+        x, y = uv0.data[i].uv
+        uv1.data[i].uv = (1 - y, x)
+    uv0.active_render = True
+    panel.data.uv_layers.active = uv0
+    tex = next(n for n in panel_mat.node_tree.nodes if n.type == "TEX_IMAGE")
+    normal = next(n for n in panel_mat.node_tree.nodes if n.type == "NORMAL_MAP")
+    uv_node = panel_mat.node_tree.nodes.new("ShaderNodeUVMap")
+    uv_node.uv_map = normal.uv_map = uv1.name
+    panel_mat.node_tree.links.new(uv_node.outputs["UV"], tex.inputs["Vector"])
+    second = folder / "two-uv.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(second))
+    dest = folder / "two-uv-export"
+    assert cli("studio.py", ["asset", second, dest, "--prefix", "Bevel", "--glb"]) == 0
+    result = (dest / "modell.glb").read_bytes()
+    gltf = json.loads(result[20:20 + struct.unpack_from("<I", result, 12)[0]])
+    meshes = {n["name"]: gltf["meshes"][n["mesh"]] for n in gltf["nodes"] if "mesh" in n}
+    primitive = meshes[panel.name]["primitives"][0]
+    assert gltf["materials"][primitive["material"]]["normalTexture"]["texCoord"] == 1
+    assert "TEXCOORD_1" in primitive["attributes"]
+    assert all("TANGENT" not in p["attributes"] for m in meshes.values() for p in m["primitives"])
+    report = json.loads((dest / "modell.json").read_text(encoding="utf8"))
+    assert panel.name in report["tangent_export"]["reasons"]
+    print("Verified rotated normalTexture.texCoord = 1, runtime tangents in mixed GLB.")
 
 
 if __name__ == "__main__":
