@@ -22,7 +22,7 @@ Two silhouettes determine only a rough body shape. They do not resolve musculatu
 
 ## Sculpt and retopologize a static portrait
 
-Open the [worked face in Blender](../examples/face-study/face-study.blend). It opens on the finished target. The six numbered meshes share an origin. In the Outliner, hide the current mesh with its eye icon and show the stage you want. For a render, also switch the camera icons for those meshes. Choose the same Front, Profile or Oblique camera for each stage.
+Open the [worked face in Blender](../examples/face-study/face-study.blend). It opens on the finished target. The six numbered meshes are aligned in world space. In the Outliner, hide the current mesh with its eye icon and show the stage you want. For a render, also switch the camera icons for those meshes. Choose the same Front, Profile or Oblique camera for each stage.
 
 ![Four rows show the reference scan, silhouette blockout, sculpt and finished target. In profile the blockout already projects at the nose, but from the front the same ridge reaches both cheeks. The sculpt localizes the bridge, separates the lips and restores the cheek turn.](../examples/face-study/comparison.jpg)
 
@@ -45,13 +45,13 @@ The outline overlap is 98.42% in front and 98.57% in profile. The oblique view s
 
 **04 Target** has 2,256 base faces. The cage was built by unsubdividing the scan’s quad layout twice and retaining its anatomical rings. At Multires viewport level 0, enter Edit Mode, deselect all vertices, choose a vertex group and click **Select**. Each lip ring has 24 connected edges. Each eye has a 16-edge lid rim and a 19-edge socket loop. This example preserves the closed-eye, closed-mouth expression of the scan as a static bust.
 
-**05 Transfer** is a mesh copy of the target’s subdivided level 2. Its first Shrinkwrap uses **Nearest Surface Point** on **03 Sculpt**. To reproduce the failure, show **05** alone and disable its second modifier in the viewport. The 19 vertices in **Upper lip witnesses** were deliberately moved toward the opposing surface before projection. Frame that group and look along the mouth seam. A short distance to the whole sculpt can still mean a hit on the lower lip.
+**05 Transfer** is a mesh copy of the target’s subdivided level 2. Its first Shrinkwrap uses **Nearest Surface Point** on **03 Sculpt**. To reproduce the failure, show **05** alone and disable its second modifier in the viewport. The 19 vertices in **Upper lip witnesses** were deliberately moved toward the opposing surface before projection. In Edit Mode, deselect all, select the witness group and use **Frame Selected**. Look along the mouth seam with X-Ray enabled. Both modifiers show their effect on the edit cage, so the selected vertices follow the switch. A short distance to the whole sculpt can still mean a hit on the lower lip.
 
 Enable the second Shrinkwrap. It acts only on the witness group and uses **06 Source mask**, a connected patch taken from the upper lip. All 19 vertices return to within 0.001 mm of the intended patch, compared with 0.31–1.61 mm in the failed pass. For an eyelid, isolate the intended lid the same way. Around tight folds the transfer also preserves cage positions where projection would turn triangles over.
 
 ![Section near the centre of the mouth. The same transfer vertex lands on the lower surface with unrestricted projection and moves back onto the upper surface with the isolated source.](../examples/face-study/lip-section.png)
 
-To repeat the bake, duplicate **05** with both modifiers enabled and convert the duplicate to a mesh. Select that mesh, then Shift-select **04 Target** as the active object in Object Mode. Set its Multires viewport level to 2 and click **Reshape**. The saved target already contains the result. Its level 2 has 35,656 faces. Across its vertices the mean distance to the sculpt fell from 0.378 mm before transfer to 0.0034 mm. The last two rows of the comparison show where the target retains the lip line, nose profile and cheek contour.
+To repeat the bake, duplicate **05** with both modifiers enabled and convert the duplicate to a mesh. Show **04** again. Select the converted mesh, then Shift-select **04 Target** as the active object in Object Mode. Set its Multires viewport level to 2 and click **Reshape**. The saved target already contains the result. Its level 2 has 35,656 faces. Across its vertices the mean distance to the sculpt fell from 0.378 mm before transfer to 0.0034 mm. The last two rows of the comparison show where the target retains the lip line, nose profile and cheek contour.
 
 The example and illustrations adapt *Infinite, 3D Head Scan* by Lee Perry-Smith. Morgan McGuire and Guedis Cardenas converted the data. Keijiro Takahashi prepared the FBX. [Source](https://github.com/keijiro/InfiniteScan/tree/150b6c46ebb6a011b93ed2e0fee9b612df78281b) · [CC BY 3.0 and original credits](../examples/face-study/License.txt)
 
