@@ -22,4 +22,6 @@ SOFTWARE.
 
 This license covers original Lokalstudio code and documentation. Bundled
 three.js files have their own copyright notice in web/vendor/LICENSE.
+The Infinite Scan face study and its illustrations are adapted from a CC BY 3.0
+work. Original credits and license are in references/examples/face-study/License.txt.
 Installed applications and external runtimes retain their respective licenses.
