@@ -7,9 +7,36 @@ import sys
 import tempfile
 
 
-def bake(source_name, folder, size):
+def bind_source_uv(tree, name, groups):
+    """Pin implicit UV inputs on bake-only material and group copies."""
+    uv_node = None
+    for node in list(tree.nodes):
+        if node.type == "GROUP" and node.node_tree:
+            source = node.node_tree
+            if source not in groups:
+                groups[source] = source.copy()
+                bind_source_uv(groups[source], name, groups)
+            node.node_tree = groups[source]
+        if node.type in {"UVMAP", "NORMAL_MAP"} and not node.uv_map:
+            node.uv_map = name
+        inputs = []
+        if node.type == "TEX_IMAGE" and not node.inputs["Vector"].is_linked:
+            inputs.append(node.inputs["Vector"])
+        if node.type == "TEX_COORD":
+            inputs.extend(link.to_socket for link in node.outputs["UV"].links)
+        if inputs and uv_node is None:
+            uv_node = tree.nodes.new("ShaderNodeUVMap")
+            uv_node.uv_map = name
+        for input_socket in inputs:
+            tree.links.new(uv_node.outputs["UV"], input_socket)
+
+
+def bake(source_name, folder, size, pixels_per_meter=None):
     import bpy
     import numpy as np
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from uv_atlas import build_atlas
+    from mesh_normals import orient_faces, triangulate_for_tangents, validate_shading
 
     scene = bpy.context.scene
     original = scene.objects.get(source_name)
@@ -25,6 +52,7 @@ def bake(source_name, folder, size):
     obj = bpy.data.objects.new(source_name + "-Export", mesh)
     scene.collection.objects.link(obj)
     obj.matrix_world = original.matrix_world.copy()
+    orientation = orient_faces(mesh, original.get("front_direction"))
     slots = []
     for i, slot in enumerate(evaluated.material_slots):
         material = slot.material
@@ -63,35 +91,15 @@ def bake(source_name, folder, size):
         slots.append((tree, out, shader))
     if not slots:
         raise ValueError("The object has no material.")
-    source_uv = mesh.uv_layers.active
-    # Unqualified UV and Texture Coordinate nodes must keep sampling the original layout.
+    source_uv = next((layer for layer in mesh.uv_layers if layer.active_render), mesh.uv_layers.active)
     if source_uv:
+        groups = {}
         for tree, out, shader in slots:
-            for n in list(tree.nodes):
-                if n.type == "UVMAP" and not n.uv_map:
-                    n.uv_map = source_uv.name
-                if n.type == "NORMAL_MAP" and not n.uv_map:
-                    n.uv_map = source_uv.name
-                if n.type == "TEX_IMAGE" and not n.inputs["Vector"].is_linked:
-                    uv_node = tree.nodes.new("ShaderNodeUVMap")
-                    uv_node.uv_map = source_uv.name
-                    tree.links.new(uv_node.outputs["UV"], n.inputs["Vector"])
-                if n.type == "TEX_COORD" and n.outputs["UV"].is_linked:
-                    uv_node = tree.nodes.new("ShaderNodeUVMap")
-                    uv_node.uv_map = source_uv.name
-                    for link in list(n.outputs["UV"].links):
-                        tree.links.new(uv_node.outputs["UV"], link.to_socket)
-    atlas = mesh.uv_layers.new(name="Studio-Atlas", do_init=False)
-    mesh.uv_layers.active = atlas
-    atlas.active_render = True
-    for item in scene.objects:
-        item.select_set(False)
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(island_margin=0.025)
-    bpy.ops.object.mode_set(mode="OBJECT")
+            bind_source_uv(tree, source_uv.name, groups)
+    uv_report = build_atlas(obj, size, pixels_per_meter)
+    triangulate_for_tangents(mesh)
+    atlas = mesh.uv_layers[uv_report["layer"]]
+    shading = validate_shading(mesh, atlas.name)
     scene.render.engine = "CYCLES"
     scene.cycles.device, scene.cycles.samples = "CPU", 1
     scene.render.bake.use_selected_to_active = False
@@ -130,7 +138,7 @@ def bake(source_name, folder, size):
         result = bpy.ops.object.bake(
             type="EMIT" if socket else "NORMAL",
             uv_layer=atlas.name,
-            margin=max(2, min(16, size // 64)),
+            margin=uv_report["bake_padding_px"],
             normal_space="TANGENT",
         )
         if "FINISHED" not in result:
@@ -179,9 +187,8 @@ def bake(source_name, folder, size):
             tree.links.new(sep.outputs["Green"], shader.inputs["Roughness"])
             tree.links.new(sep.outputs["Blue"], shader.inputs["Metallic"])
     atlas_name = atlas.name
-    for uv in list(mesh.uv_layers):
-        if uv.name != atlas_name:
-            mesh.uv_layers.remove(uv)
+    for name in [uv.name for uv in mesh.uv_layers if uv.name != atlas_name]:
+        mesh.uv_layers.remove(mesh.uv_layers[name])
     mesh.materials.clear()
     mesh.materials.append(mat)
     for face in mesh.polygons:
@@ -202,6 +209,9 @@ def bake(source_name, folder, size):
                 "size": size,
                 "triangles": len(mesh.loop_triangles),
                 "atlas": atlas_name,
+                "uv_atlas": uv_report,
+                "orientation": orientation,
+                "shading": shading,
                 "channels": {
                     "albedo": "sRGB",
                     "normal": "Tangentenraum +Y",
@@ -222,10 +232,11 @@ def main():
     parser.add_argument(
         "--size", type=int, choices=(64, 128, 256, 512, 1024, 2048, 4096), default=512
     )
+    parser.add_argument("--pixels-per-meter", type=float, help="Required atlas texel density in world space.")
     inside = "--" in sys.argv and "bpy" in sys.modules
     a = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if inside else None)
     if inside:
-        bake(a.object, a.output, a.size)
+        bake(a.object, a.output, a.size, a.pixels_per_meter)
         return
     from studio import new_path, run_blender
 
@@ -233,9 +244,10 @@ def main():
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix="atlas-") as tmp:
         staged = Path(tmp) / "asset"
         staged.mkdir()
-        run_blender(
-            "bake_asset.py", [a.blend, a.object, staged, "--size", a.size], a.blend
-        )
+        args = [a.blend, a.object, staged, "--size", a.size]
+        if a.pixels_per_meter is not None:
+            args.extend(["--pixels-per-meter", a.pixels_per_meter])
+        run_blender("bake_asset.py", args, a.blend)
         staged.rename(dest)
 
 

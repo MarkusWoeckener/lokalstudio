@@ -8,6 +8,9 @@ import bpy
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mesh_topology import ring_segments
+
 mode, folder, *args = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(folder)
 
@@ -301,9 +304,11 @@ def mechanism(cfg):
         p = cfg["schale"]
         radius = p["radius_m"]
         t = p["wand_m"]
-        n = p.get("segmente", 32)
-        height = p.get("ringe", 12)
         gap = p.get("oeffnung_grad", 70)
+        error = p.get("konturfehler_m", .002 * radius)
+        # The latitudes also define measured fracture landmarks; retain their sequence.
+        n = p["segmente"] if "segmente" in p else ring_segments(radius, error, math.radians(360-gap))
+        height = p.get("ringe", 12)
         if not 0 < t < radius or not 0 < gap < 360 or n < 3 or height < 2:
             raise ValueError("Check shell dimensions.")
         verts = []
@@ -340,7 +345,8 @@ def mechanism(cfg):
             faces.append((b, a, a + layer, b + layer))
         shell = mesh("Bruchschale", verts, faces)
         shell.location = p.get("position", [0, 0, 0])
-        report["schale"] = dict(radius_m=radius, wand_m=t, oeffnung_grad=gap, polygone=len(faces))
+        report["schale"] = dict(radius_m=radius, wand_m=t, oeffnung_grad=gap, polygone=len(faces),
+                                umfangssegmente=n, ringintervalle=height, konturvorgabe_m=error)
     if not report:
         raise ValueError("Specify getriebe or schale in the plan.")
     s.frame_set(1)

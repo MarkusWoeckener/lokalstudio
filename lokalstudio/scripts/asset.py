@@ -8,6 +8,31 @@ import bmesh
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mesh_normals import triangulate_for_tangents
+
+
+def prepare_tangent_export(obj, graph):
+    evaluated = obj.evaluated_get(graph)
+    mesh = evaluated.data
+    if not mesh.uv_layers or not any(len(p.vertices) > 4 for p in mesh.polygons):
+        return
+    if not any(m.material and m.material.node_tree and any(n.type == "NORMAL_MAP"
+               for n in m.material.node_tree.nodes) for m in evaluated.material_slots):
+        return
+    # The exporter cannot compute tangents on N-gons. Keep deformation data and
+    # animation live. Static assets can use their exact evaluated tessellation.
+    if obj.data.shape_keys or obj.find_armature() or obj.animation_data or obj.data.animation_data:
+        tri = obj.modifiers.new("Export triangulation", "TRIANGULATE")
+        tri.min_vertices = 5
+        tri.ngon_method = "CLIP"
+        tri.keep_custom_normals = True
+    else:
+        export_mesh = bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True,
+                                                     depsgraph=graph)
+        triangulate_for_tangents(export_mesh)
+        obj.modifiers.clear()
+        obj.data = export_mesh
 
 def measure(obj, depsgraph):
     evaluated = obj.evaluated_get(depsgraph)
@@ -91,8 +116,10 @@ if args.glb:
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
+        prepare_tangent_export(obj, bpy.context.evaluated_depsgraph_get())
     result = bpy.ops.export_scene.gltf(filepath=str(args.folder / "modell.glb"),
-                                       export_format="GLB", use_selection=True, export_apply=True)
+                                       export_format="GLB", use_selection=True, export_apply=True,
+                                       export_tangents=True)
     if "FINISHED" not in result:
         raise RuntimeError("GLB export failed")
 if args.views:

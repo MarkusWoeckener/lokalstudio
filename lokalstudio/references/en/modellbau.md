@@ -20,9 +20,13 @@
 }
 ~~~
 
-`fase` sets the bevel. For each part in `teile`, supply its outline (`kontur`) and rings (`ringe`), with optional scale (`faktor`) and offset (`versatz`). Additional solids joined with `vereinigen` (union) must connect to the existing part. For grooves and openings, a cutter using `abziehen` (subtract) must remove material. The check verifies the change in volume, a single connected body, consistent closed edges and positive face areas. The result retains editable bevels and weighted normals. Use separate jobs for separate housing parts.
+`fase` sets the bevel. For each part in `teile`, supply its outline (`kontur`) and rings (`ringe`), with optional scale (`faktor`) and offset (`versatz`). Additional solids joined with `vereinigen` (union) must connect to the existing part. For grooves and openings, a cutter using `abziehen` (subtract) must remove material. The check verifies the volume change, one exterior shell, enclosed cavities, consistent closed edges and positive face areas. The final atlas includes bevel faces. A UV transfer modifier keeps the bevel and weighted normals editable. Rebuild the model from the plan whenever edits change its face connectivity. Use separate jobs for separate housing parts.
 
 `--zwischenansichten` saves each intermediate build as a Blender file with four orthographic views. Position, viewing directions and image size stay fixed through the final bevel and normals pass. Compare corresponding views to locate the first stage at which a discrepancy appears.
+
+### Automatic face orientation
+
+The model builder corrects inconsistent winding separately on each connected shell. Exterior faces point outward; a nested cavity points into its void. The report records corrected face counts and ambiguous boundaries. Intersecting shells and non-manifold edges need a modeling decision. For open sheets in the atlas bake, set the source object's `front_direction` custom property to a local direction such as `[0, 0, 1]`. An ambiguous front leaves the sheet as modeled. The final shading pass checks corner normals, preserves authored shading and sharp edges, and validates the tangent frame on the UV map used for the normal bake.
 
 ## Mount a prop on a hand anchor
 
@@ -53,7 +57,7 @@ python "$skill/scripts/studio.py" asset quelle.blend arbeit/export --prefix Mess
 python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät
 ~~~
 
-Repeat `--objekt` for every expected mesh. The test imports the GLB into an empty Blender scene and compares the object inventory, world origins, triangle count per material, vertex positions in both directions, triangle winding and per-corner UVs. The positional tolerance (`--toleranz`) defaults to 0.00001 Blender units. Face normals have a tolerance of about one degree. The material check compares directly connected Principled base channels, constants and the image contents of supported color, normal and metallic/roughness maps at 8-bit precision. A mismatched channel or an unresolved node network appears in the findings. Exit code 2 means the comparison completed with discrepancies. This checks static geometry at the current frame. Check animation and appearance in the target renderer separately.
+Repeat `--objekt` for every expected mesh. The test imports the GLB into an empty Blender scene and compares the object inventory, world origins, triangle count per material, vertex positions in both directions, triangle winding and per-corner UVs. The positional tolerance (`--toleranz`) defaults to 0.00001 Blender units. The check compares actual corner normals in world space and triangle winding within one degree. The report lists the largest matched corner-normal deviations in both directions under `max_ecknormalen_winkel_grad`. The material check compares directly connected Principled base channels, constants and the image contents of supported color, normal and metallic/roughness maps at 8-bit precision. A mismatched channel or an unresolved node network appears in the findings. Exit code 2 means the comparison completed with discrepancies. This checks static geometry at the current frame. Check animation and appearance in the target renderer separately.
 
 ## Source precedence in the model plan
 
@@ -66,3 +70,16 @@ In the [model plan](modellplanung.md), each measurement can have several source 
 ~~~
 
 Record the observations in `aussagen`. List each source both in the step and in the source register. The JSON retains conflicting original observations and measurements. The modeler decides their order of precedence.
+## Finish a custom model
+
+Cross-section and fold commands report topology, orientation, atlas candidates and shading in `befund.json`. In a cross-section plan, `topologie` accepts tolerances in meters for dimensions (`mass_m`), the surface (`oberflaeche_m`) and the silhouette (`silhouette_m`). The optional `atlasgroesse` sets the square texture size in pixels (default 512), and `texeldichte` sets the target pixels per meter. A fold plan accepts `pruefframes` for deformation checks and `vorderseite` for a known mesh-local front direction.
+
+For a project-specific background Blender script, put the installed skill's `scripts` directory on its Python import path. After creating the object and its materials, call the shared finishing step before saving the new model. Include the returned measurements in the model report.
+
+~~~python
+from model_surface import finish_model
+
+report = finish_model(obj, size=1024)
+~~~
+
+The finishing step preserves rig and shape-key topology. For animated assets pass representative frames, for example `frames=[1, 12]`, and regenerate the atlas if an animation changes face connectivity. Existing texture UVs keep their material bindings. The report names the dedicated UV layer for baking.
