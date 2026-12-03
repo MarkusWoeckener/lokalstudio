@@ -49,9 +49,8 @@ def build_sweep(plan, dest):
     if "szene" not in plan["eingaben"]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.unit_settings.system = "METRIC"
-    else:
-        # The CLI stages this copy in a temporary directory before publishing it.
-        bpy.ops.file.make_paths_absolute()
+    elif bpy.context.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
     scene = bpy.context.scene
     unit = 0.001 / scene.unit_settings.scale_length
     centerline = coordinates(plan["pfad_mm"], 3, 2, unit)
@@ -128,5 +127,5 @@ def build_sweep(plan, dest):
     bpy.ops.object.select_all(action="DESELECT")
     path.select_set(True)
     bpy.context.view_layer.objects.active = path
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), relative_remap=False, compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
     return {"bestanden": True, "pfad": path.name, "profil": section.name, "querschnitte": rings}
