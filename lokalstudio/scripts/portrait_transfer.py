@@ -184,7 +184,7 @@ def _mm_per_unit(target):
     return 1000 * scale.x * (units.scale_length if units.system != "NONE" else 1)
 
 
-def _measure(donor, mask, surface, ids, width, mm, *, select=False):
+def _measure(donor, mask, surface, ids, width, mm, *, mode="demonstrate"):
     intended = _tree(mask.data)
     repair = donor.modifiers[donor["portrait_repair"]]
     repair.show_viewport = False
@@ -200,12 +200,19 @@ def _measure(donor, mask, surface, ids, width, mm, *, select=False):
     finally:
         repair.show_viewport = True
     with _snapshot(donor) as corrected:
-        fixed = {i: intended.find_nearest(corrected.vertices[i].co)[3] for i in wrong}
-    verified = sorted(i for i, error in fixed.items() if error <= width * .0001)
-    if not verified or (not select and len(verified) != len(ids)):
-        raise ValueError("The wrong-side and corrected projections are not distinct. Inspect the upper lip patch.")
-    return dict(witness_vertices=verified, witness_count=len(verified),
-                wrong_min_mm=min(wrong[i] for i in verified) * mm, wrong_max_mm=max(wrong[i] for i in verified) * mm,
+        fixed = {i: intended.find_nearest(corrected.vertices[i].co)[3] for i in ids}
+    if mode == "select":
+        verified = sorted(i for i in wrong if fixed[i] <= width * .0001)
+    else:
+        verified = sorted(ids)
+    if not verified or any(fixed[i] > width * .0001 for i in verified):
+        raise ValueError("The corrected witnesses must land on the intended upper lip patch.")
+    wrong_ids = sorted(wrong.keys() & set(verified))
+    if mode == "demonstrate" and wrong_ids != verified:
+        raise ValueError("The unrestricted pass did not reproduce every opposing-lip hit.")
+    misses = [wrong[i] * mm for i in wrong_ids]
+    return dict(witness_vertices=verified, witness_count=len(verified), wrong_count=len(wrong_ids),
+                wrong_vertices=wrong_ids, wrong_min_mm=min(misses, default=None), wrong_max_mm=max(misses, default=None),
                 corrected_max_mm=max(fixed[i] for i in verified) * mm)
 
 
@@ -248,7 +255,7 @@ def transfer(sculpt, target):
     donor["portrait_repair"] = repair.name
     protected = set()
     with _snapshot(target) as clean:
-        measured = _measure(donor, mask, surface, list(seeds), width, mm, select=True)
+        measured = _measure(donor, mask, surface, list(seeds), width, mm, mode="select")
         rejected = sorted(seeds.keys() - set(measured["witness_vertices"]))
         if rejected:
             for i in rejected:
@@ -284,6 +291,7 @@ def transfer(sculpt, target):
     target["portrait_mask"] = mask
     target["portrait_cage_topology"] = _topology(target.data)
     donor["portrait_level_topology"] = _topology(donor.data)
+    donor["portrait_witness_vertices"] = report["witness_vertices"]
     for obj in (donor, mask):
         obj.hide_set(True)
         obj.hide_render = True
@@ -349,19 +357,23 @@ def rerun(sculpt, target):
     mr = target.modifiers.get(target["portrait_multires"])
     if not mr or list(target.modifiers) != [mr] or mr.type != "MULTIRES" or not mr.show_viewport:
         raise ValueError("Restore the target's active portrait Multires modifier before rebaking.")
+    ids = sorted(_group_ids(donor, WITNESSES))
+    if ids != list(donor.get("portrait_witness_vertices", ids)):
+        raise ValueError("Restore the original upper-lip witness group before rebaking.")
     with _snapshot(sculpt) as source:
         if _topology(source) != mask["portrait_source_topology"]:
             raise ValueError("The sculpt topology changed. Build a new transfer to locate the current lip surface.")
         source.transform(target.matrix_world.inverted() @ sculpt.matrix_world)
         surface = _tree(source)
         vertices, triangles = _patch_geometry(source, set(mask["portrait_source_faces"]))
+        if mask.data.users > 1:
+            mask.data = mask.data.copy()
         mask.data.clear_geometry()
         mask.data.from_pydata([source.vertices[i].co for i in vertices], [], triangles)
         mask.data.update()
         mask["portrait_patch_topology"] = _topology(mask.data)
-    ids = _group_ids(donor, WITNESSES)
     mr.levels = mr.total_levels
-    report = _measure(donor, mask, surface, ids, width, mm)
+    report = _measure(donor, mask, surface, ids, width, mm, mode="rerun")
     with _snapshot(donor) as projected, _snapshot(target) as current:
         if _topology(current) != donor["portrait_level_topology"]:
             raise ValueError("The target topology or its Multires level changed. Build a new transfer.")
@@ -372,6 +384,8 @@ def rerun(sculpt, target):
         with _snapshot(target) as previous:
             if _folded_vertices(previous, current):
                 raise ValueError("The local correction folds the lip. Reduce the sculpt edit or revise the cage.")
+        if target.data.users > 1:
+            target.data = target.data.copy()
         report["reshape_max_mm"] = _reshape(target, current, width) * mm
         with _snapshot(target) as baked:
             delta = np.linalg.norm(_coords(baked) - old, axis=1) * mm

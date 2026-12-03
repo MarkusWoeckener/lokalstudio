@@ -20,7 +20,7 @@ SOURCE = {
     "mouth_corner": (.01870, -.11024, .18732),
     "nose_wing": (.01148, -.11852, .21028),
     "nose_tip": (0, -.13064, .21665),
-    "cheek": (.03528, -.09644, .22685),
+    "cheek": (.052, -.083, .221),
     "eye_inner": (.01317, -.09897, .24088),
     "eye_outer": (.03867, -.09293, .23960),
     "nose_root": (0, -.11171, .25065),
@@ -53,7 +53,7 @@ def mask_sections(path):
     high = mask.shape[1] - np.argmax(mask[rows, ::-1], axis=1)
     # Broad envelopes constrain cranium, jaw and neck. Fine protrusions are
     # localized later by landmarks rather than swept around an entire section.
-    length = max(1, round(mask.shape[0] * .025))
+    length = max(1, round(mask.shape[0] * .085))
     kernel = np.exp(-.5 * (np.arange(-length, length + 1) / max(1, length / 2)) ** 2)
     kernel /= kernel.sum()
     curves = []
@@ -87,35 +87,64 @@ def fitted_coordinates(plan):
     source = [mask_sections(STUDY / f"{view}.png")[1] for view in ("front", "profile")]
     frame = height * np.array([measured[0][0], measured[1][0], 1.0])
     landmarks = point_map(plan, frame)
-    vertical = ["chin", "lip_seam", "nose_tip", "eye_inner"]
-    old_levels = np.array([SCAN_MIN[2], *(SOURCE[k][2] for k in vertical), SCAN_MAX[2]])
-    new_levels = [0.0, *(landmarks[k][2] for k in vertical), height]
-    if np.any(np.diff(new_levels) < 0) or landmarks["eye_outer"][0] <= landmarks["eye_inner"][0]:
-        raise ValueError("Check chin, lip, nose and eye heights and the image-right eye corners.")
-
-    # A face cast can end at the chin. Extend the face scale below it and cut
-    # the unused neck at the project baseline instead of flattening the neck.
-    cut_neck = new_levels[1] < .36 * height
+    chin = landmarks["chin"][2]
+    eye = landmarks["eye_inner"][2]
+    if not chin < landmarks["lip_seam"][2] < landmarks["nose_tip"][2] < eye:
+        raise ValueError("Check chin, lip, nose and eye heights.")
+    if landmarks["eye_outer"][0] <= landmarks["eye_inner"][0]:
+        raise ValueError("Use the corners of the image-right eye.")
+    old_levels = [SCAN_MIN[2], SOURCE["chin"][2], SOURCE["eye_inner"][2], SCAN_MAX[2]]
+    new_levels = [0., chin, eye, height]
+    cut_neck = chin < .36*height
     if cut_neck:
-        scale = (new_levels[3] - new_levels[1]) / (old_levels[3] - old_levels[1])
-        if scale <= 0:
-            raise ValueError("The nose tip must be above the chin.")
-        new_levels[0] = new_levels[1] - (old_levels[1]-old_levels[0])*scale
+        scale = (eye-chin)/(old_levels[2]-old_levels[1])
+        new_levels[0] = chin - (old_levels[1]-old_levels[0])*scale
+
+    # Use the brow-to-forehead span to establish the width and depth of the
+    # cranium. A nose tip determines anterior depth only at the nose. Expanding
+    # every point at that height would imprint a horizontal ridge across the ears.
+    def section(curves, fraction):
+        return np.array([np.interp(fraction, np.linspace(0,1,len(line)),line) for line in curves])
+    heights = np.linspace(.25,.28,7)
+    old_rows = (heights-SCAN_MIN[2])/(SCAN_MAX[2]-SCAN_MIN[2])
+    new_rows = np.interp(heights,old_levels,new_levels)/height
+    scales = []
+    for axis in (0,1):
+        scan_bounds = section(source[axis],old_rows)*(SCAN_MAX[axis]-SCAN_MIN[axis])+SCAN_MIN[axis]
+        portrait_bounds = (section(measured[axis][1],new_rows)-.5)*frame[axis]
+        if axis == 0:
+            factors = (portrait_bounds[1]-portrait_bounds[0])/(scan_bounds[1]-scan_bounds[0])
+        else:
+            factors = (portrait_bounds[1]-landmarks["nose_root"][1])/(scan_bounds[1]-SOURCE["nose_root"][1])
+        scales.append(np.median(factors))
 
     def envelope(points):
         old = (points - SCAN_MIN) / (SCAN_MAX - SCAN_MIN)
         z = np.interp(points[:, 2], old_levels, new_levels)
         result = np.empty_like(old)
+        crown = np.clip((points[:,2]-.268)/.041,0,1)
+        neck = np.clip((.15-points[:,2])/.05,0,1) if chin>.16*height else 0
+        blend = np.maximum(crown,neck)
+        blend = blend**2*(3-2*blend)
         for axis in (0, 1):
-            template = source[axis]
-            project = measured[axis][1]
-            lo, hi = [np.interp(old[:, 2], np.linspace(0, 1, len(r)), r) for r in template]
-            left, right = [np.interp(z / height, np.linspace(0, 1, len(r)), r) for r in project]
-            u = .5 + (old[:, axis] - (lo+hi)/2) / np.maximum(hi - lo, .08)
-            result[:, axis] = (left + u * (right - left) - .5) * frame[axis]
-        result[:, 2] = z
+            lo, hi = section(source[axis], old[:,2])
+            left, right = section(measured[axis][1], z/height)
+            u = .5 + (old[:,axis]-(lo+hi)/2)/np.maximum(hi-lo,.08)
+            contour = (left+u*(right-left)-.5)*frame[axis]
+            cranial = (points[:,axis]-SOURCE["nose_root"][axis])*scales[axis]+landmarks["nose_root"][axis]
+            result[:,axis] = cranial + blend*(contour-cranial)
+        result[:,2] = z
         return result
 
+    # Masks cut on a diagonal have a straight posterior contour up to the
+    # occiput. Trim the unobserved volume along it instead of collapsing the ear.
+    rear_cut = None
+    if chin < .16*height:
+        rows = np.linspace(.12,.42,20)
+        back = (section(measured[1][1],rows)[1]-.5)*frame[1]
+        gradient, intercept = np.polyfit(rows*height,back,1)
+        if gradient > .7 and np.max(np.abs(back-(gradient*rows*height+intercept))) < .018*height:
+            rear_cut = (intercept, gradient)
     # A smooth, local radial displacement in template space keeps adjacent lip
     # surfaces coherent. Landmarks belong to the project; the back of the head
     # remains governed by its two silhouettes.
@@ -131,6 +160,23 @@ def fitted_coordinates(plan):
                 dest[0] = 2 * landmarks["nose_root"][0] - dest[0]
             anchors.append(a)
             offsets.append(dest - envelope(a[None, :])[0])
+    # The malar landmark lies outside the orbit. Carry the orbital margin with
+    # its measured corners so moving the cheek cannot pull the lower lid back
+    # into the head. Local depth comes from the anatomical prior.
+    inner, outer = landmarks["eye_inner"], landmarks["eye_outer"]
+    start, end = np.array(SOURCE["eye_inner"]), np.array(SOURCE["eye_outer"])
+    orbital_scale = (outer[0]-inner[0]) / (end[0]-start[0])
+    for origin in [(.017,-.099,.232),(.027,-.099,.229),(.038,-.094,.229),
+                   (.026,-.106,.258),(.038,-.098,.260),(.047,-.085,.245)]:
+        origin = np.array(origin)
+        t = (origin[0]-start[0]) / (end[0]-start[0])
+        destination = inner + t*(outer-inner) + orbital_scale*(origin-start-t*(end-start))
+        for sign in (np.ones(3),mirror):
+            a = sign*origin
+            dest = destination.copy()
+            if sign[0]<0:dest[0]=2*landmarks["nose_root"][0]-dest[0]
+            anchors.append(a)
+            offsets.append(dest-envelope(a[None,:])[0])
     # The envelope already measures the scalp, neck and occiput. Hold these
     # regions while fitting the facial surface with a 3D polyharmonic spline.
     for z in (.01, .105, .163, .235, .295, .33):
@@ -149,7 +195,7 @@ def fitted_coordinates(plan):
         distance = np.linalg.norm(points[:,None]-anchors,axis=2)
         homogeneous = np.column_stack((np.ones(len(points)),points))
         return envelope(points) + distance @ weights[:-4] + homogeneous @ weights[-4:]
-    return fit, landmarks, cut_neck
+    return fit, landmarks, cut_neck, rear_cut
 
 
 def edge_faces(faces):
@@ -184,7 +230,7 @@ def open_eyes(obj, points, faces, groups, sockets, markers):
     links = edge_faces(faces)
     excluded = set()
     vertices = list(points)
-    new_faces = []
+    new_faces, material_ids = [], []
     for side, socket in sockets.items():
         cycle = socket_cycle(obj.data, socket)
         border = {tuple(sorted(pair)) for pair in zip(cycle, (*cycle[1:], cycle[0]))}
@@ -221,31 +267,54 @@ def open_eyes(obj, points, faces, groups, sockets, markers):
             rim.append((1-t)*inner + t*outer + bulge * (lids[0 if first else 1] - (inner+outer)/2))
         rim = np.array(rim)
         centre = np.mean(lids, axis=0)
-        centre[1] -= width * .045
+        centre[1] -= width * .08
+        radial = rim - centre
+        radius = np.linalg.norm(radial[:, [0,2]], axis=1)
+        # The top and bottom lids cover part of the iris. Bound its circular
+        # outline by the actual opening instead of painting an eye on a closed lid.
+        iris_fraction = np.minimum(.97, .19*width / np.maximum(radius, width*.005))
+        pupil_fraction = np.minimum(.70*iris_fraction, .075*width / np.maximum(radius,width*.005))
+        def globe(fraction):
+            f = np.broadcast_to(fraction, radius.shape)[:, None]
+            surface = centre + f * radial
+            surface[:, 1] -= width*.035*(1 - f[:,0]**2)
+            return surface
+        margin = globe(.95)
+        margin[:, 1] += width*.023
+        lid_plane = .48*points[cycle] + .52*rim
+        lid_roll = .15*points[cycle] + .85*rim
+        lid_roll[:, 1] -= width*.043
         previous = cycle
-        for layer, coords in [
-                ("plane", .50 * points[cycle] + .50 * rim),
-                ("rim", rim),
-                ("margin", centre + .93 * (rim - centre) + [0, width*.018, 0]),
-                ("eye", centre + .58 * (rim - centre) - [0, width*.022, 0])]:
+        for layer, coords, material in [
+                ("plane", lid_plane, 0), ("roll", lid_roll, 0), ("rim", rim, 0),
+                ("margin", margin, 0), ("iris", globe(iris_fraction), 1),
+                ("pupil", globe(pupil_fraction), 2)]:
             ring = list(range(len(vertices), len(vertices) + len(cycle)))
             vertices.extend(coords)
-            new_faces.extend([a, b, d, c] for a,b,c,d in zip(previous, previous[1:]+previous[:1],ring,ring[1:]+ring[:1]))
+            new_faces.extend([a, b, d, c] for a,b,c,d in zip(previous, previous[1:]+previous[:1],
+                                                                 ring,ring[1:]+ring[:1]))
+            material_ids.extend([material]*len(cycle))
             previous = ring
             if layer == "rim":
                 groups[f"Eye {side} - rim"] = ring
         pole = len(vertices)
-        vertices.append(centre - [0, width*.03, 0])
+        vertices.append(centre - [0, width*.035, 0])
         new_faces.extend([a, b, pole] for a,b in zip(previous, previous[1:]+previous[:1]))
-    return vertices, [f for i,f in enumerate(faces) if i not in excluded] + new_faces
+        material_ids.extend([3]*len(cycle))
+    retained = [f for i,f in enumerate(faces) if i not in excluded]
+    return vertices, retained + new_faces, [0]*len(retained) + material_ids
 
 
-def make_mesh(name, coords, faces, groups=None):
+def make_mesh(name, coords, faces, groups=None, materials=(), material_ids=None):
     used = np.unique(np.concatenate(faces))
     remap = np.full(len(coords), -1)
     remap[used] = np.arange(len(used))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(np.asarray(coords)[used].tolist(), [], [remap[list(f)].tolist() for f in faces])
+    for material in materials:
+        mesh.materials.append(material)
+    if material_ids is not None:
+        mesh.polygons.foreach_set("material_index", np.array(material_ids,dtype=np.int32))
     bm = bmesh.new()
     try:
         bm.from_mesh(mesh)
@@ -281,16 +350,20 @@ def ordered_sockets(cage, groups):
     return sockets
 
 
-def trim_neck(mesh):
+def trim_mesh(mesh, plane_co, plane_no):
     bm = bmesh.new()
     try:
         bm.from_mesh(mesh)
+        crease = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge")
         cut = bmesh.ops.bisect_plane(
-            bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=(0, 0, 0),
-            plane_no=(0, 0, 1), dist=1e-8, clear_inner=True)
+            bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=plane_co,
+            plane_no=plane_no, dist=1e-8, clear_inner=True)
         border = [item for item in cut["geom_cut"] if isinstance(item, bmesh.types.BMEdge)
                   and item.is_valid and item.is_boundary]
         if border:
+            # Keep a planar cast cut planar across Catmull-Clark and Multires.
+            for edge in border:
+                edge[crease] = 1.0
             caps = bmesh.ops.holes_fill(bm, edges=border)["faces"]
             bmesh.ops.triangulate(bm, faces=caps)
         bm.to_mesh(mesh)
@@ -301,7 +374,7 @@ def trim_neck(mesh):
 
 def build(plan, blockout_path):
     """Return independent, co-registered blockout, dense sculpt and editable cage."""
-    fit, markers, cut_neck = fitted_coordinates(plan)
+    fit, markers, cut_neck, rear_cut = fitted_coordinates(plan)
     with np.load(blockout_path, allow_pickle=False) as figure:
         block = make_mesh("Blockout", figure["vertices"], figure["faces"])
     credit = bpy.data.texts.new("Portrait source credits")
@@ -315,16 +388,25 @@ def build(plan, blockout_path):
     groups = {g.name: [v.index for v in cage.data.vertices if any(a.group==g.index for a in v.groups)]
               for g in cage.vertex_groups}
     sockets = ordered_sockets(cage, groups)
+    materials = []
+    for name, gray in [("Portrait clay", .63), ("Sclera", .80), ("Iris", .20), ("Pupil", .035)]:
+        material = bpy.data.materials.new(name)
+        material.diffuse_color = (gray,gray,gray,1.)
+        materials.append(material)
     portraits = []
     for template, label in [(reference, "Sculpt"), (cage, "Target")]:
         coords = fit(np.array([v.co[:] for v in template.data.vertices]))
         faces = [p.vertices[:] for p in template.data.polygons]
         active_groups = dict(groups) if template == cage else {}
+        material_ids = None
         if "upper_lid" in markers and markers["upper_lid"][2] > markers["lower_lid"][2]:
-            coords, faces = open_eyes(template, coords, faces, active_groups, sockets, markers)
-        obj = make_mesh(label, coords, faces, active_groups)
+            coords, faces, material_ids = open_eyes(template, coords, faces, active_groups, sockets, markers)
+        obj = make_mesh(label, coords, faces, active_groups, materials, material_ids)
         if cut_neck:
-            trim_neck(obj.data)
+            trim_mesh(obj.data, (0,0,0), (0,0,1))
+        if rear_cut:
+            intercept, gradient = rear_cut
+            trim_mesh(obj.data, (0,intercept,0), (0,-1,gradient))
         portraits.append(obj)
     sculpt, target = portraits
     sub = sculpt.modifiers.new("Sculpt sampling", 'SUBSURF')

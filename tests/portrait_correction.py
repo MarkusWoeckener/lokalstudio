@@ -36,6 +36,14 @@ def edit(path):
         sculpt.data.vertices[index].co.z += step
     sculpt.data.update()
     scene["test_lip_step"] = step
+    note = bpy.data.curves.new("Artist note", "FONT")
+    note.body = "Portrait working copy"
+    scene.collection.objects.link(bpy.data.objects.new("Artist note", note))
+    linked = target.copy()
+    linked.name = "Artist linked target"
+    scene.collection.objects.link(linked)
+    linked.hide_render = True
+    linked.hide_set(True)
     bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True)
 
 
@@ -53,6 +61,8 @@ def check(edited):
     misses = [intended.find_nearest(after[i])[3] for i in ids]
     assert max(misses) < target.dimensions.z * .00003, "The baked witnesses missed the upper lip."
     step = scene["test_lip_step"]
+    assert not scene.objects["Artist note"].hide_render
+    assert scene.objects["Artist linked target"].data != target.data
     bpy.ops.wm.open_mainfile(filepath=str(edited))
     before = coordinates(bpy.context.scene["portrait_target"])
     delta = np.linalg.norm(after - before, axis=1)

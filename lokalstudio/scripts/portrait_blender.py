@@ -68,7 +68,7 @@ def add_camera(scene, name, angle, plan, blockout):
     return obj
 
 
-def render_stages(scene, stages, output):
+def comparison_settings(scene):
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.render.resolution_x = scene.render.resolution_y = 512
     scene.render.resolution_percentage = 100
@@ -77,17 +77,29 @@ def render_stages(scene, stages, output):
     scene.render.image_settings.color_mode = "RGBA"
     scene.display.shading.color_type = "MATERIAL"
     scene.display.shading.light = "STUDIO"
+
+
+def render_stages(scene, stages, output):
+    comparison_settings(scene)
     for label, subject in stages.items():
         for obj in scene.objects:
-            if obj.type == "MESH":
+            if obj.type != "CAMERA":
                 obj.hide_render = obj != subject
                 obj.hide_set(obj != subject)
         for view in ("front", "profile", "oblique"):
             scene.camera = scene.objects["Portrait camera " + view]
             scene.render.filepath = str(output / f"{label}-{view}.png")
             bpy.ops.render.render(write_still=True)
+
+
+def show_finished_target(scene, target):
+    comparison_settings(scene)
+    scene.camera = scene.objects["Portrait camera oblique"]
     scene.render.filepath = "//"
-    target = stages["target"]
+    for obj in scene.objects:
+        if obj.type == "MESH":
+            obj.hide_render = obj != target
+            obj.hide_set(obj != target)
     bpy.ops.object.select_all(action="DESELECT")
     target.select_set(True)
     bpy.context.view_layer.objects.active = target
@@ -118,8 +130,11 @@ def main(args):
             img.pack()
             img.use_fake_user = True
         projection = transfer(sculpt, target)
+        show_finished_target(scene, target)
     elif operation in ("rerun", "rebuild"):
         scene = bpy.context.scene
+        if bpy.context.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
         if not all(scene.get("portrait_" + key) for key in ("blockout", "sculpt", "target")):
             raise ValueError("Choose the saved project portrait containing the blockout, sculpt and target.")
         blockout, sculpt, target = (scene["portrait_" + key] for key in ("blockout", "sculpt", "target"))
@@ -131,6 +146,9 @@ def main(args):
         raise ValueError("Unknown portrait operation.")
     loops = check_loops(target)
     geometry = preserve_deformation(target)
+    # Save the deliverable before changing visibility, camera or render settings
+    # for the inspection renders. A failed render stays inside the staging folder.
+    bpy.ops.wm.save_as_mainfile(filepath=str(output / "portrait.blend"), compress=True)
     render_stages(scene, {"blockout": blockout, "sculpt": sculpt, "target": target}, output)
     report = {"operation": operation, "blender": bpy.app.version_string,
               "plan": json.loads(scene["portrait_plan"]), "loops": loops,
@@ -138,7 +156,6 @@ def main(args):
                                    for view in ("front", "profile", "oblique")},
               "geometry": geometry, "projection": projection}
     (output / "portrait.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    bpy.ops.wm.save_as_mainfile(filepath=str(output / "portrait.blend"), compress=True)
 
 
 if __name__ == "__main__":

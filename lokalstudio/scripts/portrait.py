@@ -29,6 +29,8 @@ def read_view(directory, view):
     if silhouette.size != rgba.size:
         raise ValueError("A portrait mask must have the same dimensions as its reference.")
     silhouette = silhouette.point(lambda value: 255 if value >= 128 else 0)
+    if silhouette.getextrema() == (255, 255):
+        raise ValueError(f"The silhouette fills the entire rectangle. Supply a cutout mask for {view['image']}.")
     bounds = silhouette.getbbox()
     if bounds is None or min(bounds[2] - bounds[0], bounds[3] - bounds[1]) < 8:
         raise ValueError("The portrait reference needs a visible subject.")
@@ -75,6 +77,8 @@ def comparison(output):
                 rgba = image.convert("RGBA")
                 if stage != "reference":
                     actual = np.asarray(rgba.getchannel("A")) >= 128
+                    if not actual.any():
+                        raise ValueError(f"The {stage} is invisible in the {view} render. Check its collection and camera.")
                     overlap[view][stage] = round(float((mask & actual).sum() / (mask | actual).sum()), 4)
                 background = Image.new("RGB", rgba.size, "#777777")
                 background.paste(rgba, mask=rgba.getchannel("A"))
