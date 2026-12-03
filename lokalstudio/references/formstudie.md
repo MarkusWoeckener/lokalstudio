@@ -20,6 +20,41 @@ Das Verfahren misst in jeder Höhe die belegten Breiten und Tiefen, verbindet si
 
 Die Rekonstruktion ergibt eine grobe Körperform. Aus zwei Konturen lassen sich weder Muskelverlauf noch Oberflächendetails ableiten. Überdeckte Gliedmaßen sind mehrdeutig, vertauschte Arm- oder Beintiefen können trotz guter Silhouettenwerte plausibel aussehen. Die Schrägansicht hilft, solche Fälle zu erkennen. [Zur Abhängigkeit von Silhouetten und Blickrichtungen](https://doi.org/10.1109/34.273735)
 
+## Ein statisches Gesicht modellieren und retopologisieren
+
+Öffne das [Gesichtsbeispiel in Blender](examples/face-study/face-study.blend). Sichtbar ist das fertige Zielnetz. Die sechs nummerierten Meshes liegen an derselben Stelle. Blende im Outliner mit dem Augensymbol jeweils nur die gewünschte Stufe ein. Für ein Rendering schalte auch die Kamerasymbole der Meshes um. Verwende für alle Stufen dieselbe Kamera Front, Profile oder Oblique.
+
+![Vier Reihen zeigen Referenzscan, Blockout, Sculpt und Zielnetz. Im Profil springt die Nase schon beim Blockout vor. Von vorn reicht derselbe Wulst über beide Wangen. Am Sculpt sind Nasenrücken, Lippen und Wangen einzeln ausgearbeitet.](examples/face-study/comparison.jpg)
+
+### Die Gesichtsform aus drei Ansichten lesen
+
+Die erste Reihe zeigt orthografische Ansichten des Scans von Lee Perry-Smith. Mit den mitgelieferten Masken kannst du **02 Silhouette blockout** erneut bauen. Die Höhe von 0,33687 m ist der für die Büste gewählte Maßstab.
+
+```powershell
+$face = "$skill/references/examples/face-study"
+python "$skill/scripts/formstudie.py" figur --front "$face/front.png" --seite "$face/profile.png" --hoehe 0.33687 --raster 96 --ausgabe arbeit/gesichtsblock
+```
+
+Die Konturen decken sich vorn zu 98,42 % und seitlich zu 98,57 %. Schräg ist trotzdem ein Wulst quer über das Mittelgesicht sichtbar. Stelle bei **03 Sculpt** beide Formschlüssel auf null. Erhöhe zuerst **Primary planes**, dann **Lips, lids and creases**. Die Formstufen beginnen auf der Blockout-Oberfläche und verwenden geglättete, am Scan abgetastete Positionen. Dadurch ist für die Übung auch die Tiefe bekannt.
+
+- **Nase.** Bestimme vorn die Breite anhand der Nasenflügel. Ziehe im Profil Rücken und Spitze vor. Führe die Seitenwand in der Schrägansicht zum inneren Augenwinkel zurück. So bleibt der Vorsprung auf die Nase begrenzt.
+- **Lippen.** Lege Mundwinkel und Lippenspalt von vorn fest. Das Profil zeigt den Vorsprung der Oberlippe und den Rücksprung unter der Unterlippe. Schräg erkennst du, wie schnell das Volumen zu den Mundwinkeln abnimmt. Im geschlossenen Mund bleiben die inneren Kontaktflächen verdeckt.
+- **Wangen.** Verfolge schräg den Richtungswechsel unter dem äußeren Augenwinkel. Führe das Jochbein nach außen und die untere Wange zum Kiefer zurück. Aus der Schattierung von vorn allein bleibt die Tiefe mehrdeutig.
+
+### Zielnetz prüfen und Details übertragen
+
+**04 Target** hat 2.256 Basisflächen. Zweimaliges Un-Subdivide des Quadnetzes des Scans erhält die anatomischen Ringe. Stelle Multires im Ansichtsfenster auf Stufe 0. Hebe im Edit Mode die Auswahl auf, wähle eine Vertexgruppe und klicke auf **Select**. Jeder Lippenring hat 24 verbundene Kanten. Jedes Auge hat einen Lidrand mit 16 und einen äußeren Ring mit 19 Kanten. Die statische Büste bewahrt den Ausdruck des Scans mit geschlossenen Augen und Lippen.
+
+**05 Transfer** ist eine Mesh-Kopie von Stufe 2 des Zielnetzes. Der erste Shrinkwrap verwendet **Nearest Surface Point** auf **03 Sculpt**. Blende **05** allein ein und deaktiviere den zweiten Modifikator im Ansichtsfenster. Die 19 Punkte der Gruppe **Upper lip witnesses** wurden vor der Projektion gezielt zur Gegenseite versetzt. Hebe im Edit Mode die Auswahl auf, wähle die Prüfgruppe mit **Select** und zentriere sie mit **Frame Selected**. Blicke mit aktivierter Röntgenansicht entlang des Lippenspalts. Beide Modifikatoren zeigen ihre Wirkung am Editierkäfig. So folgen die ausgewählten Punkte der Umschaltung. Trotz geringem Abstand zum Sculpt können Punkte der Oberlippe auf der Unterlippe landen.
+
+Schalte den zweiten Shrinkwrap ein. Er wirkt nur auf die Prüfgruppe und verwendet **06 Source mask**, einen zusammenhängenden Ausschnitt der Oberlippe. Alle 19 Punkte liegen wieder weniger als 0,001 mm von der richtigen Fläche entfernt. Beim Fehlversuch waren es 0,31 bis 1,61 mm. Bei einem Lid isolierst du entsprechend das gewünschte Augenlid. An engen Falten behält die Übertragung außerdem die Käfigpositionen bei, wo die Projektion Dreiecke umklappen würde.
+
+![Schnitt nahe der Mundmitte. Derselbe Punkt landet bei freier Projektion auf der unteren Fläche und mit isolierter Quelle wieder auf der oberen.](examples/face-study/lip-section.png)
+
+Zum erneuten Übertragen duplizierst du **05** mit beiden aktiven Modifikatoren und wandelst das Duplikat in ein Mesh um. Blende **04** wieder ein. Wähle das umgewandelte Mesh und anschließend mit Umschalt **04 Target** als aktives Objekt im Object Mode. Stelle die Multires-Ansicht auf Stufe 2 und klicke auf **Reshape**. Im gespeicherten Zielnetz ist das Ergebnis bereits enthalten. Stufe 2 hat 35.656 Flächen. Der mittlere Abstand seiner Punkte zum Sculpt sank von 0,378 mm vor der Übertragung auf 0,0034 mm. In den letzten beiden Vergleichsreihen lassen sich Lippenlinie, Nasenprofil und Wangenkontur direkt vergleichen.
+
+Beispiel und Abbildungen bearbeiten *Infinite, 3D Head Scan* von Lee Perry-Smith. Morgan McGuire und Guedis Cardenas konvertierten die Daten. Keijiro Takahashi bereitete die FBX-Datei auf. [Quelle](https://github.com/keijiro/InfiniteScan/tree/150b6c46ebb6a011b93ed2e0fee9b612df78281b) · [CC BY 3.0 und ursprüngliche Quellenangaben](examples/face-study/License.txt)
+
 ## Eng anliegendes Kleidungsstück
 
 ```powershell
