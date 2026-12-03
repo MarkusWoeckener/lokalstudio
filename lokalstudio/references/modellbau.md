@@ -132,6 +132,18 @@ Ursprung und Richtungen beschreiben die ursprüngliche Requisite in Weltkoordina
 
 Verlauf und Hub sind senkrechte Weltrichtungen. Amplitude und Wellenlänge gelten in Metern. Das Ausgangsnetz braucht genügend Punkte entlang der Welle. Die neue Oberfläche lässt sich anschließend mit der [Passform- und Kollisionsprüfung](passform-engine.md) gegen den Körper und weitere Lagen messen.
 
+## Stoff unter Schwerkraft drapieren
+
+Lege ein einlagiges Kleidungsmesh um einen geschlossenen Körper mit nach außen gerichteten Flächen. Speichere die Szene in der gewünschten Pose und im tatsächlichen Maßstab. Ohne Einheitensystem entspricht eine Blender-Einheit einem Meter. Weise Bund oder Schulterpartie einer Vertex-Gruppe zu. Jedes positive Gewicht fixiert den Punkt vollständig.
+
+~~~json
+{"body":"Dress form","garment":"Skirt","pin_group":"Waist","bending_stiffness":0.1}
+~~~
+
+Speichere den Plan als `soft.json` und starte `python "$skill/scripts/modellbau.py" drape cut.blend soft.json ergebnis`. Der Ausgabeordner muss neu sein. Die Objektnamen beziehen sich auf die aktive Ansichtsebene. Das Kleidungsobjekt muss lokal bearbeitbar sein. Höhere Biegesteifigkeit ergibt beim [Beispielrock](examples/skirt-drape/README.md) breitere Falten.
+
+Öffne `ergebnis/modell.blend` und bearbeite das Kleidungsstück im Edit Mode. Die Szenenkopie enthält die ausgewertete Form samt Modifikatoren als festes Mesh. `befund.json` nennt Restbewegung, Versatz an den Fixpunkten und Eindringtiefe. Bei Überschreitung der Toleranz bleibt das Ergebnis zur Prüfung erhalten, der Befehl endet mit Code 2.
+
 ## GLB durch Rückimport prüfen
 
 Der statische Export berechnet Normalmap-Tangenten auf Blenders Dreieckszerlegung jedes N-Gons. Bei verformbaren N-Gons prüft er den Tangentenraum an einer ausgewerteten Kopie. Die GLB erhält die ursprünglichen Morph-Daten, der Renderer leitet die Tangenten aus den UVs ab. Den gewählten Weg nennt `tangent_export` im Objektbericht.

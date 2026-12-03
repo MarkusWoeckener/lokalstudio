@@ -118,6 +118,18 @@ The model builder corrects inconsistent winding separately on each connected she
 
 Enter the mesh name in `objekt` and the vertex group in `gruppe`. Wave travel (`verlauf`) and displacement (`hub`) are perpendicular world directions. Amplitude and wavelength (`wellenlaenge_m`) are in meters and phase (`phase_grad`) in degrees. The source mesh needs enough vertices along the wave. Use the [fit and collision check](passform-engine.md) to measure the new surface against the body and other layers.
 
+## Drape a garment under gravity
+
+Position a single-layer garment around a closed body with outward-facing normals. Save the scene at the desired pose. Use the scene's real-world scale (one Blender unit is one metre in a unitless scene). Pin the waist, shoulders or another attachment in a vertex group. Every positive group weight fixes that vertex completely. Leave the rest of the cloth free.
+
+~~~json
+{"body":"Dress form","garment":"Skirt","pin_group":"Waist","bending_stiffness":0.1}
+~~~
+
+Run `python "$skill/scripts/modellbau.py" drape cut.blend soft.json result` with a new output folder. The names select objects in the active view layer. Choose a local garment object. Blender simulates its evaluated mesh against the body's current pose. Increasing angular bending stiffness makes the fabric resist folding. The [skirt example](../examples/skirt-drape/README.md) includes the cut, two stiffness settings and both editable results.
+
+Open `result/modell.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `befund.json` reports the frame count, residual motion, maximum pin drift and body penetration. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
+
 ## Verify a GLB by importing it again
 
 The static export computes normal-map tangents on Blender’s tessellation of each N-gon. For deformable N-gons, it checks the tangent frame on an evaluated copy; the GLB keeps the original morph data and the renderer derives tangents from its UVs. See `tangent_export` in the object’s export report.
