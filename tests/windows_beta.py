@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
+from modeling_pipeline import check_model
 
 
 def check_viewer(web):
@@ -61,6 +62,7 @@ def check_package(archive, project):
     print(f"Blender {report['blender']}: frame 1 decoded, PNG 320 x 180. Identical image comparison passed.")
 
     studio("asset", scene, project / "asset", "--glb")
+    check_model(skill / "scripts")
     web = project / "viewer"
     shutil.copytree(skill / "web", web)
     shutil.copy2(project / "asset/modell.glb", web)

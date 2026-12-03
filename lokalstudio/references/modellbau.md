@@ -20,9 +20,27 @@
 }
 ~~~
 
-Weitere Teilkörper mit `vereinigen` benötigen einen Anschluss am bisherigen Bauteil. Für Nuten und Öffnungen mit `abziehen` muss der Schnitt tatsächlich Material abtragen. Die Prüfung kontrolliert die Volumenänderung, einen zusammenhängenden Körper, konsistente geschlossene Kanten und Flächen positiver Größe. Der Endstand enthält editierbare Fasen und gewichtete Normalen. Für mehrere gesonderte Gehäuseteile eigene Aufträge verwenden.
+Weitere Teilkörper mit `vereinigen` benötigen einen Anschluss am bisherigen Bauteil. Für Nuten und Öffnungen mit `abziehen` muss der Schnitt tatsächlich Material abtragen. Die Prüfung kontrolliert die Volumenänderung, eine äußere Schale, eingeschlossene Hohlräume, konsistente geschlossene Kanten und Flächen positiver Größe. Der fertige Atlas umfasst auch die Fasen. Ein UV-Transfermodifikator hält Fasen und gewichtete Normalen editierbar. Ändert eine Bearbeitung die Flächenverbindungen, das Modell aus dem Plan neu erzeugen. Für mehrere gesonderte Gehäuseteile eigene Aufträge verwenden.
 
 `--zwischenansichten` speichert jeden Bauzustand in einer eigenen Blender-Datei. Vier orthografische Ansichten zeigen jeweils dieselbe Position, Blickrichtung und Bildgröße, einschließlich der Endfassung nach Fase und Normalen. So lässt sich prüfen, in welchem Bauabschnitt eine sichtbare Abweichung entstanden ist.
+
+### Automatische Flächenausrichtung
+
+Der Modellbau korrigiert die Ausrichtung je zusammenhängender Schale. Außenflächen weisen nach außen, Wände eines eingeschlossenen Hohlraums in den Hohlraum. Der Befund nennt die Zahl der korrigierten Flächen und mehrdeutige Schalen. Sich schneidende Schalen und nicht mannigfaltige Kanten benötigen eine Modellierungsentscheidung. Bei offenen Flächen im Atlas-Bake lässt sich die Vorderseite über die Objekteigenschaft `front_direction` als lokale Richtung vorgeben, etwa `[0, 0, 1]`. Bei mehrdeutiger Vorderseite bleibt die vorhandene Ausrichtung erhalten. Die abschließende Prüfung kontrolliert Ecknormalen, bewahrt gestaltete Schattierung und scharfe Kanten und prüft die Tangenten auf der UV-Ebene des Normalen-Bakes.
+
+## Eigene Modelle fertigstellen
+
+Querschnitts- und Faltenmodellierung schreiben Topologie, Orientierung, Atlasvarianten und Schattierung in `befund.json`. Der Querschnittsplan akzeptiert unter `topologie` Toleranzen in Metern für Abmessungen (`mass_m`), Oberfläche (`oberflaeche_m`) und Silhouette (`silhouette_m`). Optional setzt `atlasgroesse` die Seitenlänge der Textur in Pixeln (Standard 512) und `texeldichte` die Zielauflösung in Pixeln pro Meter. Im Faltenplan gibt `pruefframes` die Posen für die Verformungsprüfung an. `vorderseite` beschreibt eine bekannte Vorderseite in lokalen Meshkoordinaten.
+
+In einem eigenen Blender-Hintergrundskript das Verzeichnis `scripts` des installierten Skills in den Python-Importpfad aufnehmen. Nach dem Erzeugen des Objekts und seiner Materialien den gemeinsamen Modellbauschritt vor dem Speichern aufrufen. Die zurückgegebenen Messwerte gehören in den Modellbericht.
+
+~~~python
+from model_surface import finish_model
+
+bericht = finish_model(obj, size=1024)
+~~~
+
+Bei Rigs und Formschlüsseln bleiben die Modellierungsschleifen erhalten. Für Animationen repräsentative Frames angeben, etwa `frames=[1, 12]`. Ändert eine Animation die Flächenverbindungen, den Atlas für die neue Topologie erzeugen. Vorhandene Texturen behalten ihre Quell-UVs. Der Bericht nennt die zusätzliche UV-Ebene für das Backen.
 
 ## Requisite am Handanker
 
@@ -48,12 +66,16 @@ Verlauf und Hub sind senkrechte Weltrichtungen. Amplitude und Wellenlänge gelte
 
 ## GLB durch Rückimport prüfen
 
+Der statische Export berechnet Normalmap-Tangenten auf Blenders Dreieckszerlegung jedes N-Gons. Bei verformbaren N-Gons prüft er den Tangentenraum an einer ausgewerteten Kopie. Die GLB erhält die ursprünglichen Morph-Daten, der Renderer leitet die Tangenten aus den UVs ab. Den gewählten Weg nennt `tangent_export` im Objektbericht.
+
+Verwendet ein Material eine abweichende UV-Basis für die Normalmap oder ist die Basis im Knotennetz mehrdeutig, berechnet der Renderer die Tangenten für die gesamte GLB anhand der exportierten Texturkoordinaten je Material. Unter `tangent_export` nennt der Exportbericht die auslösenden Objekte und Gründe.
+
 ~~~powershell
 python "$skill/scripts/studio.py" asset quelle.blend arbeit/export --prefix Messgerät --glb --views
 python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --objekt Messgerät
 ~~~
 
-Jedes erwartete Mesh mit eigenem `--objekt` angeben. Der Test öffnet die GLB in einer leeren Blender-Szene. Er vergleicht Objektbestand, Weltursprünge, Dreieckszahl je Material, räumliche Eckpunkte in beiden Richtungen, Dreiecksorientierung und UVs an den Ecken. `--toleranz` gilt in Blender-Einheiten, voreingestellt 0,00001. Für die Flächennormalen gilt etwa ein Grad. Die Materialprüfung vergleicht direkt angebundene Principled-Basiskanäle, Konstanten und Bildinhalte unterstützter Farb-, Normalen- und Metall/Rauheitskarten mit 8-Bit-Präzision. Ein abweichender Kanal oder ein ungeklärtes Knotennetz erscheint als Befund. Der Status 2 kennzeichnet einen abgeschlossenen Vergleich mit Abweichung. Geprüft wird die statische Geometrie im aktuellen Frame. Erscheinungsbild im Zielrenderer und Animation benötigen eigene Abnahmen.
+Jedes erwartete Mesh mit eigenem `--objekt` angeben. Der Test öffnet die GLB in einer leeren Blender-Szene. Er vergleicht Objektbestand, Weltursprünge, Dreieckszahl je Material, räumliche Eckpunkte in beiden Richtungen, Dreiecksorientierung und UVs an den Ecken. `--toleranz` gilt in Blender-Einheiten, voreingestellt 0,00001. Für die tatsächlichen Ecknormalen im Weltraum und die Dreiecksorientierung gilt ein Grad Toleranz. Der Befund nennt unter `max_ecknormalen_winkel_grad` den größten gemessenen Winkel je Vergleichsrichtung. Die Materialprüfung vergleicht direkt angebundene Principled-Basiskanäle, Konstanten und Bildinhalte unterstützter Farb-, Normalen- und Metall/Rauheitskarten mit 8-Bit-Präzision. Ein abweichender Kanal oder ein ungeklärtes Knotennetz erscheint als Befund. Der Status 2 kennzeichnet einen abgeschlossenen Vergleich mit Abweichung. Geprüft wird die statische Geometrie im aktuellen Frame. Erscheinungsbild im Zielrenderer und Animation benötigen eigene Abnahmen.
 
 ## Quellenvorrang im Modellplan
 

@@ -205,6 +205,7 @@ def main():
     prop.add_argument("--radius", type=float, default=.040, help="Outer radius in metres")
     prop.add_argument("--hoehe", type=float, default=.095, help="Height in metres")
     prop.add_argument("--bohrung", type=float, default=.010, help="Bore radius in metres")
+    prop.add_argument("--konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
     for parser in (sheets,fig,dress,prop,outlines):
         parser.add_argument("--ausgabe", required=True)
     args = cli.parse_args()
@@ -233,7 +234,7 @@ def main():
             if not all(math.isfinite(v) for v in (args.bohrung,args.radius,args.hoehe)) or not (
                     0 < args.bohrung < .45*args.radius and args.hoehe > 0):
                 raise ValueError("Choose a positive height and a bore radius greater than 0 and below 45 percent of the outer radius.")
-            run_blender("formstudie_blender.py", [args.op,staging,args.radius,args.hoehe,args.bohrung])
+            run_blender("formstudie_blender.py", [args.op,staging,args.radius,args.hoehe,args.bohrung,args.konturfehler])
         staging.rename(target)
     print(target)
 

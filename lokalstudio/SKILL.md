@@ -34,6 +34,8 @@ Keep `$skill` set as above and run the examples in PowerShell from the chosen pr
 
 ## Select a workflow
 
+When writing a project-specific Blender model generator, [finish each generated mesh](references/en/modellbau.md#finish-a-custom-model) before saving. The modeling commands below apply their built-in checks automatically.
+
 The numbers match the project’s production areas. Keep German command names, configuration keys and material IDs as shown.
 
 For drawings, character sheets or marked screenshots, [align and weight the reference views](references/en/modellplanung.md#multi-view-references) first. Identify the view that governs each feature and check visible deviations before approval. The [storage-jar tutorial](references/en/storage-jar/tutorial.md) walks through a model based on a dimensioned drawing.

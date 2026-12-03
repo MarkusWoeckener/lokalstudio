@@ -10,6 +10,12 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mesh_topology import preserve_deformation, ring_segments
+from mesh_normals import orient_faces
+from model_surface import finish_surface
+
+
 def object_from_mesh(name, vertices, faces, color):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
@@ -48,20 +54,21 @@ def describe(obj):
 
 
 def spool(data):
-    radius, h, bore = map(float,data)
+    radius, h, bore, contour_error = map(float, data)
     bevel = min(radius*.055, h*.035)
     profile = [(bore+bevel,0),(radius-bevel,0),(radius,bevel),(radius,h*.11-bevel),
                (radius-bevel,h*.11),(.54*radius,h*.11),(.50*radius,h*.11+bevel),
                (.50*radius,h*.89-bevel),(.54*radius,h*.89),(radius-bevel,h*.89),
                (radius,h*.89+bevel),(radius,h-bevel),(radius-bevel,h),(bore+bevel,h),
                (bore,h-bevel),(bore,bevel)]
-    sides = 72
+    sides = ring_segments(radius, contour_error)
     vertices = [(r*math.cos(2*math.pi*j/sides), r*math.sin(2*math.pi*j/sides), z)
                 for r,z in profile for j in range(sides)]
     rings = len(profile)
     quads = [[i*sides+j, i*sides+(j+1)%sides, ((i+1)%rings)*sides+(j+1)%sides,
               ((i+1)%rings)*sides+j] for i in range(rings) for j in range(sides)]
     obj = object_from_mesh("Spule",vertices,quads,(.27,.115,.052))
+    orientation = orient_faces(obj.data)
     uv = obj.data.uv_layers.new(name="Abwicklung")
     lengths = [0]
     for i in range(rings):
@@ -71,7 +78,14 @@ def spool(data):
         s,t = lengths[i]/lengths[-1],lengths[i+1]/lengths[-1]
         for loop, coord in zip(poly.loop_indices, [(j/sides,s),((j+1)/sides,s),((j+1)/sides,t),(j/sides,t)]):
             uv.data[loop].uv = coord
-    return obj, {"bohrungsdurchmesser_m":bore*2, "umfangssegmente":sides}
+    triangles = 2*rings*sides
+    # Cardinal vertices preserve all three dimensions. Radial sagitta bounds the
+    # distance to the ideal lathe surface and its orthographic projection.
+    sagitta = 2*radius*math.sin(math.pi/(2*sides))**2
+    return obj, {"bohrungsdurchmesser_m":bore*2, "umfangssegmente":sides, "orientierung":orientation,
+                 "topologie":{"entscheidung":"profil_generiert", "dreiecke_nach":triangles,
+                              "konturvorgabe_m":contour_error, "oberflaechen_schranke_m":sagitta,
+                              "silhouetten_schranke_m":sagitta, "mass_m":0}}
 
 
 def torso_band(bm, low, high):
@@ -179,6 +193,11 @@ def main():
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.context.view_layer.update()
+    if "topologie" not in extra:
+        extra["topologie"] = preserve_deformation(obj)
+    if "orientierung" not in extra:
+        extra["orientierung"] = orient_faces(obj.data)
+    extra.update(finish_surface(obj))
     report = {**describe(obj), **extra, "blender":bpy.app.version_string}
     bpy.ops.wm.save_as_mainfile(filepath=str(out/"modell.blend"),copy=True)
     (out/"modellpruefung.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")

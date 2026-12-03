@@ -11,6 +11,11 @@ import bpy
 from mathutils import Matrix, Vector, kdtree
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mesh_normals import orient_faces
+from mesh_topology import optimize_static
+from model_surface import finish_model, finish_surface
+
 
 def vec(value, size):
     if len(value) != size or not all(math.isfinite(v) for v in value):
@@ -94,9 +99,12 @@ def loft(piece):
     return obj
 
 
-def valid_body(stats):
+def valid_body(stats, orientation):
+    shells = orientation["shells"]
     return (
-        stats["inseln"] == 1
+        all(shell["closed"] and not shell["ambiguous"] for shell in shells)
+        and sum(shell["cavity"] is False for shell in shells) == 1
+        and stats["inseln"] == len(shells)
         and stats["volumen"] > 0
         and stats["offene_oder_inkonsistente_kanten"] == 0
         and stats["nullflaechen"] == 0
@@ -118,8 +126,9 @@ def build(plan, dest):
         if op not in ("vereinigen", "abziehen") or (base is None and op != "vereinigen"):
             raise ValueError("Start with a base solid, then add or subtract solids.")
         obj = loft(piece)
+        orientation = orient_faces(obj.data)
         piece_stats = geometry(obj)
-        if not valid_body(piece_stats):
+        if not valid_body(piece_stats, orientation):
             raise ValueError("Invalid base solid: " + piece["name"])
         if base is None:
             base = obj
@@ -133,14 +142,15 @@ def build(plan, dest):
             bpy.context.view_layer.objects.active = base
             bpy.ops.object.modifier_apply(modifier=mod.name)
             bpy.data.objects.remove(obj, do_unlink=True)
+            orientation = orient_faces(base.data)
             bpy.context.view_layer.update()
             stats = geometry(base)
             volume_change = (stats["volumen"] - prev) * (1 if op == "vereinigen" else -1)
-            if not valid_body(stats) or volume_change <= max(1e-15, abs(prev) * 1e-9):
+            if not valid_body(stats, orientation) or volume_change <= max(1e-15, abs(prev) * 1e-9):
                 raise ValueError(
                     f"{piece['name']}: Union or cut produced no valid volume change."
                 )
-        operations.append(dict(teil=piece["name"], operation=op, **stats))
+        operations.append(dict(teil=piece["name"], operation=op, orientierung=orientation, **stats))
         if plan.get("zwischenansichten"):
             directory = dest / f"stand-{len(operations):02d}"
             directory.mkdir()
@@ -151,13 +161,11 @@ def build(plan, dest):
                 dict(teil=piece["name"], ordner=directory.name, szene=filename.relative_to(dest).as_posix())
             )
     base.name = plan["name"]
+    topology = optimize_static(base, plan.get("topologie"))
+    orientation = orient_faces(base.data)
     bpy.ops.object.select_all(action="DESELECT")
     base.select_set(True)
     bpy.context.view_layer.objects.active = base
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(island_margin=0.03)
-    bpy.ops.object.mode_set(mode="OBJECT")
     width = float(plan.get("fase", 0))
     if not math.isfinite(width) or width < 0:
         raise ValueError("Bevel width must be finite and nonnegative.")
@@ -177,11 +185,13 @@ def build(plan, dest):
     for face in base.data.polygons:
         face.material_index = 0
     bpy.context.view_layer.update()
+    surface = finish_surface(base, plan.get("atlasgroesse", 512), plan.get("texeldichte"))
     result = geometry(base)
-    if not valid_body(result):
+    if not valid_body(result, orientation):
         raise ValueError(f"The evaluated geometry is not a closed solid: {result}")
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"))
-    report = dict(bestanden=True, schritte=operations, ergebnis=result)
+    report = dict(bestanden=True, schritte=operations, ergebnis=result,
+                  topologie=topology, orientierung=orientation, **surface)
     if checkpoints:
         directory = dest / "endansichten"
         directory.mkdir()
@@ -312,12 +322,15 @@ def folds(plan, dest):
             f"The weighted vertices cannot resolve the fold pattern ({len(values)} weighted, {fixed} fixed)."
         )
     key.value = 1
+    model = finish_model(ob, frames=plan.get("pruefframes"), front=plan.get("vorderseite"),
+                         size=plan.get("atlasgroesse", 512), pixels_per_meter=plan.get("texeldichte"))
     bpy.ops.file.make_paths_absolute()
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), relative_remap=False)
     return dict(
         bestanden=True,
         objekt=ob.name,
         formschluessel=key.name,
+        **model,
         gewichtete_punkte=len(values),
         fixierte_punkte=fixed,
         hub_min_m=min(values),
@@ -335,6 +348,8 @@ def snapshot(obj, material_cache):
             raise ValueError("Empty mesh: " + obj.name)
         # Triangle corners carry UV seams and per-face materials independently of vertex splitting.
         pts = [ob.matrix_world @ v.co for v in mesh.vertices]
+        normal_transform = ob.matrix_world.to_3x3().inverted().transposed()
+        shading = [(normal_transform @ c.vector).normalized() for c in mesh.corner_normals]
         mats = mesh.materials
         materials = {}
         corners = {}
@@ -347,9 +362,11 @@ def snapshot(obj, material_cache):
                 materials[material] = material_cache[material]
             group = corners.setdefault(material, [])
             a, b, c = (pts[i] for i in tri.vertices)
-            normal = (b - a).cross(c - a).normalized()
-            for vi, li in zip(tri.vertices, tri.loops):
-                group.append((pts[vi], tuple(tuple(uv.data[li].uv) for uv in mesh.uv_layers), normal))
+            winding = (b - a).cross(c - a).normalized()
+            for j, (vi, li) in enumerate(zip(tri.vertices, tri.loops)):
+                group.append((pts[vi], tuple(tuple(uv.data[li].uv) for uv in mesh.uv_layers),
+                              winding, shading[li], pts[tri.vertices[(j + 1) % 3]],
+                              pts[tri.vertices[(j + 2) % 3]]))
         return dict(
             corners=corners,
             triangles=len(tris),
@@ -432,28 +449,35 @@ def material_state(mat):
 
 def corner_error(left, right, tolerance):
     worst = 0.0
-    uv_failures = 0
+    failures = 0
+    worst_angle = 0.0
     for key, rows in left.items():
         matches = right.get(key, [])
         if not matches:
-            return None, len(rows)
+            return None, len(rows), None
         tree = kdtree.KDTree(len(matches))
-        for i, (point, _, _) in enumerate(matches):
-            tree.insert(point, i)
+        for i, row in enumerate(matches):
+            tree.insert(row[0], i)
         tree.balance()
-        for point, uvs, normal in rows:
+        for point, uvs, winding, shading, next_point, prev_point in rows:
             closest = tree.find(point)[2]
             worst = max(worst, closest)
-            # Several UV islands can legitimately share the same geometric corner.
-            near = tree.find_range(point, max(tolerance, 1e-7))
-            if not any(
-                normal.dot(matches[idx][2]) >= 0.99985
-                and len(uvs) == len(matches[idx][1])
-                and all(math.dist(a, b) <= 1e-5 for a, b in zip(uvs, matches[idx][1]))
-                for _, idx, _ in near
-            ):
-                uv_failures += 1
-    return worst, uv_failures
+            # Compare the corner of the same oriented triangle. Adjacent smooth
+            # and sharp faces can share a position, UV and geometric face normal.
+            angles = []
+            for _, idx, _ in tree.find_range(point, tolerance):
+                _, other_uvs, other_winding, other_normal, next_other, prev_other = matches[idx]
+                if ((next_point - next_other).length <= tolerance and
+                        (prev_point - prev_other).length <= tolerance and
+                        winding.dot(other_winding) >= math.cos(math.radians(1)) and
+                        len(uvs) == len(other_uvs) and
+                        all(math.dist(a, b) <= 1e-5 for a, b in zip(uvs, other_uvs))):
+                    angles.append(math.degrees(shading.angle(other_normal, math.pi)))
+            if angles:
+                worst_angle = max(worst_angle, min(angles))
+            if not angles or min(angles) > 1:
+                failures += 1
+    return worst, failures, worst_angle
 
 
 def check_glb(plan, dest):
@@ -475,8 +499,8 @@ def check_glb(plan, dest):
     cache = {}
     for name in sorted(set(names) & actual):
         a, b = before[name], snapshot(bpy.context.scene.objects[name], cache)
-        dist1, uv1 = corner_error(a["corners"], b["corners"], tol)
-        dist2, uv2 = corner_error(b["corners"], a["corners"], tol)
+        dist1, differences1, angle1 = corner_error(a["corners"], b["corners"], tol)
+        dist2, differences2, angle2 = corner_error(b["corners"], a["corners"], tol)
         origin = (a["origin"] - b["origin"]).length
         counts = lambda item: {k: len(v) // 3 for k, v in item["corners"].items()}
         known_materials = counts(a) == counts(b)
@@ -501,7 +525,7 @@ def check_glb(plan, dest):
             and a["uv"] == b["uv"]
             and origin <= tol
             and all(d is not None and d <= tol for d in (dist1, dist2))
-            and uv1 + uv2 == 0
+            and differences1 + differences2 == 0
         )
         findings.append(
             dict(
@@ -513,7 +537,8 @@ def check_glb(plan, dest):
                 pbr_abweichungen=different,
                 material_ungeklaert=unknown,
                 max_punktabstand=[dist1, dist2],
-                ecken_mit_abweichung=uv1 + uv2,
+                max_ecknormalen_winkel_grad=[angle1, angle2],
+                ecken_mit_abweichung=differences1 + differences2,
                 ursprungsabstand=origin,
             )
         )

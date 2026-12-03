@@ -40,6 +40,14 @@ python "$skill/scripts/studio.py" asset arbeit/spule/modell.blend arbeit/spulenp
 
 The prop (`requisite`) is a spool made from a closed radial profile. The profile includes the joins between core and flanges, small bevels and the wall of the through-hole. `--bohrung` takes the bore **radius**. One UV axis runs around the circumference and the other follows the profile. Adapt the radii and heights at the functional surfaces in `spool()` to make a turned grip or roller. Check the actual diameter, clear opening and edges.
 
+## Automatic topology
+
+For the spool, `--konturfehler` specifies the maximum radial error in metres (default 0.0001 m). The radius and chord error determine the segment count. The bevel and bore keep their profile rings. A radius of 40 mm uses 48 segments and 1,536 triangles with at most 0.086 mm radial deviation. The analytical UV layout remains available alongside the measured texture atlas.
+
+In static cross-section modeling plans, `topologie` accepts the metre limits `mass_m`, `silhouette_m` and `oberflaeche_m`. Each unspecified limit defaults to 0.1% of the largest dimension. Before UV generation, Lokalstudio checks triangle reduction, openings, sharp features, material boundaries and UV seams. It measures dimensions in world coordinates. It samples surface distance in both directions at vertices, edge midpoints and triangle centres. For silhouettes it compares 64 horizontal and 64 vertical sections of each of three orthographic projections, including openings. The last two measurements are sampled. The report lists candidates and the chosen result.
+
+Figures and garments preserve their existing edge loops, skin weights and shape keys. In a fold plan, set e.g. `"pruefframes": [1, 9, 24]` for specific poses. By default, the skill uses the current frame and the start, middle and end of active object, armature and shape-key actions. For each pose it checks evaluated coordinates and collapsed triangles.
+
 ## Measurements from the practice build
 
-The practice silhouettes produced a 1.72 m figure. At 96 samples, silhouette overlap was 95.72% at the front and 95.00% at the side. The mesh had 9,152 faces, zero non-manifold edges and zero zero-area polygons. Blender rendered four check views. In the tested pose, the 2 mm garment band had zero intersecting face pairs and a minimum measured clearance of 6.71 mm. The 80 × 80 × 95 mm spool had a bore diameter of 20 mm, 1,152 faces and zero non-manifold edges. It was exported as a GLB.
+The practice silhouettes produced a 1.72 m figure. At 96 samples, silhouette overlap was 95.72% at the front and 95.00% at the side. The mesh had 9,152 faces, zero non-manifold edges and zero zero-area polygons. Blender rendered four check views. In the tested pose, the 2 mm garment band had zero intersecting face pairs and a minimum measured clearance of 6.71 mm. The 80 × 80 × 95 mm spool had a bore diameter of 20 mm, 1,152 faces in the earlier fixed 72-segment build and zero non-manifold edges. It was exported as a GLB.
