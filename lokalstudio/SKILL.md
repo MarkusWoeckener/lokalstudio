@@ -34,6 +34,8 @@ Keep `$skill` set as above and run the examples in PowerShell from the chosen pr
 
 ## Select a workflow
 
+When a revision changes the curvature of fitted parts together, [revise the existing assembly with a shared lattice](references/en/modellbau.md#revise-the-curvature-of-fitted-parts). Use the project's fixed connections and revised dimensions.
+
 When modeling or revising a part from a drawing, photo or scan, inspect its silhouette and changes of curvature. Where subdivision helps reproduce them, [choose smooth flow, support loops or edge creases locally from the reference](references/en/modellbau.md#choose-edge-controls-from-the-reference) as part of the modeling request. For a curved panel with a continuous dimensioned ledge, use the [profiled-ledge builder](references/en/modellbau.md#curved-panel-with-a-profiled-ledge).
 
 For a handle, rail or molding, [sweep the measured section along the project path](references/en/modellbau.md#sweep-a-handle-and-repeat-trim-along-its-path). Supply trim settings when the design repeats an ornament.

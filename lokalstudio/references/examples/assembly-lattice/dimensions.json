@@ -1,0 +1,32 @@
+{
+  "ziel": "Revised crown",
+  "quellen": {
+    "B": {
+      "datei": "drawing-B.txt"
+    }
+  },
+  "schritte": [
+    {
+      "name": "Depth",
+      "arbeit": "Measure shell along Y",
+      "quellen": [
+        "B"
+      ],
+      "masse": [
+        {
+          "name": "Overall",
+          "objekte": [
+            "Backrest"
+          ],
+          "richtung": [
+            0,
+            1,
+            0
+          ],
+          "soll_cm": 6.3,
+          "toleranz_cm": 0.018
+        }
+      ]
+    }
+  ]
+}

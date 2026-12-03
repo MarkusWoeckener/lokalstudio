@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 
 from studio import digest, new_path, run_blender
+from modellplan import prepare
 
 
 def main():
@@ -19,6 +20,10 @@ def main():
     sweep = sub.add_parser("profilpfad", help="Sweep a measured profile along an editable 3D path.")
     sweep.add_argument("plan", type=Path)
     sweep.add_argument("--szene", type=Path, help="Add the part to a copy of this project scene.")
+    bend = sub.add_parser("baugruppe", help="Revise the curvature of fitted parts with one editable lattice.")
+    bend.add_argument("szene", type=Path)
+    bend.add_argument("plan", type=Path)
+    bend.add_argument("--modellplan", type=Path, required=True, help="Independent project dimension checks.")
     parts.add_argument(
         "--zwischenansichten",
         action="store_true",
@@ -46,7 +51,7 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, ledge, sweep, hold, fold, check):
+    for cmd in (parts, ledge, sweep, bend, hold, fold, check):
         cmd.add_argument("ausgabe")
     a = p.parse_args()
     target = new_path(a.ausgabe)
@@ -70,6 +75,17 @@ def main():
         (dest / "auftrag.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf8")
         run_blender("modellbau_blender.py", [a.cmd, dest], getattr(a, "szene", None))
         report = json.loads((dest / "befund.json").read_text(encoding="utf8"))
+        if a.cmd == "baugruppe":
+            dimensions = prepare(a.modellplan)
+            if not any(step.get("masse") for step in dimensions["schritte"]):
+                raise ValueError("Include a measured project dimension in the model plan.")
+            dimensions.update(frame=None, szene="modell.blend", szene_sha256=digest(dest / "modell.blend"))
+            record = dest / "modellplan.json"
+            record.write_text(json.dumps(dimensions), encoding="utf8")
+            run_blender("modellplan_blender.py", [record], dest / "modell.blend")
+            report["dimensions_passed"] = json.loads(record.read_text("utf8"))["masspruefung_bestanden"]
+            report["bestanden"] &= report["dimensions_passed"]
+            (dest / "befund.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf8")
         for item in report.get("kontrollstaende", []):
             folder = dest / item["ordner"]
             run_blender(
