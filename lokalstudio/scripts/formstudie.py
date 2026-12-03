@@ -205,6 +205,7 @@ def main():
     portrait.add_argument("plan", type=Path)
     correction = sub.add_parser("gesicht-korrektur", help="Reproject the current sculpt in a saved portrait")
     correction.add_argument("blend", type=Path)
+    correction.add_argument("--gesamt", action="store_true", help="Reproject the whole edited project sculpt")
     dress = sub.add_parser("kleidung", help="Derive a fitted garment from part of the body surface")
     dress.add_argument("blend", type=Path)
     dress.add_argument("--koerper", required=True)
@@ -241,7 +242,7 @@ def main():
             build_portrait(args.plan.resolve(strict=True), staging, Path(tmp))
         elif args.op == "gesicht-korrektur":
             from portrait import write_comparison
-            run_blender("portrait_blender.py", ["rerun", staging], args.blend)
+            run_blender("portrait_blender.py", ["rebuild" if args.gesamt else "rerun", staging], args.blend)
             write_comparison(staging)
         elif args.op == "kleidung":
             if not 0 <= args.unten < args.oben <= 1 or not 0 < args.staerke <= args.abstand:

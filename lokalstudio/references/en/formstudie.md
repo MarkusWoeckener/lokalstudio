@@ -38,6 +38,8 @@ The build starts with elliptical sections of the measured silhouettes and adapts
 
 On the target, set Multires to level 0 to select the eye and lip rim groups in Edit Mode. On the transfer mesh, select **Upper lip witnesses**. Disabling its second Shrinkwrap pass reproduces the hit on the opposite lip. Re-enabling it restricts those vertices to their intended upper-lip surface. Save a project copy after editing the sculpt locally, keeping vertex order and topology. Run `gesicht-korrektur` on that copy. It refreshes the patch from the current sculpt and rebakes the witness vertices. Compare wrong-side and corrected distances, and check how far vertices outside the patch moved. A new output directory preserves the previous model and measurements.
 
+For broader sculpt revisions, save the edited project scene and run the same correction command with `--gesamt`. It rebuilds the complete transfer from that scene’s sculpt onto its current base cage and locates the lip patch again. Use the local correction for edits confined to the witness patch.
+
 ## Sculpt and retopologize a static portrait
 
 Open the [worked face in Blender](../examples/face-study/face-study.blend). It opens on the finished target. The six numbered meshes are aligned in world space. In the Outliner, hide the current mesh with its eye icon and show the stage you want. For a render, also switch the camera icons for those meshes. Choose the same Front, Profile or Oblique camera for each stage.

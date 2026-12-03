@@ -11,7 +11,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mesh_topology import preserve_deformation
 from portrait_fit import build
-from portrait_transfer import transfer, rerun
+from portrait_transfer import transfer, rerun, rebuild
 
 
 ANGLES = {"front": 0, "profile": 90}
@@ -75,7 +75,7 @@ def render_stages(scene, stages, output):
     scene.render.film_transparent = True
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
-    scene.display.shading.color_type = "SINGLE"
+    scene.display.shading.color_type = "MATERIAL"
     scene.display.shading.light = "STUDIO"
     for label, subject in stages.items():
         for obj in scene.objects:
@@ -118,7 +118,7 @@ def main(args):
             img.pack()
             img.use_fake_user = True
         projection = transfer(sculpt, target)
-    elif operation == "rerun":
+    elif operation in ("rerun", "rebuild"):
         scene = bpy.context.scene
         if not all(scene.get("portrait_" + key) for key in ("blockout", "sculpt", "target")):
             raise ValueError("Choose the saved project portrait containing the blockout, sculpt and target.")
@@ -126,7 +126,7 @@ def main(args):
         for view in ("front", "profile", "oblique"):
             img = bpy.data.images["Portrait reference " + view]
             (output / f"reference-{view}.png").write_bytes(img.packed_file.data)
-        projection = rerun(sculpt, target)
+        projection = rebuild(sculpt, target) if operation == "rebuild" else rerun(sculpt, target)
     else:
         raise ValueError("Unknown portrait operation.")
     loops = check_loops(target)

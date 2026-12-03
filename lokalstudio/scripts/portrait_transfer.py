@@ -78,6 +78,14 @@ def _lip_region(target):
     return Vector((points.min(0) + points.max(0)) / 2), width
 
 
+def _patch_geometry(mesh, selected):
+    """Extract the current tessellation of the selected source polygons."""
+    ids = sorted({i for f in selected for i in mesh.polygons[f].vertices})
+    index = {v: i for i, v in enumerate(ids)}
+    triangles = [[index[i] for i in tri.vertices] for tri in mesh.loop_triangles if tri.polygon_index in selected]
+    return ids, triangles
+
+
 def _lip_contact(sculpt_mesh, surface, cage, center, width):
     """Cast a ray from the underside of the upper lip onto the opposing surface."""
     epsilon = width * .0003
@@ -114,10 +122,7 @@ def _lip_contact(sculpt_mesh, surface, cage, center, width):
                         if (sculpt_mesh.polygons[j].center - anchor).length < width * .14
                         and sculpt_mesh.polygons[j].normal.z < -.18}
             patch_faces.update(frontier)
-        vertices = sorted({i for f in patch_faces for i in sculpt_mesh.polygons[f].vertices})
-        index = {v: i for i, v in enumerate(vertices)}
-        faces = [[index[i] for i in tri.vertices] for tri in sculpt_mesh.loop_triangles
-                 if tri.polygon_index in patch_faces]
+        vertices, faces = _patch_geometry(sculpt_mesh, patch_faces)
         points = [sculpt_mesh.vertices[i].co for i in vertices]
         patch_tree = BVHTree.FromPolygons(points, faces)
         witnesses = {}
@@ -128,7 +133,7 @@ def _lip_contact(sculpt_mesh, surface, cage, center, width):
             if distance > .28 * gap and (intended - point).length < .35 * gap:
                 witnesses[i] = seed
         if witnesses:
-            return vertices, faces, witnesses
+            return sorted(patch_faces), vertices, faces, witnesses
     raise ValueError("The isolated lip patch could not recover a wrong-side projection. Inspect the fitted lip rim.")
 
 
@@ -215,16 +220,18 @@ def transfer(sculpt, target):
     for _ in range(2):
         bpy.ops.object.multires_subdivide(modifier=multires.name)
     target["portrait_multires"] = multires.name
+    target["portrait_multires_uid"] = multires.persistent_uid
     donor = _object("Portrait transfer - inspect both passes", _evaluated(target), target)
     with _snapshot(sculpt) as source:
         source.transform(target.matrix_world.inverted() @ sculpt.matrix_world)
         surface = _tree(source)
-        vertices, faces, seeds = _lip_contact(source, surface, donor.data, center, width)
+        patch_faces, vertices, faces, seeds = _lip_contact(source, surface, donor.data, center, width)
         mask_mesh = bpy.data.meshes.new("Upper lip surface")
         mask_mesh.from_pydata([source.vertices[i].co for i in vertices], [], faces)
         mask_mesh.update()
         source_topology = _topology(source)
     mask = _object("Portrait source - upper lip only", mask_mesh, target)
+    mask["portrait_source_faces"] = patch_faces
     mask["portrait_source_vertices"] = vertices
     mask["portrait_source_topology"] = source_topology
     mask["portrait_patch_topology"] = _topology(mask.data)
@@ -283,6 +290,42 @@ def transfer(sculpt, target):
     return dict(report, protected_vertices=len(protected), donor=donor.name, mask=mask.name)
 
 
+def rebuild(sculpt, target):
+    """Refit the entire level-two surface to the current, possibly remeshed, project sculpt."""
+    if target.get("portrait_sculpt") != sculpt:
+        raise ValueError("Use the project sculpt associated with this target.")
+    multires = target.modifiers.get(target.get("portrait_multires", ""))
+    if (multires is None or list(target.modifiers) != [multires] or multires.type != "MULTIRES"
+            or multires.persistent_uid != target.get("portrait_multires_uid")):
+        raise ValueError("Cannot replace the target's modifier stack: expected its original portrait Multires.")
+    donor, mask = target.get("portrait_donor"), target.get("portrait_mask")
+    if not donor or not mask or len({sculpt, target, donor, mask}) != 4:
+        raise ValueError("The original portrait transfer and upper lip mask are required for a rebuild.")
+    first = donor.modifiers.get(donor.get("portrait_full_projection", ""))
+    repair = donor.modifiers.get(donor.get("portrait_repair", ""))
+    if (not first or not repair or list(donor.modifiers) != [first, repair] or mask.modifiers
+            or first.type != "SHRINKWRAP" or first.target != sculpt
+            or repair.type != "SHRINKWRAP" or repair.target != mask):
+        raise ValueError("Cannot replace modified or unrelated portrait projection helpers.")
+    collection = target.users_collection[0]
+    allowed = {target, donor, collection, bpy.context.scene}
+    users = bpy.data.user_map(subset={donor, mask})
+    if any(obj.users_collection != (collection,) or users[obj] - allowed for obj in (donor, mask)):
+        raise ValueError("Other project data still use the transfer helpers. Keep their references before rebuilding.")
+
+    # Blender stores displacement grids on the mesh. A linked duplicate must
+    # retain its grids when we replace this target's modifier.
+    if target.data.users > 1:
+        target.data = target.data.copy()
+    target.modifiers.remove(multires)
+    for obj in (donor, mask):
+        mesh = obj.data
+        bpy.data.objects.remove(obj, do_unlink=True)
+        if mesh.users == 0:
+            bpy.data.meshes.remove(mesh)
+    return transfer(sculpt, target)
+
+
 def rerun(sculpt, target):
     """Refresh the same anatomical patch after a sculpt edit and rebake only its witnesses."""
     if target.get("portrait_sculpt") != sculpt:
@@ -311,9 +354,11 @@ def rerun(sculpt, target):
             raise ValueError("The sculpt topology changed. Build a new transfer to locate the current lip surface.")
         source.transform(target.matrix_world.inverted() @ sculpt.matrix_world)
         surface = _tree(source)
-        for vertex, index in zip(mask.data.vertices, mask["portrait_source_vertices"]):
-            vertex.co = source.vertices[index].co
+        vertices, triangles = _patch_geometry(source, set(mask["portrait_source_faces"]))
+        mask.data.clear_geometry()
+        mask.data.from_pydata([source.vertices[i].co for i in vertices], [], triangles)
         mask.data.update()
+        mask["portrait_patch_topology"] = _topology(mask.data)
     ids = _group_ids(donor, WITNESSES)
     mr.levels = mr.total_levels
     report = _measure(donor, mask, surface, ids, width, mm)

@@ -38,6 +38,8 @@ Der Aufbau beginnt mit elliptischen Querschnitten aus den gemessenen Konturen un
 
 Am Ziel Multires auf Stufe 0 stellen und die Augen- und Lippenringe im Edit Mode auswählen. Am Transfermesh die Gruppe **Upper lip witnesses** auswählen. Ausschalten des zweiten Shrinkwrap reproduziert den Treffer auf der gegenüberliegenden Lippe. Beim Einschalten werden die Punkte auf die vorgesehene Oberlippe beschränkt. Nach einer lokalen Bearbeitung des Sculpts eine Projektkopie speichern. Punktreihenfolge und Topologie beibehalten. `gesicht-korrektur` an dieser Kopie aktualisiert den Ausschnitt aus dem aktuellen Sculpt und überträgt die Prüfpunkte erneut. Falsche und korrigierte Abstände sowie die Bewegung außerhalb des Ausschnitts vergleichen. Der neue Ausgabeordner bewahrt die vorherige Fassung und Messung.
 
+Für großflächige Formänderungen die bearbeitete Projektszene speichern und den Korrekturbefehl mit `--gesamt` aufrufen. Er überträgt den gesamten aktuellen Sculpt auf den Grundkäfig der Szene und bestimmt den Lippenausschnitt neu. Bei Änderungen allein im Prüfbereich die lokale Korrektur verwenden.
+
 ## Ein statisches Gesicht modellieren und retopologisieren
 
 Öffne das [Gesichtsbeispiel in Blender](examples/face-study/face-study.blend). Sichtbar ist das fertige Zielnetz. Die sechs nummerierten Meshes liegen an derselben Stelle. Blende im Outliner mit dem Augensymbol jeweils nur die gewünschte Stufe ein. Für ein Rendering schalte auch die Kamerasymbole der Meshes um. Verwende für alle Stufen dieselbe Kamera Front, Profile oder Oblique.
