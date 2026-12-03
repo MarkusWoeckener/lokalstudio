@@ -90,4 +90,18 @@ Modeling and baking compare two layouts on the finished geometry. *Minimum Stret
 
 Use opaque surfaces with a Principled BSDF connected directly to the material output in each slot. Source validation rejects transparency and clearcoat. To represent other properties such as emission, subsurface scattering or anisotropy, use a suitable shader in the target engine. Narrow UV islands and extreme close-ups may need higher atlas resolution.
 
+### Bake an engraving from a separate mesh
+
+In the [two-sided plate example](../examples/relief/engraving.blend), `Plate` supplies the silhouette, square through-hole and opaque material. The aligned `Engraving` mesh supplies the narrow grooves. Run the bake from your project folder:
+
+```powershell
+python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engraving.blend" Plate arbeit/plate-export --detail-source Engraving --ray-distance 0.04 --size 1024
+```
+
+Cycles uses *Selected to Active* for the tangent-space normal map. Albedo, roughness and metallic still come from the target. Apply the target’s object scale for predictable distances. Rays start half the specified length outside the target and travel inward along its normal. The length is in Blender units. On this plate, 0.04 spans 0.02 on either side of the surface, enough for the 0.011-deep ring groove. The back is 0.092 away. For another asset, cover the deepest groove and highest ridge while keeping the opposite face outside the ray segment. Keep cutouts and silhouette changes in the target geometry.
+
+Reimport `modell.glb` and compare both faces under the same raking light. The clipped corner is upper right on the ring side and upper left on the chevron side. Follow each groove across the central UV seam, then check the flat field behind the other face’s motif. The source and the [exported game mesh](../examples/relief/engraving.glb) are shown side by side below.
+
+![Two rows in matching raking light. The source is on the left and the reimported GLB on the right. Both show one engraved ring on the front and two chevrons on the back, with the square hole open.](../examples/relief/engraving-comparison.jpg)
+
 [Principled BSDF](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html) · [Cycles texture baking](https://docs.blender.org/manual/en/latest/render/cycles/baking.html) · [glTF materials](https://docs.blender.org/manual/en/latest/addons/import_export/scene_gltf2.html)
