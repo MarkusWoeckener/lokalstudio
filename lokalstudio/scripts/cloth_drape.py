@@ -63,6 +63,9 @@ def collision_body(body, graph, scale):
 
 def drape(plan, dest):
     scene = bpy.context.scene
+    view_layer = bpy.context.view_layer
+    if bpy.context.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
     graph = bpy.context.evaluated_depsgraph_get()
     body, garment = (bpy.context.view_layer.objects[plan[key]] for key in ("body", "garment"))
     if body == garment or body.type != "MESH" or garment.type != "MESH":
@@ -94,6 +97,7 @@ def drape(plan, dest):
     bpy.context.window.scene = solver
     settled, frames, quiet, motion = settle(solver, cloth, collider, pins, stiffness)
     bpy.context.window.scene = scene
+    bpy.context.window.view_layer = view_layer
     bpy.data.scenes.remove(solver)
     for obj in (cloth, collider):
         data = obj.data
@@ -105,6 +109,8 @@ def drape(plan, dest):
     mesh.update()
     garment.modifiers.clear()
     garment.data = mesh
+    if garment.data != mesh:
+        raise ValueError("Could not assign the settled mesh to the garment.")
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     result = garment.evaluated_get(graph)

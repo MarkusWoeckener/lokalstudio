@@ -14,6 +14,7 @@ from mathutils import Vector
 def exercise(project, python, skill):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
+    bpy.context.window.view_layer = scene.view_layers.new("Tailoring")
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 0.1
     scene.frame_set(37)
@@ -32,6 +33,7 @@ def exercise(project, python, skill):
     other.location.x += 10
     original = [v.co.copy() for v in cloth.data.vertices]
     source = project / "table.blend"
+    bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.wm.save_as_mainfile(filepath=str(source))
     plan = project / "plan.json"
     plan.write_text(json.dumps(dict(body="Table", garment="Cloth", pin_group="Edge",
@@ -43,6 +45,7 @@ def exercise(project, python, skill):
     assert report["bestanden"] and report["pins"] == len(pins), report
     bpy.ops.wm.open_mainfile(filepath=str(dest / "modell.blend"))
     assert bpy.context.scene.frame_current == 37
+    assert bpy.context.view_layer.name == "Tailoring"
     cloth = bpy.context.scene.objects["Cloth"]
     assert not cloth.modifiers and cloth.data.shape_keys is None
     assert [v.co for v in bpy.context.scene.objects["Cloth.001"].data.vertices] == original
