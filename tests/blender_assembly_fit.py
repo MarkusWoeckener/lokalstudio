@@ -7,6 +7,9 @@ import bpy
 skill = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 sys.path.insert(0, str(skill / "scripts"))
 from assembly_lattice import fit_checks
+from assembly_fit import intrusion_check
+from mesh_abstand import coords, surface, world_triangles
+from mathutils import Vector
 
 
 def make_solid(name, xs, ys, lower, upper):
@@ -54,3 +57,18 @@ observed = [probe("flush"), probe("1 mm local bump", height=1),
             probe("1 mm local hollow", height=-1), probe("mirrored flush", mirrored=True), probe("4 mm inverted trim", inside=True)]
 if observed != [True, False, False, True, False]:
     raise AssertionError(f"Expected both flush assemblies to pass and every faulty fit to fail. Observed {observed}.")
+
+# Two narrow ribs cross away from the tagged seat. No original vertex of
+# either rib is inside the other one, and neither triangle centroid witnesses it.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+long = make_solid("Long rib", [-10, 60], [6, 8], lambda x, y: -2, lambda x, y: 2)
+cross = make_solid("Cross rib", [1, 3], [-35, 17], lambda x, y: -3, lambda x, y: 3)
+bpy.context.view_layer.update()
+def triangles(obj):
+    points = coords(obj)
+    return [[Vector(points[i]) for i in tri] for tri in world_triangles(obj)]
+
+long_tree, cross_tree = (surface(o, coords(o), closed=True) for o in (long, cross))
+depth, clear = intrusion_check(triangles(long), cross_tree, triangles(cross),
+                               long_tree.overlap(cross_tree), 0.0001)
+assert not clear and depth > 0.0001, (depth, clear)

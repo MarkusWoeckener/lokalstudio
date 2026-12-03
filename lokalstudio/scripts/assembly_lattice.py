@@ -6,7 +6,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from assembly_fit import area, max_intrusion, uncovered_area
+from assembly_fit import area, intrusion_check, uncovered_area
 from mesh_abstand import closed_shell, coords, signed_contact, surface, world_triangles
 
 
@@ -98,13 +98,16 @@ def fit_checks(plan, parts, mm):
             if missing > area(tri) * 1e-5:
                 uncovered += missing
         crossings = trim_tree.overlap(tree)
-        intrusion = max_intrusion(world, trim_faces, tree, {i for i, _ in crossings})
+        trim_triangles = [[Vector(world[i]) for i in tri] for tri in trim_faces]
+        intrusion, clear = intrusion_check(trim_triangles, tree, base_triangles, crossings, limit / mm)
         if trim_closed:
-            intrusion = max(intrusion, max_intrusion(base, base_faces, trim_tree, {j for _, j in crossings}))
-        intrusion *= mm
+            reverse, reverse_clear = intrusion_check(base_triangles, trim_tree, trim_triangles,
+                                                    [(b, a) for a, b in crossings], limit / mm)
+            intrusion = max(intrusion, reverse)
+            clear &= reverse_clear
         checks.append(dict(**seat, samples=len(samples), min_mm=min(distances), max_mm=max(distances),
-                           uncovered_mm2=uncovered * mm**2, intrusion_mm=intrusion,
-                           passed=not uncovered and intrusion <= limit
+                           uncovered_mm2=uncovered * mm**2, intrusion_mm=intrusion * mm,
+                           intrusion_passed=clear, passed=not uncovered and clear
                            and max(abs(d - target) for d in distances) <= limit))
     if not checks:
         raise ValueError("Specify the fitted trim contact faces.")
