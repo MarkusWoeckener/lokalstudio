@@ -5,8 +5,6 @@ description: Create and inspect local 3D models, Blender or Unreal films, soundt
 
 # Lokalstudio
 
-[Deutsch](SKILL.de.md)
-
 Load this skill through agent discovery or by its file path. Start in the user’s project and keep its inputs, intermediate files and deliverables there. You need a local terminal and the tools for the chosen task. The examples are practice scenes. For historical reconstructions, take dimensions, material assignments and the state of the building from the project’s sources.
 
 Choose the workflow for the requested output. For sound, go directly to [mixing tracks](references/en/atelier.md#film-sound-and-final-checks). For a first-render request, follow [Render your first image](references/en/first-render.md).
