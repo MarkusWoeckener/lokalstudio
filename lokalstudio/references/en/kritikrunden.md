@@ -58,13 +58,13 @@ python "$skill/scripts/run_tool.py" review-rounds folge.json arbeit/korrektur.js
 {"rounds":[{"report":"runde1/befund.json","candidate":"Blockout"},
            {"report":"runde2/befund.json","candidate":"Revision"}],
  "calibration":[
-    {"report":"kontrollen/befund.json","candidate":"Visible grid","expected":{"Seat grid visible":"erfüllt"}},
-    {"report":"kontrollen/befund.json","candidate":"Smooth panel","expected":{"Seat grid visible":"verfehlt"}}],
+    {"report":"kontrollen/befund.json","candidate":"Visible grid","expected":{"Seat grid visible":"met"}},
+    {"report":"kontrollen/befund.json","candidate":"Smooth panel","expected":{"Seat grid visible":"missed"}}],
  "upper_limits":{"Seat grid visible":1},"change_tolerance":0}
 ~~~
 
 List the rounds in `rounds` with their report (`report`) and candidate (`candidate`). The sequence uses absolute panel assessments from earlier runs. To compare rounds, match the reference, criteria, minimum scores, model, reviewer roles and crops. The report identifies changed findings and the next correction. It ranks missed features first by agreed severity, then by distance from the required score. With `upper_limits` (score caps), a failed requirement can limit the combined score on the local 0–3 scale. The overall score remains open when evidence is unclear. A high average cannot override a failed mandatory check.
 
-For optional calibration (`calibration`), define beforehand which features independent control samples must show or lack. Enter the expected outcome in `expected` as `erfüllt` (met) or `verfehlt` (missed). Calibration checks each role against a positive and a negative control for each criterion. Missing controls and incorrect judgments remain visible and require a calibration recheck.
+For optional calibration (`calibration`), define beforehand which features independent control samples must show or lack. Enter the expected outcome in `expected` as `met` or `missed`. Calibration checks each role against a positive and a negative control for each criterion. Missing controls and incorrect judgments remain visible and require a calibration recheck.
 
 If two different revisions have the same unresolved findings and no role score changes beyond `change_tolerance` (change tolerance), the tool reports “Kein belegter Fortschritt” (no demonstrated progress). It distinguishes this from a repeated check of identical files and from disagreement between reviewers. “Pflichtmerkmale erfüllt” (required features met) applies to the named image criteria. The person responsible decides historical attribution and artistic approval.

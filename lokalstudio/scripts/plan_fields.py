@@ -242,6 +242,7 @@ SCHEMAS = {
         },
     },
     "rounds": {
+        "kalibrierung.soll": {},
         "": {
             "runden": "rounds", "kalibrierung": "calibration", "obergrenzen": "upper_limits",
             "aenderungstoleranz": "change_tolerance",
@@ -273,6 +274,7 @@ SCHEMAS = {
 INDICATOR_METRICS = {"helligkeit": "brightness", "kontrast": "contrast", "hellclip_anteil": "light_clipping",
                      "dunkelclip_anteil": "dark_clipping", "kantenmittel": "mean_edge", "periodenabweichung": "period_error"}
 ENUMS = {
+    ("rounds", ("kalibrierung", "soll"), "*"): {"erfüllt": "met", "verfehlt": "missed"},
     ("fit", (), "modus"): {"figur": "character", "kleidung": "garment"},
     ("fit", ("marken",), "rolle"): {"fest": "fixed", "kontrolle": "check"},
     ("querschnitte", ("teile",), "operation"): {"vereinigen": "union", "abziehen": "subtract"},
@@ -315,8 +317,8 @@ def plan_fields(data, schema, *, english=False):
             child = wildcard if wildcard in paths else (*path, old)
             if child in paths:
                 item = visit(item, child)
-            elif isinstance(item, str) and (schema, path, old) in ENUMS:
-                choices = ENUMS[schema, path, old]
+            elif isinstance(item, str):
+                choices = ENUMS.get((schema, path, old), ENUMS.get((schema, path, "*"), {}))
                 if not english:
                     choices = {public: legacy for legacy, public in choices.items()}
                 item = choices.get(item, item)
