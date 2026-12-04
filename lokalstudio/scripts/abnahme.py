@@ -111,7 +111,7 @@ def visible_rgb(image):
     return canvas
 
 
-def packets(manifest, output, *, panel=False):
+def packets(manifest, output, *, panel=False, english=False):
     config = read(manifest)
     sources = config["candidates"]
     reviewers = config.get("reviewers", (["film-editor","motion"] if "filmframes" in config
@@ -172,6 +172,8 @@ def packets(manifest, output, *, panel=False):
                 inputs[key] = visible_rgb(image)
             fingerprint = hashlib.sha256(raw).hexdigest()
         secret["quellen"][key] = {"datei": str(path), "sha256": fingerprint}
+    if english:
+        secret["verdict_file"] = "verdict.json"
     dest = new_path(output)
     dest.mkdir()
     for index, reviewer in enumerate(reviewers, 1):
@@ -181,7 +183,7 @@ def packets(manifest, output, *, panel=False):
         items = list(sources.items())
         random.SystemRandom().shuffle(items)
         for candidate, source in [("reference", config["reference"]), *items]:
-            code = "Vorlage" if candidate == "reference" else secrets.token_hex(3)
+            code = ("reference" if english else "Vorlage") if candidate == "reference" else secrets.token_hex(3)
             while code in codes:
                 code = secrets.token_hex(3)
             inputs[candidate].save(folder / (code + ".png"))
@@ -190,7 +192,7 @@ def packets(manifest, output, *, panel=False):
         record = {"reviewer": reviewer, "observations": [
             {"criterion": criterion, "preferred": None, "severity": None, "blocks_preferred": False, "evidence": ""}
             for criterion in criteria]}
-        save(folder / "urteil.json", record)
+        save(folder / secret.get("verdict_file", "urteil.json"), record)
         secret["reviewers"][folder.name] = {"reviewer": reviewer, "codes": codes,
             "sha256": {p.name:digest(p) for p in folder.glob("*.png")}}
     save(dest / "zuordnung-privat.json", secret)
@@ -199,25 +201,34 @@ def packets(manifest, output, *, panel=False):
 def resolve(folder, output):
     folder = Path(folder)
     rules = read(folder / "zuordnung-privat.json")
+    english = rules.get("verdict_file") == "verdict.json"
+    verdict_name = "verdict.json" if english else "urteil.json"
+    special_choices = {"gleichwertig": "equivalent", "unentscheidbar": "undecidable"}
+    severities = {"gering": "minor", "erheblich": "significant", "kritisch": "critical"}
     grouped = defaultdict(list)
     for packet, entry in rules["reviewers"].items():
         for file, expected in entry["sha256"].items():
             if digest(folder/packet/file) != expected:
                 raise ValueError("Review image changed after export: " + packet)
-        verdict = read(folder / packet / "urteil.json")
+        verdict = read(folder / packet / verdict_name)
         items = verdict["observations"]
         if verdict["reviewer"] != entry["reviewer"] or sorted(x["criterion"] for x in items) != sorted(rules["criteria"]):
             raise ValueError("Reviewer or set of criteria does not match: " + packet)
         for item in items:
             choice, severity = item["preferred"], item["severity"]
+            severity = {"minor":"gering", "significant":"erheblich", "critical":"kritisch"}.get(severity, severity)
+            choice = {"equivalent":"gleichwertig", "undecidable":"unentscheidbar"}.get(choice, choice)
+            if choice not in (*entry["codes"], "gleichwertig", "unentscheidbar"):
+                raise ValueError("Missing or unknown preferred candidate: " + packet)
             if not item["evidence"].strip() or severity not in ("gering", "erheblich", "kritisch"):
                 raise ValueError("Missing evidence or severity: " + packet)
             if choice in ("gleichwertig", "unentscheidbar"):
-                candidate = choice
+                candidate = special_choices[choice] if english else choice
             else:
                 candidate = entry["codes"][choice]
             record = dict(reviewer=entry["reviewer"], preferred=candidate,
-                severity=severity, blocks_preferred=item.get("blocks_preferred",False), evidence=item["evidence"])
+                severity=severities[severity] if english else severity,
+                blocks_preferred=item.get("blocks_preferred",False), evidence=item["evidence"])
             if "panelregeln" in rules:
                 scores = item["einzelbewertungen"]
                 if sorted(row["code"] for row in scores) != sorted(entry["codes"]):
@@ -232,10 +243,11 @@ def resolve(folder, output):
     results = []
     for criterion, items in grouped.items():
         choices = {item["preferred"] for item in items}
-        state = "Konsens" if len(choices) == 1 and "unentscheidbar" not in choices else "Nachprüfung"
+        agreed = len(choices) == 1 and ("undecidable" if english else "unentscheidbar") not in choices
+        state = ("consensus" if english else "Konsens") if agreed else ("recheck" if english else "Nachprüfung")
         results.append(dict(criterion=criterion, state=state, observations=items))
     stop = any(any(i["blocks_preferred"] for i in r["observations"]) or
-        (r["state"] == "Nachprüfung" and any(i["severity"] in ("erheblich","kritisch") for i in r["observations"]))
+        (r["state"] in ("recheck", "Nachprüfung") and any(i["severity"] in ("significant", "critical", "erheblich", "kritisch") for i in r["observations"]))
         for r in results)
     report = {"criteria": results, "stop": stop}
     if "filmproben" in rules:
@@ -378,7 +390,7 @@ def main():
     renders.add_argument("auftrag", type=Path)
     renders.add_argument("output")
     renders.add_argument("--tafel", action="store_true")
-    for cmd in ("blind", "auswerten", "bildfolge", "ansichten", "modell"):
+    for cmd in ("prepare", "evaluate", "blind", "auswerten", "bildfolge", "ansichten", "modell"):
         parser = sub.add_parser(cmd)
         parser.add_argument("input")
         if cmd == "modell":
@@ -389,9 +401,9 @@ def main():
         if cmd == "ansichten":
             parser.add_argument("--verbindlich", action="store_true")
     a = cli.parse_args()
-    if a.command == "blind":
-        packets(a.input, a.output)
-    elif a.command == "auswerten":
+    if a.command in ("prepare", "blind"):
+        packets(a.input, a.output, english=a.command == "prepare")
+    elif a.command in ("evaluate", "auswerten"):
         resolve(a.input, a.output)
     elif a.command == "bildfolge":
         if Path(a.input).is_file():

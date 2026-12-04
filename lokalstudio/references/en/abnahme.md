@@ -30,18 +30,30 @@ Register one reference, at least two candidates and the same criteria for each r
 {"reference":"Museum.png","candidates":{"Revision 1":"A.png","Correction":"B.png"},"reviewers":["A","B"],"criteria":["Ear outline","Neck material"]}
 ```
 
-```powershell
-python "$skill/scripts/abnahme.py" blind vergleich.json runde
-python "$skill/scripts/abnahme.py" auswerten runde bericht.json
+Save the manifest as `comparison.json` beside its images. Prepare the packets first.
+
+~~~powershell
+python -B "$skill/scripts/image_review.py" prepare comparison.json round
+~~~
+
+Give each reviewer only their own folder (`P01` or `P02`). Keep the mapping and other verdicts private. Each reviewer compares `reference.png` with the anonymous candidate PNGs and edits their own `verdict.json`. Complete every observation:
+
+- For `preferred`, enter the chosen PNG's code without its extension, `equivalent` or `undecidable`.
+- For `severity`, choose `minor` for a local defect, `significant` for a clearly visible discrepancy or `critical` for lost function or image.
+- In `evidence`, identify the visible feature and its location or frame. Set `blocks_preferred` to `true` if the defect prevents approval of that candidate.
+
+Collect both saved packets in their original folders before evaluating. An incomplete packet stops evaluation. The report lists each reviewer's preference, severity and evidence for each criterion.
+
+~~~powershell
+python -B "$skill/scripts/image_review.py" evaluate round report.json
+~~~
+
+For a separate frame-sequence check:
+
+~~~powershell
 python "$skill/scripts/abnahme.py" bildfolge bilder fundstellen.json --schnitt 0025.png
 python "$skill/scripts/abnahme.py" bildfolge film.mp4 alle-frames.json --schnitt 00000025.png
-```
-
-`blind` prepares the round, `auswerten` evaluates it and `bildfolge` scans a sequence. Give each reviewer only their own folder (P01, P02, etc.). Keep the mapping and other reviewers' findings private until evaluation. The PNG copies have neutral random names and no file metadata. For each criterion in `urteil.json`, enter the preferred code without its file extension, `gleichwertig` (equivalent) or `unentscheidbar` (undecidable). Cite a visible location or frame number as evidence. Reviewers may prefer the same candidate while identifying different defects.
-
-- `gering` (minor) means a local issue with little effect on the feature.
-- `erheblich` (significant) means a clearly visible discrepancy in shape, design or movement.
-- `kritisch` (critical) means loss of function or image. If a finding prevents acceptance of the preferred candidate, set `blocks_preferred` to `true`.
+~~~
 
 Evaluation verifies image checksums, criteria and submitted evidence. Significant or critical disagreement, or an explicitly blocking finding, sets `stop` to `true`. The output retains every individual judgment. For a correction round, anonymize the original and revised images together again. For sequences, present numbered contact sheets with matching timing for parallel comparison. To judge perceived speed, also play the result at the target frame rate.
 

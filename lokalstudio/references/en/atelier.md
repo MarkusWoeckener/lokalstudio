@@ -82,16 +82,26 @@ For a fixed viewpoint, the volume map replaces distant atmosphere with a packed 
 
 ## Film sound and final checks
 
+In a fresh project, generate the source WAVs, copy the bundled cue plan beside the bank and then mix. Choose a fresh `audio` folder. Paths inside the plan are relative to the plan file.
+
 ~~~powershell
-python "$skill/scripts/tonatelier.py" bank arbeit/bank
-python "$skill/scripts/tonatelier.py" suche arbeit/bank Treffer
-python "$skill/scripts/tonatelier.py" mischen arbeit/ton.json arbeit/stems
+python -B "$skill/scripts/audio_workshop.py" bank audio/bank
+if ($LASTEXITCODE -ne 0) { throw "Sound bank preparation failed." }
+Copy-Item -LiteralPath "$skill/templates/atelier/audio.json" -Destination audio/plan.json -ErrorAction Stop
+python -B "$skill/scripts/audio_workshop.py" mix audio/plan.json audio/stems
+~~~
+
+The example writes a two-second stereo mix to `audio/stems/mix.wav` and separate Wind, Drive and Contact tracks. Set `duration` and each cue's `start` in seconds. Each cue names its source `file` and output `track`. Use `db` for level, `distance_m` for distance and `pan` or `end_pan` for stereo positions from −1 to +1.
+
+For a separate music, speech or film check, supply your own recordings and rendered film.
+
+~~~powershell
 python "$skill/scripts/tonatelier.py" takte musik.wav --schnitt 1.0 1.5
 python "$skill/scripts/tonatelier.py" ausschnitt musik.wav arbeit/ausschnitt.wav --dauer 2 --schnitt 1.0 1.5
 python "$skill/scripts/tonatelier.py" sprache sprachspur.wav filmmischung.wav
 python "$skill/scripts/filmpruefung.py" referenz.mp4 film.mp4 arbeit/filmcheck.json --schnittschwelle 5 --ton-erforderlich
 ~~~
 
-Copy `"$skill/templates/atelier/ton.json"` to `arbeit/ton.json` beside the generated bank folder. The sound plan uses seconds, decibels, meters and stereo positions from −1 to +1. Set `dauer` (total duration) and, per cue, `bei` (start time), `datei` (audio file) and `spur` (track name). `pan_ende` (ending pan) produces a moving stereo position. Listen to the WAV tracks individually. The report gives silence, peak levels and masking for each track. Beat detection uses measured onsets. Match the meter and phrase start to the music. STOI compares a clean, time-aligned speech recording with the mix. The package includes version 0.4.1 of the MIT-licensed Python implementation for offline use. [pystoi implementation and method](https://github.com/mpariente/pystoi)
+Listen to the WAV tracks individually. The report gives silence, peak levels and masking for each track. Beat detection uses measured onsets. Match the meter and phrase start to the music. STOI compares a clean, time-aligned speech recording with the mix. The package includes version 0.4.1 of the MIT-licensed Python implementation for offline use. [pystoi implementation and method](https://github.com/mpariente/pystoi)
 
 The film check decodes video and audio. It compares dimensions, frame count, timestamps, duration, candidate cuts, frozen frames and measurable displacements on a 160 × 90 pixel analysis grid. It reports brightness, edge signal and possible technical issues for each shot. Calibrate the threshold against known cuts in the reference film. Inspect the relevant frames for dissolves, camera rotation, parallax and intentionally abrupt transitions. Technical deviations return exit code 2.

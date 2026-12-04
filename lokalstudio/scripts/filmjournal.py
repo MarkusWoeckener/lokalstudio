@@ -65,7 +65,7 @@ def main():
     new = sub.add_parser("start")
     new.add_argument("--idee", default="Reveal the form through light and camera movement.")
     new.add_argument("--ziel")
-    new.add_argument("--auftrag", type=Path)
+    new.add_argument("--brief", "--auftrag", dest="auftrag", type=Path)
     new.add_argument("--referenz", default="Original form study. Render two lighting variants first.")
     log = sub.add_parser("runde")
     for k in ("frage", "variante", "befund", "entscheidung", "offen", "feedback"):
@@ -85,7 +85,7 @@ def main():
     )
     studiorunden.arguments(sub)
     a = cli.parse_args()
-    if a.action == "aufnahme":
+    if a.action in ("intake", "aufnahme"):
         return studiorunden.intake(a)
     if a.action == "ideen":
         for look, licht, kamera, test in [

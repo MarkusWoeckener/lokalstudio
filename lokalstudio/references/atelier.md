@@ -82,16 +82,4 @@ Die Volumenkarte ersetzt für eine feste Perspektive die entfernte Atmosphäre d
 
 ## Filmton und Endkontrolle
 
-~~~powershell
-python "$skill/scripts/tonatelier.py" bank arbeit/bank
-python "$skill/scripts/tonatelier.py" suche arbeit/bank Treffer
-python "$skill/scripts/tonatelier.py" mischen arbeit/ton.json arbeit/stems
-python "$skill/scripts/tonatelier.py" takte musik.wav --schnitt 1.0 1.5
-python "$skill/scripts/tonatelier.py" ausschnitt musik.wav arbeit/ausschnitt.wav --dauer 2 --schnitt 1.0 1.5
-python "$skill/scripts/tonatelier.py" sprache sprachspur.wav filmmischung.wav
-python "$skill/scripts/filmpruefung.py" referenz.mp4 film.mp4 arbeit/filmcheck.json --schnittschwelle 5 --ton-erforderlich
-~~~
-
-`"$skill/templates/atelier/ton.json"` neben den erzeugten Bankordner als `arbeit/ton.json` kopieren. Der Tonplan verwendet Sekunden, Dezibel, Meter und Stereopositionen von −1 bis +1. `pan_ende` erzeugt eine gleitende Bewegung. Die WAV-Dateien lassen sich einzeln anhören. Der Bericht nennt Stille, Spitzenpegel und Überdeckung jeder Spur. Die Taktsuche verwendet gemessene Anschläge. Taktart und Phrasenanfang müssen zum Musikstück passen. STOI vergleicht eine saubere, zeitgleiche Sprachaufnahme mit der Mischung. Die MIT-lizenzierte Python-Implementierung 0.4.1 liegt offline im Paket. [pystoi und Methodenbeschreibung](https://github.com/mpariente/pystoi)
-
-Der Filmcheck decodiert Bild und Ton. Verglichen werden Bildgröße, Bildzahl, Zeitstempel, Länge, Schnittkandidaten, Standbilder und zuverlässig messbare Verschiebungen bei einem Analyseraster von 160 × 90 Pixeln. Pro Einstellung werden Helligkeit, Kantensignal und technische Hinweiskandidaten ausgegeben. Den Schwellenwert mit bekannten Schnitten des Referenzfilms kalibrieren. Für Überblendungen, Kamerarotation, Parallaxe oder künstlerisch gewollte Sprünge die betroffenen Frames ansehen. Technische Abweichungen führen zu Exitcode 2.
+[Read the English guide](en/atelier.md#film-sound-and-final-checks).

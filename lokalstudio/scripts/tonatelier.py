@@ -9,6 +9,7 @@ import sys
 import numpy as np
 from scipy.io import wavfile
 from scipy import signal
+from plan_fields import rename_fields
 from studio import new_path
 
 RATE = 48000
@@ -101,14 +102,17 @@ def bank(out):
     (out / "bank.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2), "utf8")
 
 
-def mix(plan, out):
+def mix(plan, out, *, mix_name="mischung"):
     spec = json.loads(plan.read_text("utf-8-sig"))
+    spec = rename_fields(spec, {"duration": "dauer"})
     frames = round(RATE * spec["dauer"])
     stems = {}
     events = []
     sourcefiles = set()
     warnings = []
     for c in spec["cues"]:
+        c = rename_fields(c, {"file": "datei", "track": "spur", "start": "bei",
+                              "end_pan": "pan_ende", "distance_m": "meter"})
         src = (plan.parent / c["datei"]).resolve(strict=True)
         x = load(src)
         if x.ndim > 1:
@@ -140,10 +144,10 @@ def mix(plan, out):
         stem = c["spur"]
         if (
             not stem.isidentifier()
-            or stem.casefold() == "mischung"
+            or stem.casefold() == mix_name
             or any(k != stem and k.casefold() == stem.casefold() for k in stems)
         ):
-            raise ValueError("Use a unique track name other than 'mischung'.")
+            raise ValueError(f"Use a unique track name other than '{mix_name}'.")
         if stem not in stems:
             stems[stem] = np.zeros((frames, 2))
         stems[stem][offset : offset + len(x)] += np.column_stack([np.cos(theta) * x, np.sin(theta) * x]) * v
@@ -171,7 +175,7 @@ def mix(plan, out):
             signal_zu_rest_db=round(ratio, 1),
         )
         save(out / (name + ".wav"), x * gain)
-    save(out / "mischung.wav", total * gain)
+    save(out / (mix_name + ".wav"), total * gain)
     (out / "spuren.json").write_text(
         json.dumps(
             dict(
@@ -313,7 +317,7 @@ def main():
     f = s.add_parser("suche")
     f.add_argument("bank", type=Path)
     f.add_argument("wort")
-    m = s.add_parser("mischen")
+    m = s.add_parser("mix", aliases=["mischen"])
     m.add_argument("plan", type=Path)
     m.add_argument("ausgabe")
     g = s.add_parser("takte")
@@ -425,7 +429,7 @@ def main():
             elif a.cmd == "arrangement":
                 arrange(a.wav, a.takte, stage, a.schlaege, a.eins, a.randblende_ms, a.bpm)
             else:
-                mix(a.plan, stage)
+                mix(a.plan, stage, mix_name="mix" if a.cmd == "mix" else "mischung")
             stage.rename(target)
 
 

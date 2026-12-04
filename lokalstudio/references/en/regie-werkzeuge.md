@@ -1,6 +1,15 @@
 # Visual goals, image critique and direction from references
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell](../../SKILL.md#set-up-the-specialist-examples) and stay in your project folder for all direction commands. Relative input and output paths belong to that project. Use `$skill` only to read installed tools, templates and bundled references.
+
+To try a direction measurement in a fresh project, copy the practice images and their contour plans together. The plan resolves its masks beside the project copy of the photo.
+
+~~~powershell
+Copy-Item -LiteralPath "$skill/references/examples/feature-measurement" -Destination source -Recurse -ErrorAction Stop
+python -B "$skill/scripts/photo_contour.py" source/front.png source/neck.json direction/neck
+~~~
+
+Read `direction/neck/measurements.json` in your project.
 
 On Windows, CPU-based image review runs llama.cpp and Qwen3-VL-2B-Instruct locally. On another machine, run `python "$skill/scripts/bildpruefer_setup.py" --ziel PATH` once to install the pinned runtime and both model components with SHA-256 verification. Select the new path with `LOKALSTUDIO_VISION` or `--laufzeit`. Inference then runs offline. The model weights total about 1.55 GB. [Model and license](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
 
@@ -65,7 +74,7 @@ Under `schale` (shell), set `oeffnung_grad` (opening angle in degrees), `radius_
 ## 14 · Check a local photo crop
 
 ~~~powershell
-python "$skill/scripts/fotokante.py" foto.jpg konturplan.json arbeit/kontur
+python -B "$skill/scripts/photo_contour.py" photo.jpg contour.json results/contour
 ~~~
 
-Supply `punkte_px` (guide points in pixels) along the approximate path of the desired feature. Between these points, the tool searches along local normals for a continuous image edge. Optional keys are `suchradius_px` (search radius), `abstand_px` (spacing), `min_gradient` (minimum gradient), `richtung` (direction: `beide` for both, `hell` for light, `dunkel` for dark) and `masken` (map variant names to registered mask files). White indicates the model surface. Use the same crop and perspective for photo and masks. A higher-resolution mask is supported. Output includes photo points, edge strength, signed distances, median, P95, maximum and a visual check. Close neighbors such as an ear outline and an inlay edge may be confused. Weak edges are flagged.
+Supply `points_px` (guide points in pixels) along the approximate path of the desired feature. Between these points, the tool searches along local normals for a continuous image edge. Optional keys are `search_radius_px` (search radius), `spacing_px` (spacing), `min_gradient` (minimum gradient), `direction` (direction: `both` for both, `light` for light, `dark` for dark) and `masks` (map variant names to registered mask files). White indicates the model surface. Use the same crop and perspective for photo and masks. A higher-resolution mask is supported. Output includes photo points, edge strength, signed distances, median, P95, maximum and a visual check. Close neighbors such as an ear outline and an inlay edge may be confused. Weak edges are flagged.
