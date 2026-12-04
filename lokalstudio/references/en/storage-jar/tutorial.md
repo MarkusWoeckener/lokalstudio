@@ -4,11 +4,41 @@ Use a dimensioned drawing to make an editable Blender asset with a hollow interi
 
 ![Reference sheet showing the jar from the front, side and top, with a cross-section and dimensions: 31 cm tall, 23 cm across the belly, 12 cm at the mouth and 9 cm across the foot.](reference.png)
 
-## Try it with Lokalstudio
+## Build from your drawing on the command line
 
-You need Blender, the installed Lokalstudio skill and a local agent that can run Blender in the background. Open a chat in the project folder where you want the asset, attach the [reference sheet](reference.png), and ask:
+Start PowerShell in a fresh project folder. Set `$skill` to the installed Lokalstudio directory and `$blender` to your Blender executable. Copy the [example plan](jar.json) into the project:
 
-> Use $lokalstudio to turn the jar on this sheet into an editable Blender asset. Use a matching clay from the material library. If there isn't one, create it and add it to the library. Give me the Blender file and a preview.
+~~~powershell
+Copy-Item -LiteralPath "$skill/references/en/storage-jar/jar.json" -Destination jar.json -ErrorAction Stop
+~~~
+
+Place your drawing beside the plan. Set `reference` to its filename. For the pictured example, use this copy instead:
+
+~~~powershell
+Copy-Item -LiteralPath "$skill/references/en/storage-jar/reference.png" -Destination drawing.png -ErrorAction Stop
+~~~
+
+Edit `jar.json` before building. The program revolves the section you enter and packs the drawing into the editable Blender file.
+
+1. On a front elevation, locate the centerline and foot baseline. Calibrate centimeters per pixel from a dimension on the same view. At each change in curvature, record the height above the baseline and twice the horizontal distance from the centerline to the body outline. Exclude the handles. Use the dimension labels for known widths. Put the resulting **[height, outside diameter]** pairs in `outer_profile_cm`, from the foot at zero to the top lip. Add intermediate pairs where the silhouette curves.
+2. Read `wall_cm` (radial wall thickness) and `base_cm` from the section or record your assumptions. For each bend of the right handle centerline, enter **[distance from centerline, height above baseline]** in `handle_path_cm`. Place both ends inside the body wall and set the tube radius in `handle_radius_cm`. The generator mirrors this path for the left handle. The body mesh and two editable handle curves remain separate parts of the asset collection.
+3. Enter the project finish in `material` and its linear RGB color in `linear_rgb`. The template gives a matte red clay approximation. The dimensions of 31 × 23 cm, the 12 cm outside lip, 9 cm foot and clay color all belong to the example. Use your drawing's values and surface evidence for a different jar.
+
+Run the build into a new output folder:
+
+~~~powershell
+& $blender --background --factory-startup --disable-autoexec --threads 3 --python-exit-code 1 --python "$skill/scripts/storage_jar.py" -- jar.json result
+if ($LASTEXITCODE -ne 0) { throw "Jar build failed." }
+Get-Content -LiteralPath result/measurements.json -Raw
+~~~
+
+Open `result/preview.png` to inspect the silhouette and handle openings. The builder reopens `result/jar.blend`, measures the saved body mesh at each specified height and checks all diameters and overall height within 0.001 cm. Compare the report's foot, belly and outside lip with the dimensions on the drawing. A passing dimension check leaves the traced shape between those levels and the material appearance for visual inspection. Change the project plan and choose another output folder for a revision.
+
+## Use a local agent
+
+Give an agent access to the project files and local terminal. Supply the installed skill's `SKILL.md` path if it cannot discover Lokalstudio. For example:
+
+> Use the Lokalstudio storage-jar tutorial with drawing.png in this project. Trace the section and handles from this drawing, use its marked dimensions and identify any assumptions. Use the material specified in my project notes. Give me the editable Blender file, a preview and the measured dimensions from the reopened file.
 
 In this example, the agent found a matte, reddish-brown vessel clay called `gefaesston` in the library. It used that clay for the jar and embedded its textures in the Blender file.
 
