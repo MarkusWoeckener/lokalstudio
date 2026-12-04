@@ -19,7 +19,7 @@ On Windows, CPU-based image review runs llama.cpp and Qwen3-VL-2B-Instruct local
 python "$skill/scripts/run_tool.py" image-direction design "$skill/templates/atelier/bildziele.json" arbeit/entscheidung tag.png nacht.png
 ~~~
 
-The goal plan combines weighted measurements of image regions with visual yes/no questions in your own words. Define each region in normalized coordinates as x, y, width and height from the top left. In `goals`, set `metric` or `question` and optionally `weight`. Metrics are `helligkeit` (brightness), `kontrast` (contrast), `kanten` (edge signal), `waerme` (warmth), `hell_clipping` and `dunkel_clipping` (light and dark clipping fractions). A weight of 2 counts twice. For each design, the report gives the individual findings and weighted goal attainment and reports a tie if applicable. Interpret the result against the stated goals and verify visual model judgments against the images.
+The goal plan combines weighted measurements of image regions with visual yes/no questions in your own words. Define each region in normalized coordinates as x, y, width and height from the top left. In `goals`, set `metric` or `question` and optionally `weight`. Metrics are `brightness` (brightness), `contrast` (contrast), `edges` (edge signal), `warmth` (warmth), `light_clipping` and `dark_clipping` (light and dark clipping fractions). A weight of 2 counts twice. For each design, the report gives the individual findings and weighted goal attainment and reports a tie if applicable. Interpret the result against the stated goals and verify visual model judgments against the images.
 
 ## 01 and 05 · Transfer reference effects to a shot list
 

@@ -81,14 +81,14 @@ To widen a ledge, change `ledge_width_mm` in a copy of the plan. Run `python "$s
     {"name": "Body",
      "contour": [[-0.06,-0.04],[0.06,-0.04],[0.06,0.04],[-0.06,0.04]],
      "rings": [{"z":0,"scale":[0.85,0.85]},{"z":0.01},{"z":0.10,"offset":[0.01,0]}]},
-    {"name": "Lid groove", "operation": "abziehen",
+    {"name": "Lid groove", "operation": "subtract",
      "contour": [[-0.03,0.01],[0.03,0.01],[0.03,0.014],[-0.03,0.014]],
      "rings": [{"z":0.096},{"z":0.11}]}
   ]
 }
 ~~~
 
-`bevel` sets the bevel. For each part in `parts`, supply its outline (`contour`) and rings (`rings`), with optional scale (`scale`) and offset (`offset`). Additional solids joined with `vereinigen` (union) must connect to the existing part. For grooves and openings, a cutter using `abziehen` (subtract) must remove material. The check verifies the volume change, one exterior shell, enclosed cavities, consistent closed edges and positive face areas. The final atlas includes bevel faces. A UV transfer modifier keeps the bevel and weighted normals editable. Rebuild the model from the plan whenever edits change its face connectivity. Use separate jobs for separate housing parts.
+`bevel` sets the bevel. For each part in `parts`, supply its outline (`contour`) and rings (`rings`), with optional scale (`scale`) and offset (`offset`). Additional solids joined with `union` (union) must connect to the existing part. For grooves and openings, a cutter using `subtract` (subtract) must remove material. The check verifies the volume change, one exterior shell, enclosed cavities, consistent closed edges and positive face areas. The final atlas includes bevel faces. A UV transfer modifier keeps the bevel and weighted normals editable. Rebuild the model from the plan whenever edits change its face connectivity. Use separate jobs for separate housing parts.
 
 `--intermediate-views` saves each intermediate build as a Blender file with four orthographic views. Position, viewing directions and image size stay fixed through the final bevel and normals pass. Compare corresponding views to locate the first stage at which a discrepancy appears.
 

@@ -269,6 +269,25 @@ SCHEMAS = {
 }
 
 
+# Only schema-owned enum values are translated. Object, material and reviewer names are literal.
+INDICATOR_METRICS = {"helligkeit": "brightness", "kontrast": "contrast", "hellclip_anteil": "light_clipping",
+                     "dunkelclip_anteil": "dark_clipping", "kantenmittel": "mean_edge", "periodenabweichung": "period_error"}
+ENUMS = {
+    ("fit", (), "modus"): {"figur": "character", "kleidung": "garment"},
+    ("fit", ("marken",), "rolle"): {"fest": "fixed", "kontrolle": "check"},
+    ("querschnitte", ("teile",), "operation"): {"vereinigen": "union", "abziehen": "subtract"},
+    ("goals", ("ziele",), "merkmal"): {"helligkeit": "brightness", "kontrast": "contrast", "kanten": "edges",
+        "waerme": "warmth", "hell_clipping": "light_clipping", "dunkel_clipping": "dark_clipping"},
+    ("capture", ("regeln",), "messung"): {"helligkeit": "brightness", "farbanteil": "color_fraction",
+        "aenderungsanteil": "changed_fraction", "bewegung_x": "motion_x", "bewegung_y": "motion_y"},
+    ("panel", ("panelregeln", "*"), "schweregrad"): {"gering": "minor", "erheblich": "significant", "kritisch": "critical"},
+    ("panel", ("panelregeln", "*"), "filmwertung"): {"messung": "measurement"},
+    ("panel", ("panelregeln", "*", "filmgrenzen"), "merkmal"): {"grauwert": "grayscale", "rgb_aenderung": "rgb_change"},
+    ("indicators", ("regeln", "indiz", "messungen"), "merkmal"): INDICATOR_METRICS,
+    ("indicators", ("regeln", "ersatz", "messungen"), "merkmal"): INDICATOR_METRICS,
+}
+
+
 def plan_fields(data, schema, *, english=False):
     """Normalize schema keys at the plan boundary, preserving IDs and project text."""
     if schema not in SCHEMAS:
@@ -296,6 +315,11 @@ def plan_fields(data, schema, *, english=False):
             child = wildcard if wildcard in paths else (*path, old)
             if child in paths:
                 item = visit(item, child)
+            elif isinstance(item, str) and (schema, path, old) in ENUMS:
+                choices = ENUMS[schema, path, old]
+                if not english:
+                    choices = {public: legacy for legacy, public in choices.items()}
+                item = choices.get(item, item)
             if target in result and result[target] != item:
                 raise ValueError(f"Conflicting values for {old} and {aliases.get(old, key)}.")
             result[target] = item
