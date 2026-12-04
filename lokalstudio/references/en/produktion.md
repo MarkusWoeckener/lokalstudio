@@ -39,10 +39,10 @@ In the review request, specify the expected model file and every view. Paths are
 ```
 
 ```powershell
-python "$skill/scripts/abnahme.py" rendersatz arbeit/auftrag.json arbeit/geprueft --tafel
+python "$skill/scripts/run_tool.py" image-review verify-renders arbeit/auftrag.json arbeit/geprueft --contact-sheet
 ```
 
-The command checks each image against the specified model version and the required state for its view. On success it writes `pruefsatz.json`. Add `--tafel` to create `Tafel.jpg` from the verified image data, in request order. A failure identifies the image and blocks output. Re-render older images that lack render evidence before using them in this check. In an existing photo register for `abnahme.py ansichten`, setting `model` adds the same check to the camera comparison.
+The command checks each image against the specified model version and the required state for its view. On success it writes `pruefsatz.json`. Add `--contact-sheet` to create `Tafel.jpg` from the verified image data, in request order. A failure identifies the image and blocks output. Re-render older images that lack render evidence before using them in this check. In an existing photo register for `run_tool.py image-review views`, setting `model` adds the same check to the camera comparison.
 
 You can resubmit a verified `pruefsatz.json` while its individual images and render reports remain accessible. The object list covers geometry instances in the evaluated render layers, including animated visibility, collection exclusions and Cycles camera visibility. Inspect the image to determine whether a part is recognizable, occluded or outside the frame. The model hash covers the opened `.blend` file. External libraries and textures are separate sources.
 

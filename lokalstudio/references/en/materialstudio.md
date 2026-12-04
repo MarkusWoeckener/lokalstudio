@@ -32,7 +32,7 @@ For warm white, satin-finished **alabaster**, use `look.py apply … --material 
 
 ## Portrait and historical materials
 
-Use the catalog keys with `look.py apply` or `materialfamilien.py zuweisen` (“assign”). The guides describe scale, uses and sources. [Skin, eyes and hair](materialien-portrait.md) · [Building materials and inlays](materialien-bau.md) · [Materials for excavated objects](materialien-objekte.md) · [Reviewed material samples](materialproben.html)
+Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. [Skin, eyes and hair](materialien-portrait.md) · [Building materials and inlays](materialien-bau.md) · [Materials for excavated objects](materialien-objekte.md) · [Reviewed material samples](materialproben.html)
 
 ## Additions for KV62 and Sahure
 
@@ -49,8 +49,8 @@ The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and treats roug
 ## Compare lighting
 
 ```powershell
-python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig streiflicht
-python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig gegenlicht
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig raking
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig rim
 python "$skill/scripts/studio.py" render arbeit/streif.blend arbeit/streif --samples 20
 ```
 

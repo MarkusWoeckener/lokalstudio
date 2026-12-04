@@ -28,7 +28,7 @@ def pruefen(ordner, manifest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ziel", type=Path, default=standardziel(),
+    parser.add_argument("--destination", "--ziel", dest="ziel", type=Path, default=standardziel(),
                         help="Full path to the skill installation directory")
     ziel = parser.parse_args().ziel.expanduser().resolve()
     manifest = json.loads((PAKET / "dateien.json").read_text(encoding="utf-8"))

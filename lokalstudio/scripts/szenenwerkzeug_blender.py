@@ -9,6 +9,7 @@ from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
 from mesh_topology import ring_segments
 
 mode, folder, *args = sys.argv[sys.argv.index("--") + 1 :]
@@ -357,7 +358,7 @@ def mechanism(cfg):
 if mode == "himmel":
     sky()
 else:
-    config = json.loads(Path(args[0]).read_text("utf-8-sig"))
+    config = plan_fields(json.loads(Path(args[0]).read_text("utf-8-sig")), "motion" if mode == "bewegung" else "mechanism")
     if mode == "bewegung":
         motion(config)
     else:

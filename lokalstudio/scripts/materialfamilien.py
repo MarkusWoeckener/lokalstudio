@@ -1,6 +1,6 @@
 """Build the shared Blender material library or assign its materials to named meshes."""
 
-import argparse
+from cli_help import ArgumentParser
 import json
 from pathlib import Path
 import tempfile
@@ -11,15 +11,16 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("liste")
-    for action in ("karten", "muster", "zuweisen"):
-        p = commands.add_parser(action)
+    commands.add_parser("list", aliases=["liste"]).set_defaults(action="liste")
+    for name, action in (("maps", "karten"), ("sample", "muster"), ("assign", "zuweisen")):
+        p = commands.add_parser(name, aliases=[action])
+        p.set_defaults(action=action)
         if action == "zuweisen":
-            p.add_argument("szene", type=Path)
+            p.add_argument("szene", metavar="scene", type=Path)
             p.add_argument("plan", type=Path)
-        p.add_argument("ausgabe")
+        p.add_argument("ausgabe", metavar="output")
     a = parser.parse_args()
     palette = json.loads((WEB / "werkstoffe.json").read_text("utf8"))
     if a.action == "liste":

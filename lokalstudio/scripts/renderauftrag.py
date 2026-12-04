@@ -1,6 +1,6 @@
 """Portable Blender frame jobs. Each worker owns a revocable frame lease."""
 
-import argparse
+from cli_help import ArgumentParser
 import hashlib
 import json
 import math
@@ -182,23 +182,26 @@ def work(db, job, config, a):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="action", required=True)
-    c = sub.add_parser("neu")
-    c.add_argument("szene", type=Path)
+    c = sub.add_parser("new", aliases=["neu"])
+    c.set_defaults(action="neu")
+    c.add_argument("szene", metavar="scene", type=Path)
     c.add_argument("job", type=Path)
-    c.add_argument("--von", type=int, required=True)
-    c.add_argument("--bis", type=int, required=True)
-    c.add_argument("--skala", type=int, default=100)
+    c.add_argument("--start", "--von", dest="von", type=int, required=True)
+    c.add_argument("--end", "--bis", dest="bis", type=int, required=True)
+    c.add_argument("--scale", "--skala", dest="skala", type=int, default=100)
     for k in ["arbeiter", "status", "ersetzen"]:
-        cmd = sub.add_parser(k)
+        name = {"arbeiter": "worker", "ersetzen": "replace"}.get(k, k)
+        cmd = sub.add_parser(name, aliases=[k] if name != k else [])
+        cmd.set_defaults(action=k)
         cmd.add_argument("job", type=Path)
         if k == "arbeiter":
             cmd.add_argument("--max", type=int)
             cmd.add_argument("--name", default=f"{os.getpid()}")
         if k == "ersetzen":
-            cmd.add_argument("--von", type=int, required=True)
-            cmd.add_argument("--bis", type=int, required=True)
+            cmd.add_argument("--start", "--von", dest="von", type=int, required=True)
+            cmd.add_argument("--end", "--bis", dest="bis", type=int, required=True)
     a = p.parse_args()
     if a.action == "arbeiter" and a.max is not None and a.max < 1:
         p.error("--max must be positive")

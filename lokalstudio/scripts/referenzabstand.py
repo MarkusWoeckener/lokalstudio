@@ -1,6 +1,6 @@
 """Find continuous, visually similar passages in a reference film and your own film."""
 
-import argparse
+from cli_help import ArgumentParser
 import json
 import math
 import subprocess
@@ -88,12 +88,12 @@ def compare(ref, film, supported, rate, count, tolerance):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("referenz", type=Path)
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("referenz", metavar="reference", type=Path)
     p.add_argument("film", type=Path)
-    p.add_argument("bericht")
-    p.add_argument("--takt", type=int, default=4, help="Frame samples per second")
-    p.add_argument("--min-sekunden", type=float, default=1)
+    p.add_argument("bericht", metavar="report")
+    p.add_argument("--beat", "--takt", dest="takt", type=int, default=4, help="Frame samples per second")
+    p.add_argument("--min-seconds", "--min-sekunden", dest="min_sekunden", type=float, default=1)
     p.add_argument("--max-rms", type=float, default=0.06, help="Maximum RGB RMS deviation from 0 to 1")
     a = p.parse_args()
     if not (

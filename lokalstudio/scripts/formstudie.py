@@ -1,5 +1,5 @@
 """Build a figure from two aligned silhouettes, create a fitted garment or turn a prop on a lathe."""
-import argparse
+from cli_help import ArgumentParser
 import itertools
 import json
 import math
@@ -180,34 +180,39 @@ def example_masks(staging):
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="op", required=True)
-    sheets = sub.add_parser("vorlagen", help="Generate two practice silhouettes")
-    outlines = sub.add_parser("konturvergleich", help="Compare two aligned silhouettes")
-    outlines.add_argument("referenz", type=Path)
-    outlines.add_argument("kandidat", type=Path)
-    for option in ("--referenzmaske", "--kandidatmaske"):
-        outlines.add_argument(option, choices=["hell", "dunkel", "alpha"], default="alpha")
-    fig = sub.add_parser("figur", help="Build a figure from binary front and side silhouettes")
+    sheets = sub.add_parser("templates", aliases=["vorlagen"], help="Generate two practice silhouettes")
+    sheets.set_defaults(op="vorlagen")
+    outlines = sub.add_parser("compare-contours", aliases=["konturvergleich"], help="Compare two aligned silhouettes")
+    outlines.set_defaults(op="konturvergleich")
+    outlines.add_argument("referenz", metavar="reference", type=Path)
+    outlines.add_argument("kandidat", metavar="candidate", type=Path)
+    for option, legacy in (("--reference-mask", "--referenzmaske"), ("--candidate-mask", "--kandidatmaske")):
+        outlines.add_argument(option, legacy, dest=legacy[2:], value_aliases={"light":"hell", "dark":"dunkel"}, choices=["hell", "dunkel", "alpha"], default="alpha")
+    fig = sub.add_parser("figure", aliases=["figur"], help="Build a figure from binary front and side silhouettes")
+    fig.set_defaults(op="figur")
     fig.add_argument("--front", type=Path, required=True)
-    fig.add_argument("--seite", type=Path, required=True)
-    fig.add_argument("--maske", choices=["hell","dunkel","alpha"], default="hell")
-    fig.add_argument("--hoehe", type=float, required=True, help="Model height in metres")
-    fig.add_argument("--raster", type=int, default=80, help="Vertical sampling resolution (32–140)")
-    dress = sub.add_parser("kleidung", help="Derive a fitted garment from part of the body surface")
+    fig.add_argument("--side", "--seite", dest="seite", type=Path, required=True)
+    fig.add_argument("--mask", "--maske", dest="maske", value_aliases={"light":"hell", "dark":"dunkel"}, choices=["hell","dunkel","alpha"], default="hell")
+    fig.add_argument("--height", "--hoehe", dest="hoehe", type=float, required=True, help="Model height in metres")
+    fig.add_argument("--grid", "--raster", dest="raster", type=int, default=80, help="Vertical sampling resolution (32–140)")
+    dress = sub.add_parser("garment", aliases=["kleidung"], help="Derive a fitted garment from part of the body surface")
+    dress.set_defaults(op="kleidung")
     dress.add_argument("blend", type=Path)
-    dress.add_argument("--koerper", required=True)
-    dress.add_argument("--unten", type=float, default=.50, help="Lower hem as a fraction of body height")
-    dress.add_argument("--oben", type=float, default=.63, help="Upper hem as a fraction of body height")
-    dress.add_argument("--abstand", type=float, default=.007, help="Clearance in metres")
-    dress.add_argument("--staerke", type=float, default=.002, help="Fabric thickness in metres")
-    prop = sub.add_parser("requisite", help="Turn a spool with a through-hole and beveled edges")
+    dress.add_argument("--body", "--koerper", dest="koerper", required=True)
+    dress.add_argument("--lower", "--unten", dest="unten", type=float, default=.50, help="Lower hem as a fraction of body height")
+    dress.add_argument("--upper", "--oben", dest="oben", type=float, default=.63, help="Upper hem as a fraction of body height")
+    dress.add_argument("--clearance", "--abstand", dest="abstand", type=float, default=.007, help="Clearance in metres")
+    dress.add_argument("--thickness", "--staerke", dest="staerke", type=float, default=.002, help="Fabric thickness in metres")
+    prop = sub.add_parser("prop", aliases=["requisite"], help="Turn a spool with a through-hole and beveled edges")
+    prop.set_defaults(op="requisite")
     prop.add_argument("--radius", type=float, default=.040, help="Outer radius in metres")
-    prop.add_argument("--hoehe", type=float, default=.095, help="Height in metres")
-    prop.add_argument("--bohrung", type=float, default=.010, help="Bore radius in metres")
-    prop.add_argument("--konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
+    prop.add_argument("--height", "--hoehe", dest="hoehe", type=float, default=.095, help="Height in metres")
+    prop.add_argument("--bore", "--bohrung", dest="bohrung", type=float, default=.010, help="Bore radius in metres")
+    prop.add_argument("--contour-error", "--konturfehler", dest="konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
     for parser in (sheets,fig,dress,prop,outlines):
-        parser.add_argument("--ausgabe", required=True)
+        parser.add_argument("--output", "--ausgabe", dest="ausgabe", required=True)
     args = cli.parse_args()
     target = new_path(args.ausgabe)
     with tempfile.TemporaryDirectory(prefix="form-", dir=target.parent) as tmp:

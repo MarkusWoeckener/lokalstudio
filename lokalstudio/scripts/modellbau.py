@@ -1,6 +1,7 @@
 """Build models from cross sections, align props to a grip and verify GLB round trips."""
 
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import json
 from pathlib import Path
 import tempfile
@@ -10,55 +11,63 @@ from modellplan import prepare
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    parts = sub.add_parser("querschnitte", help="Connect closed profiles and cut joints.")
+    parts = sub.add_parser("cross-sections", aliases=["querschnitte"], help="Connect closed profiles and cut joints.")
+    parts.set_defaults(cmd="querschnitte")
     parts.add_argument("plan", type=Path)
-    ledge = sub.add_parser("profilkante", help="Build or revise a curved subdivision casing with a ledge.")
+    ledge = sub.add_parser("profile-ledge", aliases=["profilkante"], help="Build or revise a curved subdivision casing with a ledge.")
+    ledge.set_defaults(cmd="profilkante")
     ledge.add_argument("plan", type=Path)
-    ledge.add_argument("--szene", type=Path, help="Revise the control loops of an existing profile scene.")
-    sweep = sub.add_parser("profilpfad", help="Sweep a measured profile along an editable 3D path.")
+    ledge.add_argument("--scene", "--szene", dest="szene", type=Path, help="Revise the control loops of an existing profile scene.")
+    sweep = sub.add_parser("profile-sweep", aliases=["profilpfad"], help="Sweep a measured profile along an editable 3D path.")
+    sweep.set_defaults(cmd="profilpfad")
     sweep.add_argument("plan", type=Path)
-    sweep.add_argument("--szene", type=Path, help="Add the part to a copy of this project scene.")
-    bend = sub.add_parser("baugruppe", help="Revise the curvature of fitted parts with one editable lattice.")
-    bend.add_argument("szene", type=Path)
+    sweep.add_argument("--scene", "--szene", dest="szene", type=Path, help="Add the part to a copy of this project scene.")
+    bend = sub.add_parser("assembly", aliases=["baugruppe"], help="Revise the curvature of fitted parts with one editable lattice.")
+    bend.set_defaults(cmd="baugruppe")
+    bend.add_argument("szene", metavar="scene", type=Path)
     bend.add_argument("plan", type=Path)
-    bend.add_argument("--modellplan", type=Path, required=True, help="Independent project dimension checks.")
+    bend.add_argument("--model-plan", "--modellplan", dest="modellplan", type=Path, required=True, help="Independent project dimension checks.")
     parts.add_argument(
-        "--zwischenansichten",
+        "--intermediate-views", "--zwischenansichten", dest="zwischenansichten",
         action="store_true",
         help="Render each construction stage from four fixed views.",
     )
     hold = sub.add_parser(
-        "griff", help="Attach a mesh prop to a hand anchor using a defined origin, front and up direction."
+        "grip", aliases=["griff"], help="Attach a mesh prop to a hand anchor using a defined origin, front and up direction."
     )
-    hold.add_argument("szene", type=Path)
+    hold.set_defaults(cmd="griff")
+    hold.add_argument("szene", metavar="scene", type=Path)
     hold.add_argument("plan", type=Path)
     fold = sub.add_parser(
-        "falten", help="Add directional folds to a garment mesh as an editable shape key."
+        "fold", aliases=["falten"], help="Add directional folds to a garment mesh as an editable shape key."
     )
-    fold.add_argument("szene", type=Path)
+    fold.set_defaults(cmd="falten")
+    fold.add_argument("szene", metavar="scene", type=Path)
     fold.add_argument("plan", type=Path)
     drape = sub.add_parser("drape", help="Settle a pinned garment against a posed body under gravity.")
-    drape.add_argument("szene", type=Path)
+    drape.add_argument("szene", metavar="scene", type=Path)
     drape.add_argument("plan", type=Path, help="JSON with body, garment, pin_group and bending_stiffness.")
-    hair = sub.add_parser("frisur", help="Grow hair from scalp guides and optionally bake tip motion.")
-    hair.add_argument("szene", type=Path)
+    hair = sub.add_parser("hair", aliases=["frisur"], help="Grow hair from scalp guides and optionally bake tip motion.")
+    hair.set_defaults(cmd="frisur")
+    hair.add_argument("szene", metavar="scene", type=Path)
     hair.add_argument("plan", type=Path, help="JSON with scalp, guides, density_per_cm2 and optional simulate.")
     check = sub.add_parser(
-        "rueckimport", help="Import a GLB into an empty Blender scene and compare it with the source."
+        "reimport", aliases=["rueckimport"], help="Import a GLB into an empty Blender scene and compare it with the source."
     )
-    check.add_argument("szene", type=Path)
+    check.set_defaults(cmd="rueckimport")
+    check.add_argument("szene", metavar="scene", type=Path)
     check.add_argument("glb", type=Path)
-    check.add_argument("--objekt", action="append", required=True)
+    check.add_argument("--object", "--objekt", dest="objekt", action="append", required=True)
     check.add_argument(
-        "--toleranz",
+        "--tolerance", "--toleranz", dest="toleranz",
         type=float,
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
     for cmd in (parts, ledge, sweep, bend, hold, fold, drape, hair, check):
-        cmd.add_argument("ausgabe")
+        cmd.add_argument("ausgabe", metavar="output")
     a = p.parse_args()
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
@@ -72,13 +81,14 @@ def main():
             inputs = {"plan": a.plan}
             if getattr(a, "szene", None):
                 inputs["szene"] = a.szene
-            plan = json.loads(a.plan.read_text(encoding="utf-8-sig"))
+            plan = plan_fields(json.loads(a.plan.read_text(encoding="utf-8-sig")), a.cmd)
             if a.cmd == "querschnitte":
                 plan["zwischenansichten"] = a.zwischenansichten
         plan["eingaben"] = {
             k: {"datei": str(path.resolve()), "sha256": digest(path)} for k, path in inputs.items()
         }
-        (dest / "auftrag.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf8")
+        public_plan = plan_fields(plan_fields(plan, a.cmd, english=True), "build_record", english=True)
+        (dest / "auftrag.json").write_text(json.dumps(public_plan, ensure_ascii=False, indent=2), encoding="utf8")
         run_blender("modellbau_blender.py", [a.cmd, dest], getattr(a, "szene", None))
         report = json.loads((dest / "befund.json").read_text(encoding="utf8"))
         if a.cmd == "baugruppe":
@@ -87,9 +97,9 @@ def main():
                 raise ValueError("Include a measured project dimension in the model plan.")
             dimensions.update(frame=None, szene="modell.blend", szene_sha256=digest(dest / "modell.blend"))
             record = dest / "modellplan.json"
-            record.write_text(json.dumps(dimensions), encoding="utf8")
+            record.write_text(json.dumps(plan_fields(dimensions, "model_plan", english=True)), encoding="utf8")
             run_blender("modellplan_blender.py", [record], dest / "modell.blend")
-            report["dimensions_passed"] = json.loads(record.read_text("utf8"))["masspruefung_bestanden"]
+            report["dimensions_passed"] = json.loads(record.read_text("utf8"))["dimensions_passed"]
             report["bestanden"] &= report["dimensions_passed"]
             (dest / "befund.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf8")
         for item in report.get("kontrollstaende", []):

@@ -1,6 +1,6 @@
 """Render the visible outlines of named Blender objects using the scene camera."""
 
-import argparse
+from cli_help import ArgumentParser
 import json
 import tempfile
 from pathlib import Path
@@ -10,14 +10,14 @@ from studio import digest, new_path, run_blender
 
 
 def main():
-    args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("szene", type=Path)
-    args.add_argument("ziel")
-    args.add_argument("--objekt", action="append", required=True)
-    args.add_argument("--kamera")
-    args.add_argument("--ebene", help="Render view layer")
+    args = ArgumentParser(description=__doc__)
+    args.add_argument("szene", metavar="scene", type=Path)
+    args.add_argument("ziel", metavar="destination")
+    args.add_argument("--object", "--objekt", dest="objekt", action="append", required=True)
+    args.add_argument("--camera", "--kamera", dest="kamera")
+    args.add_argument("--plane", "--ebene", dest="ebene", help="Render view layer")
     args.add_argument("--frame", type=int)
-    args.add_argument("--faktor", type=int, choices=range(1, 5), default=1)
+    args.add_argument("--factor", "--faktor", dest="faktor", type=int, choices=range(1, 5), default=1)
     a = args.parse_args()
     target = new_path(a.ziel)
     with tempfile.TemporaryDirectory(dir=target.parent) as folder:

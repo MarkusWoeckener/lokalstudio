@@ -7,6 +7,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
 from look import load_material_asset
 
 action, dest, library, *extra = sys.argv[sys.argv.index("--") + 1 :]
@@ -103,7 +104,7 @@ if action == "muster":
     s.render.filepath = str(out / "werkstoffe.png")
     bpy.ops.render.render(write_still=True)
 else:
-    plan = json.loads(Path(extra[0]).read_text("utf-8-sig"))
+    plan = plan_fields(json.loads(Path(extra[0]).read_text("utf-8-sig")), 'material')
     if not plan:
         raise ValueError("Provide at least one material assignment.")
     used = set()

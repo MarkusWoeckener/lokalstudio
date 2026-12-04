@@ -1,6 +1,7 @@
 """Review a frame locally, compare it with targets or extract effects and shots from a reference film."""
 
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import json
 import math
 import re
@@ -132,7 +133,7 @@ def filmwerte(rule, measures):
 def panel(a, dest):
     from abnahme import digest, packets, resolve, PROFILES
 
-    config = json.loads(a.plan.read_text("utf-8-sig"))
+    config = plan_fields(json.loads(a.plan.read_text("utf-8-sig")), 'panel')
     packets(a.plan, dest / "runde", panel=True)
     directory = dest / "runde"
     mapping_file = directory / "zuordnung-privat.json"
@@ -243,7 +244,7 @@ def panel(a, dest):
 
 
 def choose(a, dest):
-    cfg = json.loads(a.plan.read_text("utf-8-sig"))
+    cfg = plan_fields(json.loads(a.plan.read_text("utf-8-sig")), "goals")
     goals = cfg["ziele"]
     validate(goals)
     if len(a.bilder) < 2:
@@ -447,31 +448,34 @@ def write(path, data):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("einzelkritik")
-    c.add_argument("bild", type=Path)
-    c.add_argument("ausgabe")
+    c = sub.add_parser("critique", aliases=["einzelkritik"])
+    c.set_defaults(cmd="einzelkritik")
+    c.add_argument("bild", metavar="image", type=Path)
+    c.add_argument("ausgabe", metavar="output")
     c.add_argument("--region", nargs=4, type=float, metavar=("X", "Y", "WIDTH", "HEIGHT"),
                    help="Fractions of image size from the top left. Right and bottom edges are exclusive.")
-    e = sub.add_parser("entwurf")
+    e = sub.add_parser("design", aliases=["entwurf"])
+    e.set_defaults(cmd="entwurf")
     e.add_argument("plan", type=Path)
-    e.add_argument("ausgabe")
-    e.add_argument("bilder", nargs="+", type=Path)
+    e.add_argument("ausgabe", metavar="output")
+    e.add_argument("bilder", metavar="images", nargs="+", type=Path)
     v = sub.add_parser("panel")
     v.add_argument("plan", type=Path)
-    v.add_argument("ausgabe")
-    v.add_argument("--verbindlich", action="store_true", help="Exit with status 2 if further review is needed or no candidate qualifies.")
+    v.add_argument("ausgabe", metavar="output")
+    v.add_argument("--binding", "--verbindlich", dest="verbindlich", action="store_true", help="Exit with status 2 if further review is needed or no candidate qualifies.")
     for cli in (c, e, v):
-        cli.add_argument("--laufzeit", type=Path, default=ROOT)
-    f = sub.add_parser("referenzregie")
+        cli.add_argument("--runtime", "--laufzeit", dest="laufzeit", type=Path, default=ROOT)
+    f = sub.add_parser("reference-direction", aliases=["referenzregie"])
+    f.set_defaults(cmd="referenzregie")
     f.add_argument("film", type=Path)
-    f.add_argument("ausgabe")
-    f.add_argument("--basis", type=Path)
-    f.add_argument("--schnittschwelle", type=float, default=8)
-    f.add_argument("--bildanalyse", action="store_true")
-    f.add_argument("--laufzeit", type=Path, default=ROOT)
-    f.add_argument("--zielwirkung", default="Make the subject and the lighting clear")
+    f.add_argument("ausgabe", metavar="output")
+    f.add_argument("--base", "--basis", dest="basis", type=Path)
+    f.add_argument("--cut-threshold", "--schnittschwelle", dest="schnittschwelle", type=float, default=8)
+    f.add_argument("--image-analysis", "--bildanalyse", dest="bildanalyse", action="store_true")
+    f.add_argument("--runtime", "--laufzeit", dest="laufzeit", type=Path, default=ROOT)
+    f.add_argument("--target-effect", "--zielwirkung", dest="zielwirkung", default="Make the subject and the lighting clear")
     a = p.parse_args()
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:

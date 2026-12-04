@@ -359,7 +359,8 @@ def main():
     apply.add_argument("--wear", type=float, default=0.32)
     for sub in (demo, apply):
         sub.add_argument("output", type=Path)
-        sub.add_argument("--rig", choices=RIGS)
+        sub.add_argument("--rig", choices=RIGS, metavar="{soft,raking,rim}",
+                         type=lambda name: {"soft":"weich", "raking":"streiflicht", "rim":"gegenlicht"}.get(name, name))
         sub.add_argument(
             "--exposure", type=float, help="Absolute exposure in stops"
         )

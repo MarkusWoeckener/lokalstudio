@@ -1,5 +1,6 @@
 """Plan shots locally, render variants, measure motion in reference footage and master audio."""
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import csv
 import json
 import math
@@ -24,7 +25,7 @@ def plan(args, staging):
     shutil.copytree(TEMPLATES, staging, dirs_exist_ok=True)
     path = staging / "filmplan.json"
     if args.briefing:
-        film = json.loads(args.briefing.read_text(encoding="utf-8-sig"))
+        film = plan_fields(json.loads(args.briefing.read_text(encoding="utf-8-sig")), 'film')
         if not film["titel"].strip() or not film["gestaltung"]["ziel"].strip() or not film["einstellungen"]:
             raise ValueError("A brief needs a title, a visual goal and shots.")
         fps = float(film["fps"])
@@ -65,16 +66,16 @@ def plan(args, staging):
         for shot in film["einstellungen"]:
             if shot.get("grade", {}).get("lut"):
                 shot["grade"]["lut"] = str((args.briefing.parent / shot["grade"]["lut"]).resolve())
-        save_json(path, film)
+        save_json(path, plan_fields(film, "film", english=True))
         return
-    film = json.loads(path.read_text(encoding="utf-8"))
+    film = plan_fields(json.loads(path.read_text(encoding="utf-8")), 'film')
     film["titel"] = args.titel
-    save_json(path, film)
+    save_json(path, plan_fields(film, "film", english=True))
 
 
 def cut_plan(args, staging):
     path = args.plan.resolve(strict=True)
-    film = json.loads(path.read_text(encoding="utf-8-sig"))
+    film = plan_fields(json.loads(path.read_text(encoding="utf-8-sig")), 'film')
     fps = float(film["fps"])
     if not 0 < fps <= 240:
         raise ValueError("Invalid frame rate")
@@ -273,44 +274,49 @@ def master(args, staging):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="aktion", required=True)
     p = sub.add_parser("plan", help="Editable template with a shot list and source list")
     source = p.add_mutually_exclusive_group(required=True)
-    source.add_argument("--titel", help="Title of the editable example template")
+    source.add_argument("--title", "--titel", dest="titel", help="Title of the editable example template")
     source.add_argument("--briefing", type=Path, help="Custom brief with a goal and shot durations")
     p.set_defaults(func=plan)
-    p = sub.add_parser("schnittplan", help="Generate a timeline, fields of view and an edit plan from the shot list")
+    p = sub.add_parser("edit-plan", aliases=["schnittplan"], help="Generate a timeline, fields of view and an edit plan from the shot list")
+    p.set_defaults(aktion="schnittplan")
     p.add_argument("plan", type=Path)
     p.set_defaults(func=cut_plan)
-    p = sub.add_parser("varianten", help="Vary one parameter and measure actual render times")
+    p = sub.add_parser("variants", aliases=["varianten"], help="Vary one parameter and measure actual render times")
+    p.set_defaults(aktion="varianten")
     p.add_argument("blend", type=Path)
-    p.add_argument("--bild", required=True, type=int)
-    p.add_argument("--feld", required=True, choices=["brennweite","belichtung","samples"])
-    p.add_argument("--werte", required=True, nargs="+", type=float)
-    p.add_argument("--skala", default=50, type=int)
+    p.add_argument("--frame", "--bild", dest="bild", required=True, type=int)
+    p.add_argument("--field", "--feld", dest="feld", required=True, value_aliases={"focal-length":"brennweite", "exposure":"belichtung"}, choices=["brennweite","belichtung","samples"])
+    p.add_argument("--values", "--werte", dest="werte", required=True, nargs="+", type=float)
+    p.add_argument("--scale", "--skala", dest="skala", default=50, type=int)
     p.set_defaults(func=variant)
-    p = sub.add_parser("renderzeiten", help="Measure active Blender settings individually and compare with the baseline image")
+    p = sub.add_parser("render-times", aliases=["renderzeiten"], help="Measure active Blender settings individually and compare with the baseline image")
+    p.set_defaults(aktion="renderzeiten")
     p.add_argument("blend", type=Path)
-    p.add_argument("--bild", type=int)
-    p.add_argument("--skala", default=50, type=int)
-    p.add_argument("--wiederholungen", default=3, type=int)
+    p.add_argument("--frame", "--bild", dest="bild", type=int)
+    p.add_argument("--scale", "--skala", dest="skala", default=50, type=int)
+    p.add_argument("--repeats", "--wiederholungen", dest="wiederholungen", default=3, type=int)
     p.set_defaults(func=benchmark)
-    p = sub.add_parser("packen", help="Create a self-contained Blender file with embedded resources")
+    p = sub.add_parser("pack", aliases=["packen"], help="Create a self-contained Blender file with embedded resources")
+    p.set_defaults(aktion="packen")
     p.add_argument("blend", type=Path)
     p.set_defaults(func=pack)
-    p = sub.add_parser("referenz", help="Identify potential cuts and measure two-dimensional motion in a video")
+    p = sub.add_parser("reference", aliases=["referenz"], help="Identify potential cuts and measure two-dimensional motion in a video")
+    p.set_defaults(aktion="referenz")
     p.add_argument("video", type=Path)
-    p.add_argument("--schwelle", default=10.0, type=float)
+    p.add_argument("--threshold", "--schwelle", dest="schwelle", default=10.0, type=float)
     p.set_defaults(func=reference)
     p = sub.add_parser("master", help="Apply two-pass loudness normalization and record the sources")
     p.add_argument("audio", type=Path)
-    p.add_argument("--quellen", required=True, type=Path)
+    p.add_argument("--sources", "--quellen", dest="quellen", required=True, type=Path)
     p.add_argument("--lufs", default=-23.0, type=float)
     p.add_argument("--true-peak", default=-1.0, type=float)
     p.set_defaults(func=master)
-    for command in sub.choices.values():
-        command.add_argument("--ausgabe", required=True)
+    for command in dict.fromkeys(sub.choices.values()):
+        command.add_argument("--output", "--ausgabe", dest="ausgabe", required=True)
     args = parser.parse_args()
     target = new_path(args.ausgabe)
     with tempfile.TemporaryDirectory(prefix="produktion-", dir=target.parent) as tmp:

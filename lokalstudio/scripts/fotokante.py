@@ -9,7 +9,7 @@ import tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage
-from plan_fields import rename_fields
+from plan_fields import plan_fields, rename_fields
 from studio import digest, new_path
 
 
@@ -94,11 +94,11 @@ def measure(mask, points, size, channel):
 
 def main(*, english=False):
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("foto", type=Path)
+    cli.add_argument("foto", metavar="photo", type=Path)
     cli.add_argument("plan", type=Path)
-    cli.add_argument("ziel")
+    cli.add_argument("ziel", metavar="destination")
     a = cli.parse_args()
-    plan = json.loads(a.plan.read_text("utf-8-sig"))
+    plan = plan_fields(json.loads(a.plan.read_text("utf-8-sig")), 'contour')
     plan = rename_fields(plan, {
         "points_px": "punkte_px", "masks": "masken", "search_radius_px": "suchradius_px",
         "spacing_px": "abstand_px", "direction": "richtung", "photo_sha256": "foto_sha256",

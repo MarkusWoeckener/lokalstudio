@@ -43,18 +43,18 @@ A custom receiver needs a single AO-compatible material, normals and non-overlap
 
 ## Shared PBR library for Blender and the web
 
-The library includes oak, walnut, brass, steel, bronze, painted iron, limestone, basalt, regolith, linen, wool, foliage, ceramic, glass, water, luminous joints, window strips, engraving and alabaster, plus portrait, architectural and artefact materials for Sahure and KV62. `materialfamilien.py liste` (list) prints all current keys. The local maps come from procedural recipes and documented surface scans. The six-tile atlas tool remains available for padded UV tiles.
+The library includes oak, walnut, brass, steel, bronze, painted iron, limestone, basalt, regolith, linen, wool, foliage, ceramic, glass, water, luminous joints, window strips, engraving and alabaster, plus portrait, architectural and artefact materials for Sahure and KV62. `run_tool.py material-families list` (list) prints all current keys. The local maps come from procedural recipes and documented surface scans. The six-tile atlas tool remains available for padded UV tiles.
 
 ~~~powershell
-python "$skill/scripts/materialfamilien.py" liste
-python "$skill/scripts/materialfamilien.py" muster arbeit/materialbibliothek
-python "$skill/scripts/materialfamilien.py" zuweisen arbeit/meinmodell.blend arbeit/materialplan.json arbeit/mit-material
+python "$skill/scripts/run_tool.py" material-families list
+python "$skill/scripts/run_tool.py" material-families sample arbeit/materialbibliothek
+python "$skill/scripts/run_tool.py" material-families assign arbeit/meinmodell.blend arbeit/materialplan.json arbeit/mit-material
 ~~~
 
-`muster` (samples) produces a Blender asset library with the current catalogue materials marked as assets, packed textures, a sample board with spheres, a PNG preview and a glTF export. `zuweisen` (assign) writes a new Blender file with each material in the requested slot on its target object. Texture-based materials need an active UV map. The native Blender alabaster uses metric object coordinates and includes milky light scattering. Web and glTF use the tileable colour sample, roughness and normal maps. A plan can assign multiple objects and slots.
+`sample` produces a Blender asset library with the current catalogue materials marked as assets, packed textures, a sample board with spheres, a PNG preview and a glTF export. `assign` writes a new Blender file with each material in the requested slot on its target object. Texture-based materials need an active UV map. The native Blender alabaster uses metric object coordinates and includes milky light scattering. Web and glTF use the tileable colour sample, roughness and normal maps. A plan can assign multiple objects and slots.
 
 ~~~json
-[{"objekt":"Tabletop","material":"nussbaum","slot":0},{"objekt":"Handle","material":"messing","slot":0}]
+[{"object":"Tabletop","material":"nussbaum","slot":0},{"object":"Handle","material":"messing","slot":0}]
 ~~~
 
-Here `objekt` names the object, `slot` is its material slot, and `material` is a stored key, such as `nussbaum` (walnut) or `messing` (brass). For custom web meshes, `await makeMaterials(["nussbaum","messing"])` from `web/werkstoffe.js` returns the materials under those same keys. Blender and web rendering share the base-colour, tangent-space normal and ORM textures. Green stores roughness and blue stores metallic. The luminous joint and window strip have additional emission maps. Transmission, index of refraction and clearcoat are defined in `web/werkstoffe.json` for both renderers. Lighting and colour management also affect the final image. Use `python "$skill/scripts/materialfamilien.py" karten NEUER_ORDNER` to regenerate the texture maps from their recipes (`karten` means maps, and `NEUER_ORDNER` is a new output directory).
+Here `object` names the object, `slot` is its material slot, and `material` is a stored key, such as `nussbaum` (walnut) or `messing` (brass). For custom web meshes, `await makeMaterials(["nussbaum","messing"])` from `web/werkstoffe.js` returns the materials under those same keys. Blender and web rendering share the base-colour, tangent-space normal and ORM textures. Green stores roughness and blue stores metallic. The luminous joint and window strip have additional emission maps. Transmission, index of refraction and clearcoat are defined in `web/werkstoffe.json` for both renderers. Lighting and colour management also affect the final image. Use `python "$skill/scripts/run_tool.py" material-families maps NEW_FOLDER` to regenerate the texture maps from their recipes in a fresh folder.

@@ -8,12 +8,15 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
+
 look, dest, engine, still, *shot_file = sys.argv[sys.argv.index("--") + 1 :]
 dest = Path(dest)
 welt = {}
 if "--welt" in shot_file:
     i = shot_file.index("--welt")
-    welt = json.loads(Path(shot_file[i + 1]).read_text("utf-8-sig"))
+    welt = plan_fields(json.loads(Path(shot_file[i + 1]).read_text("utf-8-sig")), 'world')
     del shot_file[i : i + 2]
 meta = {}
 rng = random.Random(7903)

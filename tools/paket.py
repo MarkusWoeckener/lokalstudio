@@ -11,12 +11,12 @@ from changelog import changelog
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = {"README.md", "WERKZEUGE.md", "TOOLS.md", "ANLEITUNG.md", "USER-GUIDE.md",
           "INSTALLATION.md", "INSTALL.md", "INSTALLATIONSPROMPT.txt", "INSTALL-PROMPT.txt",
-          "installieren.py"}
+          "installieren.py", "install.py"}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ausgabe", type=Path, required=True)
+    parser.add_argument("--output", "--ausgabe", dest="ausgabe", type=Path, required=True)
     parser.add_argument("--changelog", type=Path, help="English release notes headed '# Changelog'")
     args = parser.parse_args()
     target = args.ausgabe.resolve()
