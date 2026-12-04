@@ -7,24 +7,34 @@ import os from "node:os";
 import {origin,root,studioBrowser,studioPage,waitForScene} from "./browser.mjs";
 const opticalKeys=["focal","fstop","focus","focusEnd","pullSeconds","radius","target"];
 const {values, positionals} = parseArgs({allowPositionals:true, options:{
-  bauplan:{type:"string"},
+  plan:{type:"string"}, help:{type:"boolean"}, bauplan:{type:"string"},
   ...Object.fromEntries(opticalKeys.map(k=>[k,{type:"string"}])), scene:{type:"string",default:"wheel"}, light:{type:"string",default:"baked"}, omit:{type:"string",default:""}, profile:{type:"boolean"}, layout:{type:"string"}, front:{type:"boolean"}, top:{type:"boolean"}, resume:{type:"boolean"}, modelBudgetMB:{type:"string"}, density:{type:"string"}, edge:{type:"string"}, glow:{type:"string"}, scale:{type:"string"}, steps:{type:"string"}, distance:{type:"string"}, day:{type:"string"}, lamp:{type:"string"}, samples:{type:"string",default:"1"}, shutter:{type:"string",default:"0.5"}, aperture:{type:"string",default:"0"}
 }});
-const [folder, frameCount = "1", rate = "24", shot = "wide", model] = positionals;
-const builtInScenes = ["wheel", "interior", "werkstatt", "focus"];
-if (!model && !values.bauplan && !builtInScenes.includes(values.scene)) {
+const [folder, frameCount = "1", rate = "24", requestedShot = "wide", model] = positionals;
+const usage = "Usage: node render.mjs OUTPUT_DIRECTORY [FRAME_COUNT] [FRAMES_PER_SECOND] [wide|detail|tracking|sequence] [MODEL.glb] [--plan FILE] [--scene wheel|workshop|interior|focus] [--samples 1..16 --shutter 0..1 --aperture 0..0.25]";
+if (values.help) {
+  console.log(usage);
+  console.log("Legacy aliases: --bauplan for --plan, werkstatt for workshop, fahrt for tracking.");
+  process.exit(0);
+}
+if (values.plan && values.bauplan && values.plan !== values.bauplan) throw Error("Conflicting --plan and --bauplan paths.");
+const layoutFile = values.plan ?? values.bauplan;
+const shot = requestedShot === "fahrt" ? "tracking" : requestedShot;
+if (values.scene === "werkstatt") values.scene = "workshop";
+const builtInScenes = ["wheel", "interior", "workshop", "focus"];
+if (!model && !layoutFile && !builtInScenes.includes(values.scene)) {
   throw Error(`Unknown scene ${JSON.stringify(values.scene)}. Valid scenes: ${builtInScenes.join(", ")}.`);
 }
-const scene = model ? "model" : values.bauplan ? "bauplan" : values.scene;
-if(values.bauplan && (model || !fs.statSync(values.bauplan).isFile()))throw Error("Pass the building plan as a separate JSON file without a GLB.");
+const scene = model ? "model" : layoutFile ? "plan" : values.scene;
+if(layoutFile && (model || !fs.statSync(layoutFile).isFile()))throw Error("Pass the building plan as a separate JSON file without a GLB.");
 const count = Number(frameCount);
 const fps = Number(rate);
 const samples = Number(values.samples), shutter = Number(values.shutter), aperture = values.fstop ? Number(values.focal||46)/(2000*Number(values.fstop)) : Number(values.aperture);
 if (opticalKeys.filter(k=>k!=="target").some(k=>values[k] && !(Number(values[k])>0 && Number.isFinite(Number(values[k])))) || (values.target && !/^-?[\d.]+,-?[\d.]+,-?[\d.]+$/.test(values.target)) || !folder || !Number.isSafeInteger(count) || count < 1 || !Number.isFinite(fps) || fps <= 0 ||
     !Number.isInteger(samples) || samples < 1 || samples > 16 || !(shutter >= 0 && shutter <= 1) ||
     !(aperture >= 0 && aperture <= 0.25) || positionals.length > 5 ||
-    !["wide","detail","fahrt","sequence"].includes(shot) || (model && (path.extname(model).toLowerCase() !== ".glb" || !fs.statSync(model).isFile()))) {
-  console.error("Usage: node render.mjs OUTPUT_DIRECTORY [FRAME_COUNT] [FRAMES_PER_SECOND] [wide|detail|fahrt|sequence] [MODEL.glb] [--samples 1..16 --shutter 0..1 --aperture 0..0.25]");
+    !["wide","detail","tracking","sequence"].includes(shot) || (model && (path.extname(model).toLowerCase() !== ".glb" || !fs.statSync(model).isFile()))) {
+  console.error(usage);
   process.exit(2);
 }
 const hash = data => createHash("sha256").update(data).digest("hex");
@@ -33,11 +43,11 @@ function hashFile(name){
   sourceHash.update(name);sourceHash.update(fs.readFileSync(path.join(root,name)));
 }
 for(const file of ["index.html","scene.js","world.js","studio-model.js","interior.js","focus.js","floor-indirect.png","render.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/loaders/GLTFLoader.js","vendor/utils/BufferGeometryUtils.js"])hashFile(file);
-if(scene==="interior" || scene==="werkstatt" || scene==="bauplan"){
+if(scene==="interior" || scene==="workshop" || scene==="plan"){
   for(const file of ["bauteile.js","kontakt-ao.js","werkstoffe.js"])hashFile(file);
 }
-if(scene==="werkstatt" || scene==="bauplan"){
-  if(values.bauplan)sourceHash.update(fs.readFileSync(values.bauplan));else hashFile("werkstatt.json");
+if(scene==="workshop" || scene==="plan"){
+  if(layoutFile)sourceHash.update(fs.readFileSync(layoutFile));else hashFile("werkstatt.json");
   hashFile("werkstoffe.json");for(const file of fs.readdirSync(path.join(root,"werkstoffkarten")).sort())hashFile("werkstoffkarten/"+file);
 }
 if(scene==="interior"&&values.light!=="live")for(const file of fs.readdirSync(path.join(root,"lightmaps")).sort())hashFile("lightmaps/"+file);
@@ -71,11 +81,11 @@ try {
     if(state.signature!==signature)throw Error("Sources or settings differ from the render manifest.");
   }
   browser=await studioBrowser();
-  const {page,bytes,external}=await studioPage(browser,{model,plan:values.bauplan});
+  const {page,bytes,external}=await studioPage(browser,{model,plan:layoutFile});
   const query=new URLSearchParams({scene,light:values.light,omit:values.omit});
   for(const key of ["steps","distance","day","lamp","density","edge","glow","scale",...opticalKeys])if(values[key])query.set(key,values[key]);
   if(model)query.set("model","studio-user-model.glb");
-  if(values.bauplan)query.set("bauplan","studio-bauplan.json");
+  if(layoutFile)query.set("plan","studio-bauplan.json");
   if(values.top)query.set("top","1");
   if(values.front)query.set("front","1");
   await page.goto(origin+"/index.html?"+query);

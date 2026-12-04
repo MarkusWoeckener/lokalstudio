@@ -1,6 +1,6 @@
 """Bake a Blender world sky, check motion before rendering or build mechanisms."""
 
-import argparse
+from cli_help import ArgumentParser
 import json
 from pathlib import Path
 import tempfile
@@ -8,20 +8,23 @@ from studio import new_path, run_blender
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = ArgumentParser(description=__doc__)
     subs = cli.add_subparsers(dest="cmd", required=True)
-    sky = subs.add_parser("himmel")
-    sky.add_argument("szene", type=Path)
-    sky.add_argument("ausgabe")
-    sky.add_argument("--breite", type=int, default=1024)
-    sky.add_argument("--bild", type=int)
-    move = subs.add_parser("bewegung")
-    move.add_argument("szene", type=Path)
+    sky = subs.add_parser("sky", aliases=["himmel"])
+    sky.set_defaults(cmd="himmel")
+    sky.add_argument("szene", metavar="scene", type=Path)
+    sky.add_argument("ausgabe", metavar="output")
+    sky.add_argument("--width", "--breite", dest="breite", type=int, default=1024)
+    sky.add_argument("--frame", "--bild", dest="bild", type=int)
+    move = subs.add_parser("motion", aliases=["bewegung"])
+    move.set_defaults(cmd="bewegung")
+    move.add_argument("szene", metavar="scene", type=Path)
     move.add_argument("plan", type=Path)
-    move.add_argument("ausgabe")
-    world = subs.add_parser("mechanik")
+    move.add_argument("ausgabe", metavar="output")
+    world = subs.add_parser("mechanism", aliases=["mechanik"])
+    world.set_defaults(cmd="mechanik")
     world.add_argument("plan", type=Path)
-    world.add_argument("ausgabe")
+    world.add_argument("ausgabe", metavar="output")
     a = cli.parse_args()
     if a.cmd == "himmel" and (a.breite < 16 or a.breite % 2):
         cli.error("Choose an even panorama width of at least 16.")

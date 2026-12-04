@@ -13,29 +13,29 @@ Open the folder containing your models, photos, image sequences or recordings. W
 
 ## Modeling and source comparison
 
-- `modellplan.py` records sources, assumptions and target dimensions, then checks the dimensions on the finished Blender model.
-- `modellbau.py` builds forms from cross sections, aligns props by their grips and checks GLB reimports.
-- `formstudie.py` builds a base form from two aligned silhouettes. `passform.py` fits an existing mesh to specified views.
-- `fotokamera.py` aligns a Blender camera using points identified in the photo and on the model. Independent control points check the alignment.
-- `fotomaske.py` and `fotokante.py` extract the visible silhouette of selected parts and measure the distance to the corresponding photo edge.
+- `run_tool.py model-plan` records sources, assumptions and target dimensions, then checks the dimensions on the finished Blender model.
+- `run_tool.py model-builder` builds forms from cross sections, aligns props by their grips and checks GLB reimports.
+- `run_tool.py shape-study` builds a base form from two aligned silhouettes. `run_tool.py fit` fits an existing mesh to specified views.
+- `run_tool.py photo-camera` aligns a Blender camera using points identified in the photo and on the model. Independent control points check the alignment.
+- `run_tool.py photo-mask` and `run_tool.py photo-contour` extract the visible silhouette of selected parts and measure the distance to the corresponding photo edge.
 - `studio.py asset` measures model geometry and can export a GLB and inspection views.
 
 ## Materials, lighting and still images
 
-- `materialfamilien.py` and `look.py` assign materials and set up lighting for comparisons. `bake_asset.py` bakes an opaque static model’s surface to a texture atlas for GLB export.
-- `bildentwurf.py` helps plan composition, focal length and focus. `landschaft.py` builds a modular coastal scene. `szenenwerkzeug.py` checks planned movement before rendering.
+- `run_tool.py material-families` and `look.py` assign materials and set up lighting for comparisons. `bake_asset.py` bakes an opaque static model’s surface to a texture atlas for GLB export.
+- `run_tool.py image-design` helps plan composition, focal length and focus. `landschaft.py` builds a modular coastal scene. `run_tool.py scene-tools` checks planned movement before rendering.
 - `studio.py example` creates the editable arch scene. `studio.py render` renders an existing Blender scene to one PNG or a sequence. `studio.py views` captures the same model from named scene cameras.
 - `studio.py compare` places two equally sized images side by side and calculates the mean color difference. `critique.py` compares regions with the same framing. Lighting, material and camera differences can all affect pixels.
-- `abnahme.py` prepares blind comparisons, sequence reviews and model checks. `bildregie.py`, `cgipruefung.py` and `kritikfolge.py` support image critique, checks of specific visual features and comparisons across revisions.
+- `run_tool.py image-review` prepares blind comparisons, sequence reviews and model checks. `run_tool.py image-direction`, `run_tool.py cgi-review` and `run_tool.py review-rounds` support image critique, checks of specific visual features and comparisons across revisions.
 
 ## Film, sound and delivery
 
-- `atelier.py` and `produktion.py` turn shot lists into shots, render variants and prepare the edit. `filmjournal.py` records assignments, decisions and approvals across sessions.
-- `renderprognose.py` estimates render time from test images. `szenentest.py` times scene variants. `renderauftrag.py` distributes frames among render processes.
-- `tonatelier.py` searches local sound effects, mixes tracks and finds beat-aligned edit points. It can also retrieve freely licensed recordings from Wikimedia Commons.
+- `run_tool.py film-workshop` and `run_tool.py production` turn shot lists into shots, render variants and prepare the edit. `filmjournal.py` records assignments, decisions and approvals across sessions.
+- `run_tool.py render-estimate` estimates render time from test images. `run_tool.py scene-test` times scene variants. `run_tool.py render-job` distributes frames among render processes.
+- `run_tool.py audio-workshop` searches local sound effects, mixes tracks and finds beat-aligned edit points. It can also retrieve freely licensed recordings from Wikimedia Commons.
 - `studio.py cut` uses an edit plan and FFmpeg to combine image sequences and audio tracks into an MP4.
-- `filmpruefung.py` compares cuts, including shot duration and movement. `filmstreifen.py` extracts frames with their actual playback times. `referenzabstand.py` finds visually similar passages in two films.
-- `filmtransport.py` packages and checks a production folder for another render machine. `filmabgabe.py` prepares a delivery version and an accompanying draft post.
+- `run_tool.py film-check` compares cuts, including shot duration and movement. `filmstreifen.py` extracts frames with their actual playback times. `run_tool.py reference-distance` finds visually similar passages in two films.
+- `run_tool.py film-transfer` packages and checks a production folder for another render machine. `run_tool.py film-delivery` prepares a delivery version and an accompanying draft post.
 
 ## Interactive views and game engines
 

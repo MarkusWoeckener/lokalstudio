@@ -1,6 +1,6 @@
 """Local production brief, append-only decisions, reviews and delivery checks."""
 
-import argparse
+from cli_help import ArgumentParser
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -56,32 +56,36 @@ def reviewed_cut(path, checksum, keeper):
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = ArgumentParser(description=__doc__)
     cli.add_argument("journal", type=Path)
     sub = cli.add_subparsers(dest="action", required=True)
-    ideas = sub.add_parser("ideen", help="Generate three feasible concepts before choosing the shot list.")
-    ideas.add_argument("--motiv", default="an unfamiliar shape")
-    ideas.add_argument("--wirkung", default="curiosity")
+    ideas = sub.add_parser("ideas", aliases=["ideen"], help="Generate three feasible concepts before choosing the shot list.")
+    ideas.set_defaults(action="ideen")
+    ideas.add_argument("--subject", "--motiv", dest="motiv", default="an unfamiliar shape")
+    ideas.add_argument("--effect", "--wirkung", dest="wirkung", default="curiosity")
     new = sub.add_parser("start")
-    new.add_argument("--idee", default="Reveal the form through light and camera movement.")
-    new.add_argument("--ziel")
+    new.add_argument("--idea", "--idee", dest="idee", default="Reveal the form through light and camera movement.")
+    new.add_argument("--goal", "--ziel", dest="ziel")
     new.add_argument("--brief", "--auftrag", dest="auftrag", type=Path)
-    new.add_argument("--referenz", default="Original form study. Render two lighting variants first.")
-    log = sub.add_parser("runde")
-    for k in ("frage", "variante", "befund", "entscheidung", "offen", "feedback"):
+    new.add_argument("--reference", "--referenz", dest="referenz", default="Original form study. Render two lighting variants first.")
+    log = sub.add_parser("round", aliases=["runde"])
+    log.set_defaults(action="runde")
+    for k, name in (("frage","question"), ("variante","variant"), ("befund","finding"),
+                    ("entscheidung","decision"), ("offen","open"), ("feedback","feedback")):
         log.add_argument(
-            "--" + k, required=k in ("frage", "variante", "befund", "entscheidung"), default=""
+            "--" + name, *(["--" + k] if k != name else []), dest=k, required=k in ("frage", "variante", "befund", "entscheidung"), default=""
         )
-    log.add_argument("--beleg", action="append", required=True, type=Path)
-    sub.add_parser("stand")
-    ship = sub.add_parser("uebergabe")
-    ship.add_argument("dateien", nargs="+", type=Path)
-    ship.add_argument("--format", choices=["frei", "hoch", "quer", "quadrat"], default="frei")
-    ship.add_argument("--datenschutz-geprueft", action="store_true")
-    ship.add_argument("--nur-dateipruefung", action="store_true",
+    log.add_argument("--evidence", "--beleg", dest="beleg", action="append", required=True, type=Path)
+    sub.add_parser("history", aliases=["stand"]).set_defaults(action="stand")
+    ship = sub.add_parser("handoff", aliases=["uebergabe"])
+    ship.set_defaults(action="uebergabe")
+    ship.add_argument("dateien", metavar="files", nargs="+", type=Path)
+    ship.add_argument("--format", value_aliases={"any":"frei", "portrait":"hoch", "landscape":"quer", "square":"quadrat"}, choices=["frei", "hoch", "quer", "quadrat"], default="frei")
+    ship.add_argument("--privacy-reviewed", "--datenschutz-geprueft", dest="datenschutz_geprueft", action="store_true")
+    ship.add_argument("--file-check-only", "--nur-dateipruefung", dest="nur_dateipruefung", action="store_true",
                       help="Record a technical file check without linking accepted source images.")
     ship.add_argument(
-        "--restpunkte", default=None, help="How were previous open findings resolved or accepted?"
+        "--remaining-issues", "--restpunkte", dest="restpunkte", default=None, help="How were previous open findings resolved or accepted?"
     )
     studiorunden.arguments(sub)
     a = cli.parse_args()
@@ -90,13 +94,13 @@ def main():
     if a.action == "ideen":
         for look, licht, kamera, test in [
             (
-                "zimmer",
+                "room",
                 "soft window light",
                 "steady medium-wide shot",
                 "Can you recognize the material and silhouette immediately?",
             ),
             (
-                "nacht",
+                "night",
                 "rim light from the side",
                 "detail shot with a later focus pull",
                 "Can you distinguish the foreground from the background?",
@@ -109,7 +113,7 @@ def main():
             ),
         ]:
             print(
-                f"{look} – {a.motiv}, intended effect: {a.wirkung}. {licht}, {kamera}. Review question: {test} Preview: atelier.py {look} NEW_DIRECTORY"
+                f"{look} – {a.motiv}, intended effect: {a.wirkung}. {licht}, {kamera}. Review question: {test} Preview: run_tool.py film-workshop {look} NEW_DIRECTORY"
             )
         return
     if a.action == "start":

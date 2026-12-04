@@ -1,5 +1,6 @@
 """Run a blind review, check an image sequence or verify a Blender model."""
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import hashlib
 import io
 import json
@@ -112,7 +113,7 @@ def visible_rgb(image):
 
 
 def packets(manifest, output, *, panel=False, english=False):
-    config = read(manifest)
+    config = plan_fields(read(manifest), 'panel')
     sources = config["candidates"]
     reviewers = config.get("reviewers", (["film-editor","motion"] if "filmframes" in config
                                           else ["art-director","realism"]) if panel else [])
@@ -380,29 +381,34 @@ def views(manifest, output):
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
-    demo = sub.add_parser("muster")
+    demo = sub.add_parser("sample", aliases=["muster"])
+    demo.set_defaults(command="muster")
     demo.add_argument("output")
-    orbit = sub.add_parser("rundblick")
+    orbit = sub.add_parser("turnaround", aliases=["rundblick"])
+    orbit.set_defaults(command="rundblick")
     orbit.add_argument("blend")
     orbit.add_argument("collection")
     orbit.add_argument("output")
-    orbit.add_argument("--anzahl", type=int, default=8)
-    renders = sub.add_parser("rendersatz", help="Verify render provenance and model parts for each view.")
-    renders.add_argument("auftrag", type=Path)
+    orbit.add_argument("--count", "--anzahl", dest="anzahl", type=int, default=8)
+    renders = sub.add_parser("verify-renders", aliases=["rendersatz"], help="Verify render provenance and model parts for each view.")
+    renders.set_defaults(command="rendersatz")
+    renders.add_argument("auftrag", metavar="brief", type=Path)
     renders.add_argument("output")
-    renders.add_argument("--tafel", action="store_true")
+    renders.add_argument("--contact-sheet", "--tafel", dest="tafel", action="store_true")
     for cmd in ("prepare", "evaluate", "blind", "auswerten", "bildfolge", "ansichten", "modell"):
-        parser = sub.add_parser(cmd)
+        name = {"bildfolge": "sequence", "ansichten": "views", "modell": "model"}.get(cmd, cmd)
+        parser = sub.add_parser(name, aliases=[cmd] if name != cmd else [])
+        parser.set_defaults(command=cmd)
         parser.add_argument("input")
         if cmd == "modell":
             parser.add_argument("recipe")
         parser.add_argument("output")
         if cmd == "bildfolge":
-            parser.add_argument("--schnitt", action="append", default=[])
+            parser.add_argument("--cut", "--schnitt", dest="schnitt", action="append", default=[])
         if cmd == "ansichten":
-            parser.add_argument("--verbindlich", action="store_true")
+            parser.add_argument("--binding", "--verbindlich", dest="verbindlich", action="store_true")
     a = cli.parse_args()
     if a.command in ("prepare", "blind"):
         packets(a.input, a.output, english=a.command == "prepare")

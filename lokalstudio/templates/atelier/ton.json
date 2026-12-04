@@ -1,24 +1,24 @@
 {
-  "dauer": 2,
+  "duration": 2,
   "cues": [
     {
-      "bei": 0,
-      "datei": "bank/wind-1.wav",
-      "spur": "Wind",
+      "start": 0,
+      "file": "bank/wind-1.wav",
+      "track": "Wind",
       "db": -8
     },
     {
-      "bei": 0.35,
-      "datei": "bank/motor-1.wav",
-      "spur": "Antrieb",
+      "start": 0.35,
+      "file": "bank/motor-1.wav",
+      "track": "Antrieb",
       "pan": -0.8,
-      "pan_ende": 0.8,
+      "end_pan": 0.8,
       "db": -5
     },
     {
-      "bei": 1,
-      "datei": "bank/metall-2.wav",
-      "spur": "Kontakt",
+      "start": 1,
+      "file": "bank/metall-2.wav",
+      "track": "Kontakt",
       "db": -4
     }
   ]

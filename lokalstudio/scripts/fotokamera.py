@@ -1,5 +1,5 @@
 """Fit a perspective Blender camera to marked 3D / photo correspondences."""
-import argparse
+from cli_help import ArgumentParser
 import json
 import shutil
 import sys
@@ -87,10 +87,10 @@ def solve(xyz, pixels, size, fixed_focal=None):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("blend",type=Path); p.add_argument("foto",type=Path); p.add_argument("punkte",type=Path)
-    p.add_argument("--ausgabe",required=True); p.add_argument("--brennweite-px",type=float)
-    p.add_argument("--max-kontrollfehler-px", type=float, help="Maximum allowed error at a held-out control point")
+    p=ArgumentParser(description=__doc__)
+    p.add_argument("blend",type=Path); p.add_argument("foto", metavar="photo",type=Path); p.add_argument("punkte", metavar="points",type=Path)
+    p.add_argument("--output", "--ausgabe", dest="ausgabe",required=True); p.add_argument("--focal-length-px", "--brennweite-px", dest="brennweite_px",type=float)
+    p.add_argument("--max-check-error-px", "--max-kontrollfehler-px", dest="max_kontrollfehler_px", type=float, help="Maximum allowed error at a held-out control point")
     args=p.parse_args()
     if args.max_kontrollfehler_px is not None and not (np.isfinite(args.max_kontrollfehler_px) and args.max_kontrollfehler_px >= 0):
         p.error("The check limit must be finite and nonnegative.")

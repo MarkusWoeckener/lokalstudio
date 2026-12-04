@@ -10,6 +10,7 @@ from mathutils import Vector
 from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
 from mesh_abstand import coords, fabric_clearance, signed_contact, surface
 
 
@@ -38,6 +39,7 @@ def snapshot(obj, name):
 
 
 def camera(record):
+    record = plan_fields(record, "camera")
     if "orthografisch_px" in record:
         affine = np.asarray(record["orthografisch_px"], float)
         if (
@@ -439,7 +441,7 @@ def fit_clothing(plan, base):
 
 def main():
     file, out = map(Path, sys.argv[-2:])
-    plan = read(file)
+    plan = plan_fields(read(file), 'fit')
     bpy.context.scene.frame_set(plan.get("frame", bpy.context.scene.frame_current))
     result = {"figur": fit_figure, "kleidung": fit_clothing}[plan["modus"]](plan, file.parent)
     result.update(modus=plan["modus"], frame=bpy.context.scene.frame_current)

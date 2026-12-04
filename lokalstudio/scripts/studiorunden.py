@@ -11,17 +11,17 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from PIL import Image, ImageOps
-from plan_fields import rename_fields
+from plan_fields import plan_fields, rename_fields
 from image_region import pixel_edges
 from studio import digest, new_path
 
 
 ROUTES = {
-    "blenderfilm": ["produktion.py plan --briefing", "atelier.py drehplan", "studio.py render", "studio.py cut"],
+    "blenderfilm": ["run_tool.py production plan --briefing", "run_tool.py film-workshop shooting-plan", "studio.py render", "studio.py cut"],
     "webfilm": ["web/render.mjs", "studio.py cut"],
-    "modell": ["modellplan.py", "formstudie.py", "abnahme.py modell"],
-    "unreal": ["produktion.py plan", "unreal_render.py", "engine_messung.py"],
-    "unity": ["produktion.py plan", "engine_unity.py", "engine_messung.py"],
+    "modell": ["run_tool.py model-plan", "run_tool.py shape-study", "run_tool.py image-review model"],
+    "unreal": ["run_tool.py production plan", "unreal_render.py", "run_tool.py engine-measure"],
+    "unity": ["run_tool.py production plan", "engine_unity.py", "run_tool.py engine-measure"],
     "webansicht": ["studio.py asset", "web/index.html", "web/budget.mjs"],
 }
 METRICS = {"helligkeit", "kontrast", "schaerfe", "kantendichte"}
@@ -63,16 +63,18 @@ def arguments(sub):
     intake.add_argument("--goal", "--ziel", dest="ziel", default="Show the shape and surface clearly in the first view.")
     intake.add_argument("--subject", "--motiv", dest="motiv", default="Free-form study")
     sub.add_parser("progress", aliases=["fortschritt"])
-    director = sub.add_parser("regienotiz")
+    director = sub.add_parser("direction-note", aliases=["regienotiz"])
+    director.set_defaults(action="regienotiz")
     director.add_argument("--shot", required=True)
     director.add_argument("text")
     sample = sub.add_parser("probe", help="Check an image variant against the declared limits.")
     sample.add_argument("shot")
-    sample.add_argument("bild", type=Path)
-    sample.add_argument("--renderbericht", type=Path)
-    sample.add_argument("--erledigt", action="append", type=int, default=[])
-    series = sub.add_parser("probenliste", help="Check existing variants until one passes or the round limit is reached.")
-    series.add_argument("liste", type=Path)
+    sample.add_argument("bild", metavar="image", type=Path)
+    sample.add_argument("--render-report", "--renderbericht", dest="renderbericht", type=Path)
+    sample.add_argument("--resolved", "--erledigt", dest="erledigt", action="append", type=int, default=[])
+    series = sub.add_parser("probe-list", aliases=["probenliste"], help="Check existing variants until one passes or the round limit is reached.")
+    series.set_defaults(action="probenliste")
+    series.add_argument("liste", metavar="list", type=Path)
 
 
 def route(product, goal, asset, references):
@@ -90,13 +92,13 @@ def route(product, goal, asset, references):
                        ".uproject":"unreal", ".unity":"unity"}.get(suffix, "blenderfilm")
     steps = list(ROUTES[product])
     if product == "blenderfilm" and asset and suffix in {".mp4",".mov",".webm",".mkv"}:
-        steps = ["bildregie.py referenzregie", "atelier.py shotliste", "filmpruefung.py"]
+        steps = ["run_tool.py image-direction reference-direction", "run_tool.py film-workshop shot-list", "run_tool.py film-check"]
     elif product == "modell" and references:
-        steps = ["modellplan.py", "fotokamera.py", "passform.py", "abnahme.py ansichten"]
+        steps = ["run_tool.py model-plan", "run_tool.py photo-camera", "run_tool.py fit", "run_tool.py image-review views"]
     elif product == "modell" and suffix == ".blend":
-        steps = ["studio.py views", "modellplan.py", "passform.py", "abnahme.py modell"]
+        steps = ["studio.py views", "run_tool.py model-plan", "run_tool.py fit", "run_tool.py image-review model"]
     elif product == "blenderfilm" and suffix == ".blend":
-        steps = ["produktion.py plan --briefing", "atelier.py drehplan --vorschau", "studio.py render", "studio.py cut"]
+        steps = ["run_tool.py production plan --briefing", "run_tool.py film-workshop shooting-plan --preview", "studio.py render", "studio.py cut"]
     return product, steps
 
 
@@ -287,7 +289,7 @@ def run(db, a):
     root = a.journal.resolve().parent
     plan = current(db)
     if not plan:
-        raise ValueError("This journal mode requires a production brief created with start --auftrag.")
+        raise ValueError("This journal mode requires a production brief created with start --brief.")
     db.execute("begin immediate")
     if a.action == "regienotiz":
         if a.shot not in {s["id"] for s in plan["shots"]} or not a.text.strip():
@@ -303,7 +305,7 @@ def run(db, a):
                       "findings": [metrics.get(issue, issue) for issue in result["befunde"]]}
         print(json.dumps(result, ensure_ascii=False))
     elif a.action == "probenliste":
-        entries = json.loads(a.liste.read_text("utf-8-sig"))
+        entries = plan_fields(json.loads(a.liste.read_text("utf-8-sig")), 'variants')
         if not isinstance(entries,list) or not entries:
             raise ValueError("Provide at least one variant as a list.")
         while entries:

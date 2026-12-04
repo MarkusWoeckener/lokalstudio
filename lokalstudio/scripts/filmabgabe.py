@@ -1,6 +1,6 @@
 """Prepare a local feed video, a draft post and an optional Git working copy."""
 
-import argparse
+from cli_help import ArgumentParser
 import json
 import re
 import subprocess
@@ -12,12 +12,12 @@ from studio import digest, ffmpeg, new_path
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
+    p=ArgumentParser(description=__doc__)
     p.add_argument("film", type=Path)
-    p.add_argument("ausgabe")
+    p.add_argument("ausgabe", metavar="output")
     p.add_argument("--format", choices=["9:16","1:1","16:9"], required=True)
-    p.add_argument("--breite", type=int, default=1080)
-    p.add_argument("--titel", required=True)
+    p.add_argument("--width", "--breite", dest="breite", type=int, default=1080)
+    p.add_argument("--title", "--titel", dest="titel", required=True)
     p.add_argument("--post", help="Custom draft text. Defaults to the title and output format.")
     p.add_argument("--repo", action="store_true", help="Prepare a local Git working copy.")
     a=p.parse_args()

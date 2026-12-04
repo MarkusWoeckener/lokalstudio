@@ -1,9 +1,12 @@
 import bpy, fnmatch, json, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
+
 action, p, dest, *extra = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(dest)
-cfg = json.loads(Path(p).read_text("utf-8-sig"))
+cfg = plan_fields(json.loads(Path(p).read_text("utf-8-sig")), 'cache')
 s = bpy.context.scene
 if action == "backen":
     s.frame_set(cfg.get("frame", 1))

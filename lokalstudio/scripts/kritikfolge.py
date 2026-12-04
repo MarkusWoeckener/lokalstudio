@@ -1,6 +1,7 @@
 """Calibrate local panel ratings, prioritize corrections and compare review rounds."""
 
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import json
 import math
 from pathlib import Path
@@ -228,12 +229,12 @@ def compare(root, plan):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     p.add_argument("plan", type=Path)
-    p.add_argument("bericht")
-    p.add_argument("--verbindlich", action="store_true")
+    p.add_argument("bericht", metavar="report")
+    p.add_argument("--binding", "--verbindlich", dest="verbindlich", action="store_true")
     a = p.parse_args()
-    report = compare(a.plan.resolve().parent, read(a.plan))
+    report = compare(a.plan.resolve().parent, plan_fields(read(a.plan), 'rounds'))
     save(new_path(a.bericht), report)
     last = report["runden"][-1]
     print(last["finding"], *last["naechste_merkmale"], sep="\n")

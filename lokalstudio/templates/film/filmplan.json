@@ -1,23 +1,23 @@
 {
-  "titel": "Steinbogen im Streiflicht",
+  "title": "Stone arch in raking light",
   "fps": 24,
-  "gestaltung": {
-    "ziel": "Form und Tiefe der Keilsteine erkennbar machen",
-    "material_und_licht": "Mattes Gestein, gerichtetes Licht von links",
-    "referenz": "Eigene Referenz mit Herkunft und Datum eintragen",
-    "prueffrage": "Trennen sich an der Innenkante auch die dunklen Fugen?"
+  "design": {
+    "goal": "Show the shape and depth of the voussoirs",
+    "materials_and_lighting": "Matte stone with directional light from the left",
+    "reference": "Record the reference, its source and its date",
+    "review_question": "Can you distinguish the dark joints at the inner edge?"
   },
-  "einstellungen": [
+  "shots": [
     {
-      "id": "totale", "motiv": "Ganzer Bogen mit Bodenanschluss",
-      "kamera": "Bogenfahrt", "brennweite_mm": 43, "sensor_horizontal_mm": 36,
-      "bewegung": "Leichte seitliche Fahrt", "anschluss": "Bogenöffnung am rechten Bilddrittel",
+      "id": "totale", "subject": "Entire arch and its contact with the floor",
+      "camera": "Bogenfahrt", "focal_length_mm": 43, "sensor_horizontal_mm": 36,
+      "movement": "Slow lateral move", "continuity": "Arch opening at the right third of the frame",
       "frames": "bilder", "start": 1, "end": 48
     },
     {
-      "id": "abschluss", "motiv": "Ende der Kamerafahrt am Bogen",
-      "kamera": "Bogenfahrt", "brennweite_mm": 43, "sensor_horizontal_mm": 36,
-      "bewegung": "Auslauf", "anschluss": "Blickrichtung der vorherigen Einstellung erhalten",
+      "id": "abschluss", "subject": "End of the camera move at the arch",
+      "camera": "Bogenfahrt", "focal_length_mm": 43, "sensor_horizontal_mm": 36,
+      "movement": "Ease to a stop", "continuity": "Maintain the previous viewing direction",
       "frames": "bilder", "start": 49, "end": 72
     }
   ],

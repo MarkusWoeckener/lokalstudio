@@ -1,5 +1,5 @@
 """Offline Blender rendering, image comparison and audiovisual editing."""
-import argparse
+from cli_help import ArgumentParser
 import hashlib
 import html
 import json
@@ -279,7 +279,7 @@ def assemble(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     new = sub.add_parser("example", help="Create an editable Blender scene with a moving camera")
     new.add_argument("output")

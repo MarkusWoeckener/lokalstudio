@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector, kdtree
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
 from mesh_normals import orient_faces
 from mesh_topology import optimize_static
 from model_surface import finish_model, finish_surface
@@ -557,7 +558,8 @@ def check_glb(plan, dest):
 
 cmd, directory = sys.argv[sys.argv.index("--") + 1 :]
 dest = Path(directory)
-plan = json.loads((dest / "auftrag.json").read_text("utf8"))
+record = json.loads((dest / "auftrag.json").read_text("utf8"))
+plan = plan_fields(plan_fields(record, "build_record"), cmd)
 report = {"querschnitte": build, "profilkante": profile_ledge, "profilpfad": build_sweep, "baugruppe": revise_assembly,
           "griff": grip, "falten": folds, "drape": drape, "frisur": hairstyle,
           "rueckimport": check_glb}[cmd](plan, dest)

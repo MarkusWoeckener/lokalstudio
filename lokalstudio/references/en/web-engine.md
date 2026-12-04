@@ -19,11 +19,11 @@ Use Tab to reach **Camera angle**, **Zoom**, **Camera shot** and **Play animatio
 
 ## Camera and frame export
 
-Use the web working copy created above for export. In `$web/world.js`, `buildWaterwheel` creates the geometry. `$web/scene.js` sets the camera position, target and time. The exporter supports a wide shot (`wide`), close-up (`detail`) and timed camera move (`fahrt`). Aim a close-up at the feature you want to show. The centre of a large object can be some distance from the intended focus point.
+Use the web working copy created above for export. In `$web/world.js`, `buildWaterwheel` creates the geometry. `$web/scene.js` sets the camera position, target and time. The exporter supports a wide shot (`wide`), close-up (`detail`) and timed camera move (`tracking`). Aim a close-up at the feature you want to show. The centre of a large object can be some distance from the intended focus point.
 
 ```powershell
 node "$web/render.mjs" arbeit/web-bilder 48 24
-node "$web/render.mjs" arbeit/fahrt 48 24 fahrt meine-szene.glb
+node "$web/render.mjs" arbeit/fahrt 48 24 tracking meine-szene.glb
 node "$web/render.mjs" arbeit/detail 24 24 detail --samples 8 --shutter 0.5 --aperture 0.035
 ```
 

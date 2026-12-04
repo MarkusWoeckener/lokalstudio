@@ -1,6 +1,7 @@
 """Check each frame for a named CGI artifact and its desired replacement feature."""
 
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import functools
 import hashlib
 import json
@@ -245,18 +246,18 @@ def scan(source, plan, stage, runtime, width):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     p.add_argument("medium", type=Path)
     p.add_argument("plan", type=Path)
-    p.add_argument("ziel")
+    p.add_argument("ziel", metavar="destination")
     p.add_argument(
-        "--breite",
+        "--width", "--breite", dest="breite",
         type=int,
         default=640,
         help="Maximum analysis width in pixels (images are only downscaled).",
     )
-    p.add_argument("--laufzeit", type=Path, default=ROOT)
-    p.add_argument("--verbindlich", action="store_true")
+    p.add_argument("--runtime", "--laufzeit", dest="laufzeit", type=Path, default=ROOT)
+    p.add_argument("--binding", "--verbindlich", dest="verbindlich", action="store_true")
     a = p.parse_args()
     if a.breite < 2:
         p.error("Use an analysis width of at least two pixels.")
@@ -264,7 +265,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=dest.parent) as t:
         stage = Path(t) / "scan"
         stage.mkdir()
-        report = scan(a.medium, read(a.plan), stage, a.laufzeit, a.breite)
+        report = scan(a.medium, plan_fields(read(a.plan), 'indicators'), stage, a.laufzeit, a.breite)
         report["plan_sha256"] = digest(a.plan)
         save(stage / "befund.json", report)
         stage.rename(dest)

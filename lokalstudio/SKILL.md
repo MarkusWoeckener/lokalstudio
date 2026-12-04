@@ -5,32 +5,19 @@ description: Create and inspect local 3D models, Blender or Unreal films, soundt
 
 # Lokalstudio
 
-[Deutsch](SKILL.de.md)
-
 Load this skill through agent discovery or by its file path. Start in the user’s project and keep its inputs, intermediate files and deliverables there. You need a local terminal and the tools for the chosen task. The examples are practice scenes. For historical reconstructions, take dimensions, material assignments and the state of the building from the project’s sources.
 
-## First render
+Choose the workflow for the requested output. For sound, go directly to [mixing tracks](references/en/atelier.md#film-sound-and-final-checks). For a first-render request, follow [Render your first image](references/en/first-render.md).
 
-Run automated modeling and exports in a separate background Blender process. Pass the intended project input and a new output path explicitly. The commands below use this workflow.
+When replacing an asset already installed in a scene, [verify the replacement in the saved target scene](references/en/enginevergleich.md#replace-an-asset-in-a-saved-scene). Measure the source geometry, reopen the saved target, identify the actual instance mesh and material, then repeat the original view.
+
+Run automated modeling and exports in a separate background Blender process. Pass the project input and a new output path explicitly.
 
 For an explicitly requested live edit, check the connected session before the first write. Read `bpy.data.filepath`, resolve it to the intended project file, and inspect `bpy.data.is_dirty`. An empty path identifies an unsaved file. If the file differs, use a separate process for the intended input. If opening, reverting or replacing the scene would discard pending work, use a separate process or ask how to preserve the live edits.
 
-Use PowerShell with Python 3.11 or newer, Pillow and Blender. If you have a newer Python version, use its invocation in place of `py -3.11`. Set `$skill` to the folder printed by the installer if you chose a custom destination. Choose an unused project folder, or open an existing project and use new output names.
-
-```powershell
-$skill = (Resolve-Path -LiteralPath "$env:USERPROFILE/.agents/skills/lokalstudio" -ErrorAction Stop).Path
-$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio Example'
-New-Item -ItemType Directory -Path $project -ErrorAction Stop | Out-Null
-Set-Location -LiteralPath $project -ErrorAction Stop
-py -3.11 "$skill/scripts/studio.py" example arch.blend
-py -3.11 "$skill/scripts/studio.py" render arch.blend frames --start 1 --end 1 --scale 25 --samples 2
-```
-
-Verify that `frames/frame-000001.png` in the project opens as a 320 × 180 PNG. For an existing scene, start with `render`. For a film, render the required frames and use `cut` with an [edit plan](references/en/produktion.md#camera-and-editing) to create an MP4. The workflow runs locally without an agent, account or network connection.
-
 ## Set up the specialist examples
 
-Keep `$skill` set as above and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `arbeit` there if needed with `New-Item -ItemType Directory -Path arbeit -Force`. Relative paths, including `arbeit/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
+Set `$skill` to the installed skill folder printed by the installer and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `arbeit` there if needed with `New-Item -ItemType Directory -Path arbeit -Force`. Relative paths, including `arbeit/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
 
 ## Select a workflow
 
@@ -44,7 +31,7 @@ For a game mesh that needs engravings from a separate sculpt, [bake the project�
 
 When writing a project-specific Blender model generator, [finish each generated mesh](references/en/modellbau.md#finish-a-custom-model) before saving. The modeling commands below apply their built-in checks automatically.
 
-The numbers match the project’s production areas. Keep German command names, configuration keys and material IDs as shown.
+The numbers match the project’s production areas. Use the commands and plan fields in the linked guide.
 
 For drawings, character sheets or marked screenshots, [align and weight the reference views](references/en/modellplanung.md#multi-view-references) first. Identify the view that governs each feature and check visible deviations before approval. The [storage-jar tutorial](references/en/storage-jar/tutorial.md) walks through a model based on a dimensioned drawing.
 

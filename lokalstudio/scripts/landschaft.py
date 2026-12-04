@@ -9,7 +9,7 @@ import bpy
 from mathutils import Vector, noise
 
 
-PARTS = ("nebel", "fels", "wasser", "himmel", "massstab")
+PARTS = {"fog": "nebel", "rock": "fels", "water": "wasser", "sky": "himmel", "scale-marker": "massstab"}
 
 
 def move_object(obj, collection, name):
@@ -214,8 +214,8 @@ def main():
     parser.add_argument("--density", type=float, default=0.18, help="Maximum fog density")
     parser.add_argument("--drift", type=float, default=1.6, help="Texture offset between frames 1 and 96")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
-    parts = {item.strip() for item in args.parts.split(",")}
-    if parts - set(PARTS):
+    parts = {PARTS.get(item.strip(), item.strip()) for item in args.parts.split(",")}
+    if parts - set(PARTS.values()):
         parser.error("Unknown part. Valid parts: "+", ".join(PARTS))
     if not math.isfinite(args.density) or args.density < 0 or not math.isfinite(args.drift):
         parser.error("Specify a finite nonnegative density and a finite offset.")

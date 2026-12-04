@@ -1,6 +1,7 @@
 """Compare regions in identically framed renders. Requires Pillow."""
-
+from cli_help import ArgumentParser
 import argparse
+
 import hashlib
 import io
 import json
@@ -130,15 +131,15 @@ def as_text(report):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path, help="Reference image")
     parser.add_argument("candidate", type=Path, help="Candidate image")
     parser.add_argument("--region", action="append", default=[], metavar="NAME:X,Y,WIDTH,HEIGHT",
                         help="Pixel origin and size from the top left. Right and bottom edges are exclusive.")
     parser.add_argument("--report", type=Path, help="Save the text report as UTF-8")
     parser.add_argument("--json", type=Path, help="Save all measurements and thresholds as JSON")
-    parser.add_argument("--referenz-sha256", help="Expected checksum of the reference")
-    parser.add_argument("--kandidat-sha256", help="Expected checksum of the candidate")
+    parser.add_argument("--reference-sha256", "--referenz-sha256", dest="referenz_sha256", help="Expected checksum of the reference")
+    parser.add_argument("--candidate-sha256", "--kandidat-sha256", dest="kandidat_sha256", help="Expected checksum of the candidate")
     for name, default, help_text in (
         ("brightness", 12, "Mean brightness in levels"),
         ("contrast", 8, "Brightness standard deviation in levels"),
