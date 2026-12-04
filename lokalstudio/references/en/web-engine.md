@@ -1,13 +1,14 @@
 # Run web 3D and game engines locally
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples). Stay in the project folder for these examples. The setup below marks each copy with its example type. On reuse it checks the marker and entry file. If a name already belongs to another folder or an older unmarked copy, leave it in place and choose a fresh name in the same command. Use the returned path for that working copy.
+[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples). Stay in the project folder for these examples. The setup below marks each copy with its example type. On reuse it checks the marker and entry file. If a name already belongs to another folder or an older unmarked copy, leave it in place and choose a fresh name by changing the first line of the block. Keep the selected folder variable for the following commands.
 
 ## Interactive web scene
 
-`web/index.html` displays the waterwheel or your own GLB model. The `web/vendor` folder includes three.js 0.180.0, its matching GLTFLoader and their MIT licence. Serve the files in your working copy over local HTTP. [Installing three.js](https://threejs.org/manual/en/installation.html) · [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html)
+`$web/index.html` displays the waterwheel or your own GLB model. The `$web/vendor` folder includes three.js 0.180.0, its matching GLTFLoader and their MIT licence. Serve the files in your working copy over local HTTP. [Installing three.js](https://threejs.org/manual/en/installation.html) · [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html)
 
 ```powershell
-$web = python -B "$skill/scripts/project_copy.py" web web
+$web = 'web'
+python -B "$skill/scripts/project_copy.py" web "$web"
 if ($LASTEXITCODE -ne 0) { throw "Choose a new destination, for example web-preview, and rerun this block." }
 python -m http.server 8771 --bind 127.0.0.1 --directory "$web"
 ```
@@ -18,7 +19,7 @@ Use Tab to reach **Camera angle**, **Zoom**, **Camera shot** and **Play animatio
 
 ## Camera and frame export
 
-Use the web working copy created above for export. In `web/world.js`, `buildWaterwheel` creates the geometry. `web/scene.js` sets the camera position, target and time. The exporter supports a wide shot (`wide`), close-up (`detail`) and timed camera move (`fahrt`). Aim a close-up at the feature you want to show. The centre of a large object can be some distance from the intended focus point.
+Use the web working copy created above for export. In `$web/world.js`, `buildWaterwheel` creates the geometry. `$web/scene.js` sets the camera position, target and time. The exporter supports a wide shot (`wide`), close-up (`detail`) and timed camera move (`fahrt`). Aim a close-up at the feature you want to show. The centre of a large object can be some distance from the intended focus point.
 
 ```powershell
 node "$web/render.mjs" arbeit/web-bilder 48 24
@@ -28,7 +29,7 @@ node "$web/render.mjs" arbeit/detail 24 24 detail --samples 8 --shutter 0.5 --ap
 
 The first example outputs two seconds of motion as 48 PNGs at 960 × 540 pixels. Use a new or empty target folder. One sample is sufficient for preview. With multiple samples, the tool averages exposures in linear RGB. `--shutter` sets exposure time as a fraction of the frame duration. `--aperture` sets lens radius in preview scene units. Multiple offset camera views sharing a focus target approximate depth of field geometrically. Process the resulting sequence with the local film-editing workflow.
 
-The exporter runs Chrome or Edge without a visible window, using software WebGL and a local `playwright-core` package. It reads page data from your `web/` working copy and any GLB you provide. For an unchanged example, you can also run `node "$skill/web/render.mjs" arbeit/web-bilder 48 24` from the project folder. On other installations, set `STUDIO_CHROMIUM` to the Chromium executable and `STUDIO_PLAYWRIGHT` to the local package directory. The interactive viewer itself only needs the browser. Each export reports load time, triangle count, draw calls, and median and 95th-percentile times for capturing and writing a PNG. These times include image compression.
+The exporter runs Chrome or Edge without a visible window, using software WebGL and a local `playwright-core` package. It reads page data from your `$web/` working copy and any GLB you provide. For an unchanged example, you can also run `node "$skill/web/render.mjs" arbeit/web-bilder 48 24` from the project folder. On other installations, set `STUDIO_CHROMIUM` to the Chromium executable and `STUDIO_PLAYWRIGHT` to the local package directory. The interactive viewer itself only needs the browser. Each export reports load time, triangle count, draw calls, and median and 95th-percentile times for capturing and writing a PNG. These times include image compression.
 
 ### Bake the lighting
 
@@ -43,16 +44,17 @@ Replace `blender` with your local Blender executable if necessary. The receiver 
 
 ## Game scene in Godot
 
-`game/project.godot` loads a standalone 3D scene with a camera, light, ground and moving wheel. `game/waterwheel.gd` holds the geometry and animation. Change `radians_per_second` to set the speed. Set the optional `imported_scene` field in `main.tscn` to replace the generated wheel with an imported model.
+`$game/project.godot` loads a standalone 3D scene with a camera, light, ground and moving wheel. `$game/waterwheel.gd` holds the geometry and animation. Change `radians_per_second` to set the speed. Set the optional `imported_scene` field in `main.tscn` to replace the generated wheel with an imported model.
 
 ```powershell
-$game = python -B "$skill/scripts/project_copy.py" game game
+$game = 'game'
+python -B "$skill/scripts/project_copy.py" game "$game"
 if ($LASTEXITCODE -ne 0) { throw "Choose a new destination, for example game-preview, and rerun this block." }
 $godot = (Get-Command godot -ErrorAction Stop).Source
 & $godot --headless --path "$game" --fixed-fps 60 --quit-after 180 -- --studio-test
 ```
 
-The test loads the entire scene. After twelve physics steps it checks the meshes, active camera and measurable rotation. To test an asset from Blender, first export a `.glb` with embedded materials and the correct origin into the working copy of `game/`. From the project folder run `& $godot --headless --path "$game" --import`. Register the asset as a `PackedScene` in `game/main.tscn` and assign it to the wheel with `imported_scene = ExtResource("…")`. Run the test again and compare the reported mesh count with your model. Judge the camera and lighting from an actual render in the target project. [Godot command line](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
+The test loads the entire scene. After twelve physics steps it checks the meshes, active camera and measurable rotation. To test an asset from Blender, first export a `.glb` with embedded materials and the correct origin into the folder selected by `$game`. From the project folder run `& $godot --headless --path "$game" --import`. Register the asset as a `PackedScene` in `$game/main.tscn` and assign it to the wheel with `imported_scene = ExtResource("…")`. Run the test again and compare the reported mesh count with your model. Judge the camera and lighting from an actual render in the target project. [Godot command line](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
 
 The portable Windows runtime came from the official Godot 4.5.1 release. The downloaded ZIP had SHA-256 `defccc78669e644861b4247626b01ae362cd9f23975edf19c8bfd2eb1f6a1783`. [Godot release](https://github.com/godotengine/godot-builds/releases/tag/4.5.1-stable) · [Godot licence](https://godotengine.org/license/)
 

@@ -24,7 +24,6 @@ def prepare(kind, name):
             shutil.copytree(skill / kind, stage)
             (stage / marker).write_bytes(kind.encode("ascii"))
             stage.rename(target)
-    return target
 
 
 if __name__ == "__main__":
@@ -33,6 +32,6 @@ if __name__ == "__main__":
     parser.add_argument("folder", nargs="?")
     args = parser.parse_args()
     try:
-        print(prepare(args.kind, args.folder or args.kind))
+        prepare(args.kind, args.folder or args.kind)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")

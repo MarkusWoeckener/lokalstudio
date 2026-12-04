@@ -129,7 +129,7 @@ def main():
             data = dict(idee=a.idee, ziel=a.ziel or plan["ziel"], referenz=a.referenz)
             if plan is not None:
                 data["auftrag"] = plan
-        elif a.action in ("probe","probenliste","fortschritt","regienotiz"):
+        elif a.action in ("probe","probenliste","progress","fortschritt","regienotiz"):
             return studiorunden.run(db, a)
         elif a.action == "stand":
             for n, time, action, raw in db.execute("select * from events order by seq"):
@@ -243,7 +243,10 @@ def main():
             "insert into events(time,action,payload) values(?,?,?)",
             (now, a.action, json.dumps(data, ensure_ascii=False)),
         )
-        print(a.action, json.dumps(data, ensure_ascii=False))
+        if a.action == "start" and plan and plan.get("brief_language") == "en":
+            print("Started", a.journal, "with shots:", ", ".join(shot["id"] for shot in plan["shots"]))
+        else:
+            print(a.action, json.dumps(data, ensure_ascii=False))
 
 
 if __name__ == "__main__":

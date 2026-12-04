@@ -121,7 +121,10 @@ def packets(manifest, output, *, panel=False, english=False):
         raise ValueError("Specify at least two different reviewers.")
     if len(sources) < (1 if panel else 2):
         raise ValueError("No candidates supplied." if panel else "Provide at least two candidates.")
-    if set(sources) & {"reference", "gleichwertig", "unentscheidbar"}:
+    reserved = {"reference", "gleichwertig", "unentscheidbar"}
+    if english:
+        reserved.update(("equivalent", "undecidable"))
+    if reserved.intersection(sources):
         raise ValueError("Choose a candidate name that is not reserved.")
     if not criteria or len(set(criteria)) != len(criteria):
         raise ValueError("Give each criterion a unique name.")

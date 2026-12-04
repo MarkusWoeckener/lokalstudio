@@ -62,7 +62,7 @@ def arguments(sub):
     intake.add_argument("--reference", "--referenz", dest="referenz", action="append", default=[], help="Local photo/video or source URL")
     intake.add_argument("--goal", "--ziel", dest="ziel", default="Show the shape and surface clearly in the first view.")
     intake.add_argument("--subject", "--motiv", dest="motiv", default="Free-form study")
-    sub.add_parser("progress", aliases=["fortschritt"]).set_defaults(action="fortschritt")
+    sub.add_parser("progress", aliases=["fortschritt"])
     director = sub.add_parser("regienotiz")
     director.add_argument("--shot", required=True)
     director.add_argument("text")
@@ -132,7 +132,10 @@ def intake(a):
 
 
 def declared(path):
-    plan = brief_fields(json.loads(path.read_text("utf-8-sig")), english=False)
+    source = json.loads(path.read_text("utf-8-sig"))
+    plan = brief_fields(source, english=False)
+    if "product" in source:
+        plan["brief_language"] = "en"
     if plan["produkt"] not in ROUTES or not all(isinstance(plan[k], str) and plan[k].strip() for k in ("ziel", "look")):
         raise ValueError("Check the product, goal and look.")
     if type(plan["rundenbudget"]) is not int or plan["rundenbudget"] < 1:
@@ -291,7 +294,14 @@ def run(db, a):
             raise ValueError("Specify the shot and the wording of the direction note.")
         append(db, a.action, dict(shot=a.shot, text=a.text))
     elif a.action == "probe":
-        print(json.dumps(sample(db,plan,root,a.shot,a.bild,a.renderbericht,a.erledigt), ensure_ascii=False))
+        result = sample(db, plan, root, a.shot, a.bild, a.renderbericht, a.erledigt)
+        if plan.get("brief_language") == "en":
+            shot = next(item for item in brief_fields(plan, english=True)["shots"] if item["id"] == a.shot)
+            metrics = {internal: public for public, internal in LIMIT_FIELDS.items()}
+            result = {"shot": a.shot, "passed": result["bestanden"], "limits": shot["limits"],
+                      "measurements": rename_fields(result["messung"], metrics),
+                      "findings": [metrics.get(issue, issue) for issue in result["befunde"]]}
+        print(json.dumps(result, ensure_ascii=False))
     elif a.action == "probenliste":
         entries = json.loads(a.liste.read_text("utf-8-sig"))
         if not isinstance(entries,list) or not entries:
@@ -307,5 +317,13 @@ def run(db, a):
             report = a.liste.parent / v["renderbericht"] if v.get("renderbericht") else None
             sample(db,plan,root,v["shot"],a.liste.parent / v["bild"],report,v.get("erledigt",[]))
     state = status(db,plan,root)
-    print(json.dumps(state, ensure_ascii=False, indent=2))
+    display = state
+    if a.action == "progress" or (a.action == "probe" and plan.get("brief_language") == "en"):
+        display = {
+            "status": {"offen": "open", "erfüllt": "complete", "Budget erreicht": "budget exhausted"}[state["status"]],
+            "next_shot": state["fokus"], "rounds_used": state["runden"], "rounds_left": state["verbleibend"],
+            "accepted_shots": list(state["keeper"]), "open_notes": state["offene_regie"],
+            "changed_evidence": state["geaenderte_belege"],
+        }
+    print(json.dumps(display, ensure_ascii=False, indent=2))
     return 0 if a.action == "regienotiz" or state["status"] == "erfüllt" else 2
