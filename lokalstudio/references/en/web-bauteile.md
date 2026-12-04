@@ -7,31 +7,31 @@
 `web/werkstatt.json` is an editable workshop plan with a workbench, stool, shelf, curtain, book, jug and two plants. Coordinates are in metres with Y up. Render a film directly from a project file.
 
 ~~~powershell
-node "$skill/web/render.mjs" arbeit/werkstattbilder 2 12 fahrt --bauplan "$skill/web/werkstatt.json" --radius 4.6 --target "0,.85,0"
+node "$skill/web/render.mjs" arbeit/werkstattbilder 2 12 tracking --plan "$skill/web/werkstatt.json" --radius 4.6 --target "0,.85,0"
 ~~~
 
-In the local viewer, `?scene=werkstatt` opens the workshop example. For a plan saved alongside the HTML file, use `?bauplan=mein-plan.json` (scene plan). Supply a matching static fallback image with `&poster=mein-plan.jpg`.
+In the local viewer, `?scene=workshop` opens the workshop example. For a plan saved alongside the HTML file, use `?plan=mein-plan.json` (scene plan). Supply a matching static fallback image with `&poster=mein-plan.jpg`.
 
 ~~~json
 {
-  "titel": "Potting bench",
-  "teile": [
-    {"name":"Floor slab","typ":"boden","breite":4,"tiefe":4,"material":"kalkstein"},
-    {"name":"Workbench","typ":"tisch","breite":1.5,"tiefe":0.9,"hoehe":0.8},
-    {"name":"Tablecloth","typ":"decke","breite":1.5,"tiefe":0.9,"ueberhang":0.2,"position":[0,0.8,0]},
-    {"name":"Fern","typ":"pflanze","hoehe":0.6,"blaetter":14,"blattform":"lanzette","position":[0,0.82,0]}
+  "title": "Potting bench",
+  "parts": [
+    {"name":"Floor slab","type":"boden","width":4,"depth":4,"material":"kalkstein"},
+    {"name":"Workbench","type":"tisch","width":1.5,"depth":0.9,"height":0.8},
+    {"name":"Tablecloth","type":"decke","width":1.5,"depth":0.9,"overhang":0.2,"position":[0,0.8,0]},
+    {"name":"Fern","type":"pflanze","height":0.6,"leaves":14,"leaf_shape":"lanzette","position":[0,0.82,0]}
   ],
   "ao": {"resolution":48,"samples":24,"radius":0.55}
 }
 ~~~
 
-Give the scene a `titel` (title) and list its `teile` (parts). For each part, choose the `typ` (type), a unique `name`, and a `material` such as `kalkstein` (limestone). `position` refers to the base of a standing part or, for a tablecloth, to the tabletop. Set `winkel` for rotation about Y in degrees. Use `--omit Fern` to hide the fern in this plan. In the supplied German workshop plan the same part is named `Farn`, so use `--omit Farn` there.
+Give the scene a `title` (title) and list its `parts` (parts). For each part, choose the `type` (type), a unique `name`, and a `material` such as `kalkstein` (limestone). `position` refers to the base of a standing part or, for a tablecloth, to the tabletop. Set `angle` for rotation about Y in degrees. Use `--omit Fern` to hide the fern in this plan. In the supplied German workshop plan the same part is named `Farn`, so use `--omit Farn` there.
 
-- `stoffbahn` (hanging fabric panel) uses `falten` (number of folds), `faltentiefe` (fold depth), `hoehe` (height) and `breite` (width).
-- `decke` (tablecloth) covers a rectangular surface and drapes over the edges. Specify `tiefe` for depth and `ueberhang` for overhang. `beutel` (pouch) has a folded rim.
-- `pflanze` (plant) and `ranke` (vine) create stems, leaf stalks, leaves and a pot. Set leaf count with `blaetter` and choose `oval`, `lanzette` (lance-shaped) or `herz` (heart-shaped) for `blattform` (leaf shape). `gefaess` selects the pot material. To guide the growth, supply a `pfad` (path) with at least two local XYZ points.
-- `baum` (tree) uses `hoehe` (height), `aeste` (branch count), `stamm` (trunk material) and `blattform`. `kabel` (cable) follows a `pfad` with a selectable `radius`.
-- Other part types are `tisch` (table), `hocker` (stool), `regal` (shelving unit), `buch` (book), `krug` (jug), `boden` (floor), `block` and `kugel` (sphere). Set the number of shelves with `boeden`.
+- `stoffbahn` (hanging fabric panel) uses `folds` (number of folds), `fold_depth` (fold depth), `height` (height) and `width` (width).
+- `decke` (tablecloth) covers a rectangular surface and drapes over the edges. Specify `depth` for depth and `overhang` for overhang. `beutel` (pouch) has a folded rim.
+- `pflanze` (plant) and `ranke` (vine) create stems, leaf stalks, leaves and a pot. Set leaf count with `leaves` and choose `oval`, `lanzette` (lance-shaped) or `herz` (heart-shaped) for `leaf_shape` (leaf shape). `pot_material` selects the pot material. To guide the growth, supply a `path` (path) with at least two local XYZ points.
+- `baum` (tree) uses `height` (height), `branches` (branch count), `trunk_material` (trunk material) and `leaf_shape`. `kabel` (cable) follows a `path` with a selectable `radius`.
+- Other part types are `tisch` (table), `hocker` (stool), `regal` (shelving unit), `buch` (book), `krug` (jug), `boden` (floor), `block` and `kugel` (sphere). Set the number of shelves with `shelves`.
 
 In a custom three.js application, import `buildParts(scene,plan)` or the individual functions `makePart(part,materials)`, `foldedGeometry` and `leafGeometry` from `web/bauteile.js`. Use the same three.js instance for the application and parts. The import map in the supplied viewer shows how to connect them.
 

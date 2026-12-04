@@ -3,6 +3,34 @@ import {makeMaterials} from "./werkstoffe.js";
 import {bakeContactAO} from "./kontakt-ao.js";
 import {environmentMap} from "./world.js";
 
+// At the public boundary accept field names used by saved workshop plans.
+const layoutFields = {"titel": "title", "teile": "parts", "hintergrund": "background", "sonne": "sun"};
+const partFields = {"typ": "type", "breite": "width", "tiefe": "depth", "hoehe": "height", "winkel": "angle", "blaetter": "leaves", "blattform": "leaf_shape", "pfad": "path", "gefaess": "pot_material", "aeste": "branches", "stamm": "trunk_material", "boeden": "shelves", "falten": "folds", "faltentiefe": "fold_depth", "ueberhang": "overhang"};
+
+function equalField(a,b){
+  if(a === b) return true;
+  if(!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+  return Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every(key=>Object.hasOwn(b,key) && equalField(a[key],b[key]));
+}
+function canonicalFields(input,aliases){
+  const result={...input};
+  for(const [old,key] of Object.entries(aliases)){
+    if(!Object.hasOwn(result,old)) continue;
+    if(Object.hasOwn(result,key) && !equalField(result[key],result[old])) throw Error("Conflicting values for "+key+" and "+old);
+    result[key]=result[old];
+    delete result[old];
+  }
+  return result;
+}
+function canonicalLayout(input){
+  const plan={...input};
+  for(const key of ["parts","teile"]){
+    if(Array.isArray(plan[key])) plan[key]=plan[key].map(part=>canonicalFields(part,partFields));
+  }
+  return canonicalFields(plan,layoutFields);
+}
+
 const box=new T.BoxGeometry(1,1,1);
 function mesh(parent,geo,mat,x=0,y=0,z=0){
   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;
@@ -44,12 +72,12 @@ function count(v,defaultValue){
   v=v??defaultValue;if(!Number.isInteger(v)||v<1||v>128)throw Error("Choose a count from 1 to 128.");return v;
 }
 function sewPlant(group,p,materials){
-  const h=length(p.hoehe,.84), n=count(p.blaetter,11), radius=.19*h;
-  const pot=materials[p.gefaess??"keramik"], foliage=materials[p.material??"laub"];
+  const h=length(p.height,.84), n=count(p.leaves,11), radius=.19*h;
+  const pot=materials[p.pot_material??"keramik"], foliage=materials[p.material??"laub"];
   mesh(group,new T.CylinderGeometry(radius,radius*.69,h*.28,28),pot,0,h*.14,0);
-  const path=p.pfad?pathCurve(p.pfad):null;
+  const path=p.path?pathCurve(p.path):null;
   let prev=path?path.getPoint(0):new T.Vector3(0,h*.28,0);
-  const hanging=p.typ==="ranke", radial=leafGeometry(p.blattform), up=new T.Vector3(0,1,0);
+  const hanging=p.type==="ranke", radial=leafGeometry(p.leaf_shape), up=new T.Vector3(0,1,0);
   function stem(a,b,width){
     const dir=b.clone().sub(a);
     const m=mesh(group,new T.CylinderGeometry(width*.78,width,dir.length(),6),foliage);
@@ -70,12 +98,15 @@ function sewPlant(group,p,materials){
 const defaults={boden:"kalkstein",block:"eiche",tisch:"nussbaum",hocker:"eiche",regal:"nussbaum",buch:"leinen",
   krug:"keramik",stoffbahn:"leinen",decke:"wolle",beutel:"leinen",kabel:"lackeisen",baum:"laub",pflanze:"laub",ranke:"laub",kugel:"bronze"};
 
-export function makePart(p,materials){
-  if(!Object.hasOwn(defaults,p.typ))throw Error("Unknown component: "+p.typ);
-  const group=new T.Group(), mat=materials[p.material??defaults[p.typ]];
-  if(!mat)throw Error("Missing material on component "+p.typ);
-  const w=length(p.breite,1),h=length(p.hoehe,1),d=length(p.tiefe,.6);
-  switch(p.typ){
+export function makePart(part,materials){
+  return buildPart(canonicalFields(part,partFields),materials);
+}
+function buildPart(p,materials){
+  if(!Object.hasOwn(defaults,p.type))throw Error("Unknown component: "+p.type);
+  const group=new T.Group(), mat=materials[p.material??defaults[p.type]];
+  if(!mat)throw Error("Missing material on component "+p.type);
+  const w=length(p.width,1),h=length(p.height,1),d=length(p.depth,.6);
+  switch(p.type){
     case "boden":{
       const floor=mesh(group,new T.PlaneGeometry(w,d),mat);floor.rotation.x=-Math.PI/2;floor.userData.receiver=true;
       break;
@@ -96,7 +127,7 @@ export function makePart(p,materials){
       break;
     }
     case "regal":{
-      const t=Math.min(.07,w*.09,h*.09), shelves=Math.max(2,count(p.boeden,4));
+      const t=Math.min(.07,w*.09,h*.09), shelves=Math.max(2,count(p.shelves,4));
       for(const sign of [-1,1])block(group,mat,sign*(w-t)/2,h/2,0,t,h,d);
       for(let j=0;j<shelves;j++)block(group,mat,0,t/2+(h-t)*j/(shelves-1),0,w-2*t,t,d);
       break;
@@ -106,9 +137,9 @@ export function makePart(p,materials){
       mesh(group,new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x*w,y*h)),40),mat);
       break;
     }
-    case "stoffbahn":mesh(group,foldedGeometry(w,h,count(p.falten,5),length(p.faltentiefe,.07)),mat,0,h/2,0);break;
+    case "stoffbahn":mesh(group,foldedGeometry(w,h,count(p.folds,5),length(p.fold_depth,.07)),mat,0,h/2,0);break;
     case "decke":{
-      const drop=length(p.ueberhang,.18),g=new T.PlaneGeometry(w+2*drop,d+2*drop,60,48),pos=g.attributes.position;
+      const drop=length(p.overhang,.18),g=new T.PlaneGeometry(w+2*drop,d+2*drop,60,48),pos=g.attributes.position;
       for(let i=0;i<pos.count;i++){
         const x=pos.getX(i),z=-pos.getY(i),ox=Math.max(0,Math.abs(x)-w/2),oz=Math.max(0,Math.abs(z)-d/2);
         const fall=Math.hypot(ox,oz),wave=Math.sin(20*x+2*z)*Math.cos(21*z-x)*.075*fall/drop;
@@ -127,15 +158,15 @@ export function makePart(p,materials){
       g.computeVertexNormals();mesh(group,g,mat);break;
     }
     case "kabel":{
-      const curve=pathCurve(p.pfad);
+      const curve=pathCurve(p.path);
       mesh(group,new T.TubeGeometry(curve,Math.max(32,curve.points.length*6),length(p.radius,.015),8,false),mat);
       break;
     }
     case "baum":{
-      const trunk=materials[p.stamm??"nussbaum"], up=new T.Vector3(0,1,0);
+      const trunk=materials[p.trunk_material??"nussbaum"], up=new T.Vector3(0,1,0);
       mesh(group,new T.CylinderGeometry(.025*h,.066*h,.70*h,12),trunk,0,.35*h,0);
-      const g=leafGeometry(p.blattform);
-      for(let j=0;j<count(p.aeste,11);j++){
+      const g=leafGeometry(p.leaf_shape);
+      for(let j=0;j<count(p.branches,11);j++){
         const angle=j*2.39996,y=.4+.27*((j%4)/3),spread=(.27-.09*(j%3)/2)*h;
         const start=new T.Vector3(0,y*h,0),end=new T.Vector3(Math.cos(angle)*spread,(y+.25)*h,Math.sin(angle)*spread);
         const dir=end.clone().sub(start),limb=mesh(group,new T.CylinderGeometry(h*.012,h*.029,dir.length(),8),trunk);
@@ -153,15 +184,18 @@ export function makePart(p,materials){
   return group;
 }
 
-export async function buildParts(scene,plan,{ao=true,omitted=[]}={}){
-  if(!Array.isArray(plan.teile)||!plan.teile.length)throw Error("Add at least one component to teile in the building plan.");
-  const names=plan.teile.flatMap(p=>[p.material??defaults[p.typ],...(["ranke","pflanze"].includes(p.typ)?[p.gefaess??"keramik"]:[]),...(p.typ==="baum"?[p.stamm??"nussbaum"]:[])]);
+export function buildParts(scene,plan,options){
+  return buildLayout(scene,canonicalLayout(plan),options);
+}
+async function buildLayout(scene,plan,{ao=true,omitted=[]}={}){
+  if(!Array.isArray(plan.parts)||!plan.parts.length)throw Error("Add at least one component to parts in the building plan.");
+  const names=plan.parts.flatMap(p=>[p.material??defaults[p.type],...(["ranke","pflanze"].includes(p.type)?[p.pot_material??"keramik"]:[]),...(p.type==="baum"?[p.trunk_material??"nussbaum"]:[])]);
   const materials=await makeMaterials(names), groups=Object.create(null),meshes=[],receivers=[];
-  for(const p of plan.teile){
+  for(const p of plan.parts){
     if(typeof p.name!=="string"||!p.name.trim()||Object.hasOwn(groups,p.name))throw Error("Give each component a unique name.");
-    const part=makePart(p,materials);groups[p.name]=part;
+    const part=buildPart(p,materials);groups[p.name]=part;
     const at=p.position??[0,0,0];if(!Array.isArray(at)||at.length!==3||!at.every(Number.isFinite))throw Error("Specify a position as three finite XYZ coordinates.");
-    part.position.fromArray(at);part.rotation.y=T.MathUtils.degToRad(p.winkel??0);
+    part.position.fromArray(at);part.rotation.y=T.MathUtils.degToRad(p.angle??0);
     part.visible=!omitted.includes(p.name);scene.add(part);part.name=p.name;
     if(part.visible)part.traverse(m=>{if(m.isMesh){meshes.push(m);if(m.userData.receiver)receivers.push(m);}});
   }
@@ -172,10 +206,11 @@ export async function buildParts(scene,plan,{ao=true,omitted=[]}={}){
 
 export async function partsWorld(scene,plan,query){
   const excluded=(query.get("omit")??"").split(",");
-  const result=await buildParts(scene,plan,{ao:!excluded.includes("ao")&&!excluded.includes("contact"),omitted:excluded});
-  scene.environment=environmentMap();scene.background=new T.Color(plan.hintergrund??0x35414a);
+  plan=canonicalLayout(plan);
+  const result=await buildLayout(scene,plan,{ao:!excluded.includes("ao")&&!excluded.includes("contact"),omitted:excluded});
+  scene.environment=environmentMap();scene.background=new T.Color(plan.background??0x35414a);
   scene.add(new T.HemisphereLight(0xfff4dd,0xb9c3cc,1.35));
-  const power=Number(query.get("day")??plan.sonne??1);
+  const power=Number(query.get("day")??plan.sun??1);
   if(power>0){const sun=new T.DirectionalLight(0xffedcf,power);sun.position.set(-2,4,3);scene.add(sun);}
-  return {...result,info:plan.titel||"Custom building plan",animated:false,setTime(){}};
+  return {...result,info:plan.title||"Custom building plan",animated:false,setTime(){}};
 }
