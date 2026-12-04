@@ -1,0 +1,25 @@
+{
+  "duration": 2,
+  "cues": [
+    {
+      "start": 0,
+      "file": "bank/wind-1.wav",
+      "track": "Wind",
+      "db": -8
+    },
+    {
+      "start": 0.35,
+      "file": "bank/motor-1.wav",
+      "track": "Drive",
+      "pan": -0.8,
+      "end_pan": 0.8,
+      "db": -5
+    },
+    {
+      "start": 1,
+      "file": "bank/metall-2.wav",
+      "track": "Contact",
+      "db": -4
+    }
+  ]
+}

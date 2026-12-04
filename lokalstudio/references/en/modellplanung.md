@@ -19,13 +19,15 @@ Both practice variants of this storage jar have the same height in the front vie
 
 These are median distances along short edge segments, measured in pixels of the 256 × 352 px reference crop. Oblique views foreshorten projected lengths, and an indistinct edge makes its position uncertain. These distances do not establish a physical diameter.
 
-Run the three contour plans against the supplied [initial](../examples/feature-measurement/before.png) and [revised masks](../examples/feature-measurement/after.png). Choose a fresh subfolder in the project for the output. In each `befund.json`, a positive `median_signiert_px` means the model edge lies too far inward in this comparison.
+Run the three bundled contour plans in PowerShell. The project receives one `measurements.json` per feature under `measurements/`. In each report, `signed_median_px` is positive when the model edge lies too far inward.
 
 ~~~powershell
 $example = "$skill/references/examples/feature-measurement"
-$comparison = 'arbeit/
+$comparison = 'measurements'
 foreach ($part in 'neck', 'foot', 'belly') {
-    python "$skill/scripts/fotokante.py" "$example/front.png" "$example/$part.json" "$comparison/$part"
+    python -B "$skill/scripts/photo_contour.py" "$example/front.png" "$example/$part.json" "$comparison/$part"
+    if ($LASTEXITCODE -ne 0) { throw "Contour measurement failed for $part" }
+    Get-Content -Raw -LiteralPath "$comparison/$part/measurements.json"
 }
 ~~~
 

@@ -1,5 +1,5 @@
 {
-  "punkte_px": [
+  "points_px": [
     [
       233,
       157
@@ -9,7 +9,7 @@
       169
     ]
   ],
-  "masken": {
+  "masks": {
     "before": "before.png",
     "after": "after.png"
   }
