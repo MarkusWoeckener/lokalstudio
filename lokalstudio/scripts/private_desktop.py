@@ -42,6 +42,26 @@ def run(executable, arguments, directory):
     if not desktop:
         raise ctypes.WinError(ctypes.get_last_error())
     try:
+        # Fail before process creation if the new desktop cannot be distinguished
+        # from the one receiving the user's input.
+        user.OpenInputDesktop.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        user.OpenInputDesktop.restype = wintypes.HANDLE
+        user.GetUserObjectInformationW.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
+                                                  wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+        active = user.OpenInputDesktop(0, False, 1)
+        if not active:
+            raise ctypes.WinError(ctypes.get_last_error())
+        def desktop_name(handle):
+            buffer = ctypes.create_unicode_buffer(256)
+            size = wintypes.DWORD()
+            if not user.GetUserObjectInformationW(handle, 2, buffer, ctypes.sizeof(buffer), ctypes.byref(size)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            return buffer.value
+        try:
+            if desktop_name(desktop) != name or desktop_name(active).casefold() == name.casefold():
+                raise RuntimeError("Could not verify a non-displayed desktop.")
+        finally:
+            user.CloseDesktop(active)
         start = StartupInfo(cb=ctypes.sizeof(StartupInfo), desktop=name, flags=1, show=0)
         proc = ProcessInfo()
         cmd = [str(executable), *map(str, arguments)]

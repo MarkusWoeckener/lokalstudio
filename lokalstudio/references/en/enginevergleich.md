@@ -36,6 +36,25 @@ The contact sound is synthesized locally and supplied as a WAV and as an audio t
 
 [Original view](../examples/engine-check/before.png) · [Revised view](../examples/engine-check/after.png) · [Original GLB](../examples/engine-check/before.glb) · [Revised GLB](../examples/engine-check/after.glb) · [Measurements, camera and file hashes](../examples/engine-check/inspection.json)
 
+## Replay a reported gameplay route
+
+Use a saved Windows Unreal project with the Python Editor Script Plugin enabled, one local player and a pawn that consumes movement input. Save the project revision and the player's reported start, look and movement. Use the same game mode, camera settings, resolution and scene conditions as the report. The runner starts a separate offscreen `-game` process on a verified non-displayed desktop.
+
+1. Copy the [route JSON](../examples/gameplay-route/route.json). Set `map` to your saved map package. Set `start` to the pawn origin in world centimetres. Each `look` is controller pitch and yaw in degrees. Each leg holds its world-space movement vector (length 0–1) and look for the specified number of game frames. Use zero movement for a pause. Include the actual return movement and look. The possessed pawn handles acceleration and collisions, and its game camera supplies the view.
+2. Capture the reported state with the first command below. Inspect the PNG sequence and note the frame where the defect occurs. Save the fix, then repeat the identical route and resolution into a new folder. Give each run its actual project revision, including external assets. The capture also records the saved map's SHA-256.
+3. Compare at the previously failing frame. The result contains a side-by-side PNG at that position and an MP4 covering the whole route, before on the left. The comparison checks each PNG against its capture hash and checks pawn and camera positions to 1 cm, rotation and field of view to 0.1°. Review the images for the reported defect. A successful pose match establishes comparable views.
+
+```powershell
+$editor = (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source
+python "$skill/scripts/unreal_route.py" MyGame.uproject route.json before --editor $editor --revision $beforeRevision
+python "$skill/scripts/unreal_route.py" MyGame.uproject route.json after --editor $editor --revision $afterRevision
+python "$skill/scripts/compare_routes.py" before after comparison --frame 7
+```
+
+Set `--width` and `--height` on both captures for the reported resolution. Comparison uses FFmpeg with libx264. Each `capture.json` identifies the gameplay camera manager, view target, actual pose, FOV, pawn position and world time per image. The route replays pawn movement input. Projects that implement a custom input scheme must map the reported controls to that pawn's movement, or use their own native gameplay replay.
+
+In the corridor demonstration, both endpoints and the editor view show a clear wall. A red panel appears during both passes before the fix. Frame 7 catches it on the outward journey. [Gameplay comparison](../examples/gameplay-route/comparison.mp4) · [Frame 7](../examples/gameplay-route/checkpoint-00007.png) · [Editor control](../examples/gameplay-route/editor.png) · [Measured evidence](../examples/gameplay-route/comparison.json)
+
 ## Measure the result
 
 `engine_verify.py` uses Pillow and NumPy. For the supplied study, it checks all 48 PNGs and then decodes each film. It measures the hand movement, stillness during contact, displacement of the gold ball, the camera response relative to the stationary head of the left character, and the cut to the second camera. Even with stationary characters, Unreal rendering can vary a few pixels between frames. During the contact pause, the check permits at most 25 of 230,400 pixels to change by more than eight levels in any channel. This tolerance is specific to the study.

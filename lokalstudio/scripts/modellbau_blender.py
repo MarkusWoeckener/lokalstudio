@@ -486,6 +486,50 @@ def corner_error(left, right, tolerance):
     return worst, failures, worst_angle
 
 
+def check_region_views(views, names, tolerance):
+    if not isinstance(views, list) or not views:
+        raise ValueError("Supply at least one region view.")
+    graph = bpy.context.evaluated_depsgraph_get()
+    findings = []
+    for view in views:
+        region, name = view["region"], view["object"]
+        if not isinstance(region, str) or not region.strip() or name not in names:
+            raise ValueError("Each view needs a region label and a selected object.")
+        observer, target = (Vector(view[key]) for key in ("observer", "target"))
+        if any(len(v) != 3 or not all(map(math.isfinite, v)) for v in (observer, target)):
+            raise ValueError("Observer and target must have three finite world coordinates.")
+        ray = target - observer
+        if ray.length <= tolerance:
+            raise ValueError("Observer and target must be farther apart than tolerance.")
+        direction = ray.normalized()
+        hit, point, _, index, obj, matrix = bpy.context.scene.ray_cast(
+            graph, observer, direction, distance=ray.length + tolerance)
+        row = dict(region=region, object=name, observer=list(observer), target=list(target),
+                   direction=list(direction), finding="missed")
+        if hit:
+            row.update(hit_object=obj.name, hit_point=list(point))
+            if obj.name == name and (point - target).length <= tolerance:
+                # glTF front faces follow local winding, also for mirrored nodes.
+                normal = obj.evaluated_get(graph).data.polygons[index].normal
+                world_normal = (matrix.to_3x3().inverted().transposed() @ normal).normalized()
+                cosine = world_normal.dot(-direction)
+                row.update(facing_cosine=cosine, finding="front" if cosine > 1e-6 else "back")
+            else:
+                # A foreground hit only occludes this sample if the requested
+                # object's surface actually exists in the band around the target.
+                expected = bpy.context.scene.objects.get(name)
+                if expected is not None:
+                    expected = expected.evaluated_get(graph)
+                    inverse = expected.matrix_world.inverted()
+                    start = inverse @ (target - direction * tolerance)
+                    span = inverse.to_3x3() @ (direction * (2 * tolerance))
+                    covered, *_ = expected.ray_cast(start, span.normalized(), distance=span.length)
+                    if covered:
+                        row["finding"] = "occluded"
+        findings.append(row)
+    return findings
+
+
 def check_glb(plan, dest):
     names = plan["objekte"]
     tol = plan["toleranz"]
@@ -548,12 +592,16 @@ def check_glb(plan, dest):
                 ursprungsabstand=origin,
             )
         )
-    return dict(
+    result = dict(
         bestanden=not (missing or extra) and all(r["bestanden"] for r in findings),
         fehlend=missing,
         zusaetzlich=extra,
         pruefung=findings,
     )
+    if "region_views" in plan:
+        result["region_views"] = check_region_views(plan["region_views"], names, tol)
+        result["bestanden"] &= all(row["finding"] == "front" for row in result["region_views"])
+    return result
 
 
 cmd, directory = sys.argv[sys.argv.index("--") + 1 :]

@@ -1,0 +1,12 @@
+{
+  "map": "/Game/Review/Corridor",
+  "fps": 20,
+  "start": [0, -300, 100],
+  "look": [0, 0],
+  "legs": [
+    {"frames": 15, "move": [0, 1, 0], "look": [0, 0]},
+    {"frames": 12, "move": [0, 0, 0], "look": [0, 0]},
+    {"frames": 15, "move": [0, -1, 0], "look": [0, -15]},
+    {"frames": 12, "move": [0, 0, 0], "look": [0, -15]}
+  ]
+}

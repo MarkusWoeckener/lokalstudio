@@ -143,6 +143,19 @@ python "$skill/scripts/run_tool.py" model-builder reimport quelle.blend arbeit/e
 
 Repeat `--object` for every expected mesh. The test imports the GLB into an empty Blender scene and compares the object inventory, world origins, triangle count per material, vertex positions in both directions, triangle winding and per-corner UVs. The positional tolerance (`--tolerance`) defaults to 0.00001 Blender units. The check compares actual corner normals in world space and triangle winding within one degree. The report lists the largest matched corner-normal deviations in both directions under `max_ecknormalen_winkel_grad`. The material check compares directly connected Principled base channels, constants and the image contents of supported color, normal and metallic/roughness maps at 8-bit precision. A mismatched channel or an unresolved node network appears in the findings. Exit code 2 means the comparison completed with discrepancies. This checks static geometry at the current frame. Check animation and appearance in the target renderer separately.
 
+### Check the visible side of a region
+
+Add `--region-views views.json` to the reimport command. Each row names the mesh and a sample on its surface. Give the target and observer in Blender world coordinates after placement, in Blender units. Use points inside faces and repeat samples to cover a larger region.
+
+```json
+[
+  {"region":"upper panel","object":"Panels","target":[0.2,0.2,0],"observer":[0.2,0.2,2]},
+  {"region":"end panel","object":"Panels","target":[2,0.2,0.2],"observer":[4,0.2,0.2]}
+]
+```
+
+In `befund.json`, each `region_views` row gives the world ray direction from observer to target and the first geometry it hits. A sample passes when that hit belongs to the requested mesh, lies within `--tolerance` of the target, and presents its geometric front face. Findings are `front`, `back`, `occluded` or `missed`. The check treats mesh geometry as opaque and evaluates winding independently of material shading.
+
 ## Source precedence in the model plan
 
 In the [model plan](modellplanung.md), each measurement can have several source values (`source_values_cm`, in centimeters). List all contributing step sources in project-specific order under `source_priority` (source precedence). The first value sets the target. Use the same principle for shape features under the step's `findings`.

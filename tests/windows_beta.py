@@ -66,6 +66,7 @@ def check_package(archive, project):
     sys.path.insert(0, str(skill / "scripts"))
     from studio import blender
     for script, args in (("blender_profile_revision.py", [sys.executable, str(skill)]),
+                         ("blender_region_views.py", [sys.executable, str(skill)]),
                          ("blender_edge_control.py", [str(skill)]),
                          ("blender_assembly_fit.py", [str(skill)]),
                          ("blender_cloth_drape.py", [sys.executable, str(skill)]),
