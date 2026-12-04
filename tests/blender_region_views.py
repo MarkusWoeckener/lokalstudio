@@ -13,13 +13,16 @@ PYTHON, SKILL = sys.argv[sys.argv.index("--") + 1:]
 CLI = Path(SKILL).resolve() / "scripts/run_tool.py"
 
 
-def check(folder, rotated, reversed_face=False, two_sided=False):
+def check(folder, rotated, reversed_face=False, two_sided=False, thin_gap=None, offset=0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh = bpy.data.meshes.new("Panels")
     side = 2 if rotated else 1
-    mesh.from_pydata([(0, 0, 0), (side, 0, 0), (0, 1, 0),
-                      (2, 0, 0), (2, 1, 0), (2, 0, side)], [],
-                     [(0, 1, 2), (3, 5, 4) if reversed_face else (3, 4, 5)])
+    vertices = [(0, 0, 0), (side, 0, 0), (0, 1, 0), (2, 0, 0), (2, 1, 0), (2, 0, side)]
+    faces = [(0, 1, 2), (3, 5, 4) if reversed_face else (3, 4, 5)]
+    if thin_gap is not None:
+        vertices.extend([(0, 0, thin_gap), (1, 0, thin_gap), (0, 1, thin_gap)])
+        faces.append((8, 7, 6))
+    mesh.from_pydata(vertices, [], faces)
     obj = bpy.data.objects.new("Panels", mesh)
     bpy.context.collection.objects.link(obj)
     mat = bpy.data.materials.new("Single sided")
@@ -30,6 +33,8 @@ def check(folder, rotated, reversed_face=False, two_sided=False):
         obj.rotation_euler = (0.4, 0.2, -0.7)
         obj.scale = (-1.2, 0.8, 1.5)
         obj.location = (4, -2, 1)
+    else:
+        obj.location.x = offset
     bpy.context.view_layer.update()
     def region(name, target, observer):
         return dict(region=name, object=obj.name, target=list(obj.matrix_world @ Vector(target)),
@@ -59,3 +64,7 @@ for rotated, reverse, two_sided in [(False, False, False), (True, False, False),
                                     (True, True, False), (True, True, True)]:
     with tempfile.TemporaryDirectory() as tmp:
         check(Path(tmp), rotated, reverse, two_sided)
+
+for offset, gap in [(0, .00015), (100000, .01)]:
+    with tempfile.TemporaryDirectory() as tmp:
+        check(Path(tmp), False, thin_gap=gap, offset=offset)
