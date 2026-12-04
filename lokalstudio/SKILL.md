@@ -37,6 +37,8 @@ For drawings, character sheets or marked screenshots, [align and weight the refe
 
 For a reported visual defect, [repeat the disputed image with the original camera before producing the full series](references/en/abnahme.md#recheck-a-reported-defect).
 
+For a defect seen during gameplay, [replay the player's route and capture the active game viewport](references/en/enginevergleich.md#replay-a-reported-gameplay-route). For single-sided mesh regions seen from different directions, [check their front faces in the reimported GLB](references/en/modellbau.md#check-the-visible-side-of-a-region).
+
 For a film spanning several areas, start with the [production workflow](references/en/atelier.md). It follows concept variants and a resumable journal through shot lists, render workers, audio tracks and the checked handoff package. Before writing the shot list, [apply look references, calculate lens choices, measure reveals or find similar passages in a reference film](references/en/gestaltung-index.md).
 
 For a historical object photograph, [align the camera with independent control points](references/en/filmwerkstatt.md#align-a-camera-to-a-photograph). For an outline question, [measure the edge in the original crop](references/en/regie-werkzeuge.md#14--check-a-local-photo-crop). For material appearance, compare the same crop in the render and photograph. A [reference-free image critique](references/en/regie-werkzeuge.md#07--automated-review-roles) records observations. Identifying a material requires source evidence.

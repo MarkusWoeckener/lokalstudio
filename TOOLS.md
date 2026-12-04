@@ -39,6 +39,8 @@ Open the folder containing your models, photos, image sequences or recordings. W
 
 ## Interactive views and game engines
 
+- `unreal_route.py` captures the active player camera throughout a movement replay. `compare_routes.py` pairs a reported frame and the full route across two revisions. [Gameplay route guide](lokalstudio/references/en/enginevergleich.md#replay-a-reported-gameplay-route)
+
 - The three.js viewer (`web/index.html`) displays a local GLB with keyboard controls for viewpoint, zoom and animation. Example request: “Prepare a local, rotatable view of find.glb and give me the address.”
 - `web/render.mjs` exports a PNG sequence from the web scene. `web/poster.mjs` makes a preview. `web/budget.mjs` checks transfer size, triangle counts and display times.
 - `unreal_render.py` renders an Unreal Level Sequence with a Movie Render Queue preset. `engine_unity.py` imports and checks an FBX in a new Unity project. `engine_roblox.py` transfers suitable Blender geometry through Rojo as Roblox parts. `game/project.godot` contains the playable Godot example.

@@ -157,6 +157,12 @@ python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/mode
 
 Jedes erwartete Mesh mit eigenem `--objekt` angeben. Der Test öffnet die GLB in einer leeren Blender-Szene. Er vergleicht Objektbestand, Weltursprünge, Dreieckszahl je Material, räumliche Eckpunkte in beiden Richtungen, Dreiecksorientierung und UVs an den Ecken. `--toleranz` gilt in Blender-Einheiten, voreingestellt 0,00001. Für die tatsächlichen Ecknormalen im Weltraum und die Dreiecksorientierung gilt ein Grad Toleranz. Der Befund nennt unter `max_ecknormalen_winkel_grad` den größten gemessenen Winkel je Vergleichsrichtung. Die Materialprüfung vergleicht direkt angebundene Principled-Basiskanäle, Konstanten und Bildinhalte unterstützter Farb-, Normalen- und Metall/Rauheitskarten mit 8-Bit-Präzision. Ein abweichender Kanal oder ein ungeklärtes Knotennetz erscheint als Befund. Der Status 2 kennzeichnet einen abgeschlossenen Vergleich mit Abweichung. Geprüft wird die statische Geometrie im aktuellen Frame. Erscheinungsbild im Zielrenderer und Animation benötigen eigene Abnahmen.
 
+### Sichtseite eines Bereichs prüfen
+
+Ergänze den Rückimport um `--region-views views.json`. Jede Zeile der JSON-Liste nennt den Bereich (`region`), den Mesh-Namen (`object`), einen Punkt innerhalb der Fläche (`target`) und den Beobachterstandort (`observer`). Beide Punkte sind XYZ-Weltkoordinaten in Blender-Einheiten nach der Platzierung. Größere Bereiche lassen sich mit mehreren Punkten prüfen. [JSON-Beispiel](en/modellbau.md#check-the-visible-side-of-a-region)
+
+Der erste Treffer muss innerhalb von `--tolerance` am Ziel liegen und dessen Vorderseite zeigen. In `befund.json` stehen unter `region_views` der Bereich, die tatsächliche Strahlrichtung, der Treffer und der Befund: `front` (Vorderseite), `back` (Rückseite), `occluded` (verdeckt) oder `missed` (verfehlt). Einseitige Rückseiten vor dem Ziel lassen den Strahl durch. Alpha-Transparenz wird als undurchsichtig behandelt.
+
 ## Quellenvorrang im Modellplan
 
 Im [Modellplan](modellplanung.md) kann jede Messstrecke mehrere `belege_cm` erhalten. `quellenvorrang` nennt alle beteiligten Schrittquellen in ihrer projektspezifischen Reihenfolge. Der erste Beleg bestimmt das Sollmaß. Für Formmerkmale funktioniert das gleiche Prinzip über `befunde` an einem Schritt.

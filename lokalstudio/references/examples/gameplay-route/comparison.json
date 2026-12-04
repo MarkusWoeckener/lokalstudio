@@ -1,0 +1,145 @@
+{
+  "frame": 7,
+  "fps": 20,
+  "frames": 55,
+  "checkpoint_sha256": "64552495d7a7fa6015e1706bbc4909c2931f3d77f603de9d6af3d8c97214a121",
+  "clip_sha256": "e08102f3e60c05e83290889a2f76563164a037b8eff12727ac87ca61cf4bb539",
+  "sides": [
+    {
+      "revision": "before",
+      "map_sha256": "31f591af86ab53c5eb0d861720cd181802a7423ff54da8c417763432716cfa93",
+      "capture_sha256": "bb4e59e8c5e8a2d446a8d6d63c9cbcead8af141744147240d48359300cf1657c",
+      "checkpoint": {
+        "image": "frame-00007.png",
+        "frame": 7,
+        "world_seconds": 1.5000000223517418,
+        "pawn": "/Game/Review/Corridor.Corridor:PersistentLevel.DefaultPawn_0",
+        "position": [
+          0.0,
+          -29.9999937415123,
+          100.0
+        ],
+        "camera": "/Game/Review/Corridor.Corridor:PersistentLevel.PlayerCameraManager_0",
+        "view_target": "/Game/Review/Corridor.Corridor:PersistentLevel.DefaultPawn_0",
+        "camera_position": [
+          0.0,
+          -29.9999937415123,
+          100.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fov": 90.0,
+        "viewport_rays": [
+          {
+            "origin": [
+              10.0,
+              -29.9999937415123,
+              100.0
+            ],
+            "direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "origin": [
+              10.0,
+              -23.333310599498223,
+              100.0
+            ],
+            "direction": [
+              0.8320496616461991,
+              0.5547011452615231,
+              0.0
+            ]
+          },
+          {
+            "origin": [
+              10.0,
+              -29.9999937415123,
+              103.75000926738292
+            ],
+            "direction": [
+              0.9363288922870352,
+              0.0,
+              0.3511242023394764
+            ]
+          }
+        ],
+        "sha256": "e5aa4e9861fa52c7cb31037c4cdfef747b44ff0c788c0366fe2d69d36e7ebbd3"
+      }
+    },
+    {
+      "revision": "after",
+      "map_sha256": "1cebfbcd33b002d0135813dfd4a3efd3ab0146a55951dd5f3ca0e34bd3460461",
+      "capture_sha256": "90a0d9dff83bf76392f7b938c8c9328addbbe9b0e22ae8c797d4cc67c6c30ecf",
+      "checkpoint": {
+        "image": "frame-00007.png",
+        "frame": 7,
+        "world_seconds": 1.5000000223517418,
+        "pawn": "/Game/Review/Corridor.Corridor:PersistentLevel.DefaultPawn_0",
+        "position": [
+          0.0,
+          -29.9999937415123,
+          100.0
+        ],
+        "camera": "/Game/Review/Corridor.Corridor:PersistentLevel.PlayerCameraManager_0",
+        "view_target": "/Game/Review/Corridor.Corridor:PersistentLevel.DefaultPawn_0",
+        "camera_position": [
+          0.0,
+          -29.9999937415123,
+          100.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fov": 90.0,
+        "viewport_rays": [
+          {
+            "origin": [
+              10.0,
+              -29.9999937415123,
+              100.0
+            ],
+            "direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "origin": [
+              10.0,
+              -23.333310599498223,
+              100.0
+            ],
+            "direction": [
+              0.8320496616461991,
+              0.5547011452615231,
+              0.0
+            ]
+          },
+          {
+            "origin": [
+              10.0,
+              -29.9999937415123,
+              103.75000926738292
+            ],
+            "direction": [
+              0.9363288922870352,
+              0.0,
+              0.3511242023394764
+            ]
+          }
+        ],
+        "sha256": "d993f1966fd4c9db895acd3a85f798972f3a351f511f43f0d9e6bdf8ae4037fa"
+      }
+    }
+  ]
+}

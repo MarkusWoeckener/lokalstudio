@@ -7,6 +7,7 @@ on:
       - 'tests/windows_beta.py'
       - 'tests/modeling_pipeline.py'
       - 'tests/blender_profile_revision.py'
+      - 'tests/blender_region_views.py'
       - 'tests/blender_edge_control.py'
       - 'tests/blender_assembly_fit.py'
       - 'tests/blender_cloth_drape.py'

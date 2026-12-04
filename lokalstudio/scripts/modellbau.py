@@ -60,6 +60,7 @@ def main():
     check.add_argument("szene", metavar="scene", type=Path)
     check.add_argument("glb", type=Path)
     check.add_argument("--object", "--objekt", dest="objekt", action="append", required=True)
+    check.add_argument("--region-views", type=Path, help="JSON surface samples with region, object, target and observer in Blender world space.")
     check.add_argument(
         "--tolerance", "--toleranz", dest="toleranz",
         type=float,
@@ -77,6 +78,9 @@ def main():
         if a.cmd == "rueckimport":
             inputs = {"szene": a.szene, "glb": a.glb}
             plan = dict(glb=str(a.glb.resolve(strict=True)), objekte=a.objekt, toleranz=a.toleranz)
+            if a.region_views:
+                inputs["region_views"] = a.region_views
+                plan["region_views"] = json.loads(a.region_views.read_text(encoding="utf-8-sig"))
         else:
             inputs = {"plan": a.plan}
             if getattr(a, "szene", None):

@@ -41,6 +41,7 @@ Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufna
 
 - **three.js-Viewer (`web/index.html`)** zeigt ein lokales GLB im Browser. Blickwinkel, Zoom und Animation lassen sich per Tastatur bedienen. Beispielauftrag: „Bereite für fundstueck.glb eine lokale drehbare Ansicht vor und gib mir die Adresse.“
 - **`web/render.mjs`** exportiert aus der Webszene eine PNG-Folge. **`web/poster.mjs`** erzeugt ein Vorschaubild. **`web/budget.mjs`** prüft Modelle unter anderem auf Übertragungsgröße, Dreieckszahl und Darstellungszeiten.
+- `unreal_route.py` zeichnet die aktive Spielerkamera auf einem gemeldeten Weg auf. `compare_routes.py` vergleicht die Fehlerstelle und den gesamten Weg zwischen zwei Projektständen. [Anleitung zum Spielerweg](lokalstudio/references/enginevergleich.md#einen-gemeldeten-spielerweg-wiederholen)
 - **`unreal_render.py`** rendert eine vorhandene Unreal Level Sequence mit einer Movie-Render-Queue-Vorgabe. **`engine_unity.py`** importiert und prüft ein FBX in einem neuen Unity-Projekt. **`engine_roblox.py`** überträgt geeignete Blender-Geometrie über Rojo als Roblox-Blockteile. **`game/project.godot`** ist die mitgelieferte spielbare Beispielszene für Godot.
 
 ## Werkzeuge direkt aufrufen
