@@ -113,7 +113,6 @@ SCHEMAS = {
         "": {"eingaben": "inputs", "zwischenansichten": "intermediate_views"},
         "eingaben": {"szene": "scene"},
         "eingaben.*": {"datei": "file"},
-        "eingaben.szene": {"datei": "file"},
     },
     "rueckimport": {"": {"objekte": "objects", "toleranz": "tolerance"}},
     "querschnitte": {

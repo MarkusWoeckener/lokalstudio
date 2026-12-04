@@ -81,7 +81,8 @@ def main():
             inputs = {"plan": a.plan}
             if getattr(a, "szene", None):
                 inputs["szene"] = a.szene
-            plan = plan_fields(json.loads(a.plan.read_text(encoding="utf-8-sig")), a.cmd)
+            source = json.loads(a.plan.read_text(encoding="utf-8-sig"))
+            plan = plan_fields(plan_fields(source, "build_record"), a.cmd)
             if a.cmd == "querschnitte":
                 plan["zwischenansichten"] = a.zwischenansichten
         plan["eingaben"] = {

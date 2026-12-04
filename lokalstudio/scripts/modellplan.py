@@ -14,7 +14,7 @@ from studio import digest, new_path, run_blender
 def priority(values, order, sources):
     if (not values or set(values) - set(sources) or len(order) != len(set(order)) or
             set(order) != set(values)):
-        raise ValueError("List all sources used by the step in quellenvorrang.")
+        raise ValueError("List all sources used by the step in source_priority.")
     return order[0]
 
 
@@ -35,7 +35,7 @@ def prepare(path):
         if set(s.get("quellen", [])) - refs.keys():
             raise ValueError("Unknown source in " + name)
         if not s.get("quellen") and not s.get("annahme", "").strip():
-            raise ValueError("Provide sources (quellen) or a design assumption (annahme): " + name)
+            raise ValueError("Provide sources or a design assumption: " + name)
         for feature, rule in s.get("befunde", {}).items():
             evidence = rule["aussagen"]
             source = priority(evidence, rule["quellenvorrang"], s.get("quellen", []))
@@ -64,7 +64,7 @@ def prepare(path):
                 raise ValueError("Specify a positive target and a nonnegative tolerance in centimetres.")
         steps[name] = s
     if not steps:
-        raise ValueError("Provide at least one modeling step in schritte.")
+        raise ValueError("Provide at least one modeling step in steps.")
     deps = {k: v.get("nach", []) for k, v in steps.items()}
     if any(set(before) - steps.keys() for before in deps.values()):
         raise ValueError("Unknown predecessor in the model plan.")

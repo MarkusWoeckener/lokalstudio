@@ -67,11 +67,10 @@ def unpack(path, target):
 def main():
     p = ArgumentParser(description=__doc__)
     aliases = {'pack': 'packen', 'unpack': 'auspacken'}
-    p.add_argument("aktion", metavar="action", choices=["packen", "auspacken"] + list(aliases))
+    p.add_argument("aktion", value_aliases=aliases, choices=["packen", "auspacken"])
     p.add_argument("quelle", metavar="source", type=Path)
     p.add_argument("ziel", metavar="destination")
     a = p.parse_args()
-    a.aktion = aliases.get(a.aktion, a.aktion)
     target = new_path(a.ziel)
     (pack if a.aktion == "packen" else unpack)(a.quelle, target)
 

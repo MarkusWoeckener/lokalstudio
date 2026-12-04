@@ -92,11 +92,11 @@ def cut_plan(args, staging):
         if not all(math.isfinite(v) and v > 0 for v in (lens, sensor)):
             raise ValueError(f"Check the lens and sensor: {label}")
         fov = math.degrees(2 * math.atan(sensor / (2 * lens)))
-        timeline.append({"id":label, "motiv":shot["motiv"], "kamera":shot["kamera"],
-                         "bewegung":shot["bewegung"], "anschluss":shot["anschluss"],
-                         "film_von_bild":frame, "film_bis_bild":frame+length-1,
-                         "start_s":round(frame/fps, 6), "dauer_s":round(length/fps, 6),
-                         "horizontaler_bildwinkel_grad":round(fov, 2)})
+        timeline.append({"id":label, "subject":shot["motiv"], "camera":shot["kamera"],
+                         "movement":shot["bewegung"], "continuity":shot["anschluss"],
+                         "first_film_frame":frame, "last_film_frame":frame+length-1,
+                         "start_s":round(frame/fps, 6), "duration_s":round(length/fps, 6),
+                         "horizontal_fov_degrees":round(fov, 2)})
         item = {"frames":str((path.parent / shot["frames"]).resolve()), "start":first, "end":last}
         if shot.get("pattern"):
             item["pattern"] = shot["pattern"]
@@ -110,8 +110,9 @@ def cut_plan(args, staging):
         raise ValueError("The shot list is empty.")
     audio = [dict(cue, file=str((path.parent / cue["file"]).resolve())) for cue in film.get("audio", [])]
     save_json(staging / "schnitt.json", {"fps":fps, "shots":shots, "audio":audio})
-    save_json(staging / "zeitplan.json", {"titel":film["titel"], "gestaltung":film["gestaltung"],
-              "fps":fps, "bilder":frame, "dauer_s":round(frame/fps, 6), "einstellungen":timeline})
+    design = plan_fields({"gestaltung": film["gestaltung"]}, "film", english=True)["design"]
+    save_json(staging / "zeitplan.json", {"title":film["titel"], "design":design,
+              "fps":fps, "frame_count":frame, "duration_s":round(frame/fps, 6), "shots":timeline})
 
 
 def variant(args, staging):

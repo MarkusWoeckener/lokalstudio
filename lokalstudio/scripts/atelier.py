@@ -26,16 +26,16 @@ def prepare_film(a, stage):
                     a.engine or "beibehalten", int(a.vorschau)], a.szene)
         clip["frames"] = f"bilder-{index:03d}"
         clip.pop("pattern", None)
-        jobs.append(dict(id=shot["id"], motiv=shot["motiv"], kamera=shot["kamera"],
-                         szene=name + ".blend", bilder=clip["frames"], von=shot["start"], bis=shot["end"]))
+        jobs.append(dict(id=shot["id"], subject=shot["motiv"], camera=shot["kamera"],
+                         scene=name + ".blend", frames=clip["frames"], start=shot["start"], end=shot["end"]))
     save_json(cut_file, cut)
-    save_json(stage / "drehplan.json", dict(titel=film["titel"], fps=film["fps"], einstellungen=jobs))
+    save_json(stage / "drehplan.json", dict(title=film["titel"], fps=film["fps"], shots=jobs))
 
 
 def main():
     p = ArgumentParser(description=__doc__)
     aliases = {'shot-list': 'shotliste', 'shooting-plan': 'drehplan', 'room': 'zimmer', 'forest': 'wald', 'meadow': 'wiese', 'sea': 'meer', 'night': 'nacht', 'macro': 'makro', 'optics-comparison': 'optikvergleich'}
-    p.add_argument("look", choices=LOOKS + ["shotliste", "drehplan"] + list(aliases))
+    p.add_argument("look", value_aliases=aliases, choices=LOOKS + ["shotliste", "drehplan"])
     p.add_argument("ausgabe", metavar="output")
     p.add_argument("--scene", "--szene", dest="szene", type=Path)
     p.add_argument("--shots", type=Path)
@@ -44,11 +44,10 @@ def main():
     p.add_argument("--world", "--welt", dest="welt", type=Path, help="JSON with wave dimensions or station radius in metres.")
     p.add_argument("--preview", "--vorschau", dest="vorschau", action="store_true", help="Render one preview frame per shot in the shooting plan.")
     a = p.parse_args()
-    a.look = aliases.get(a.look, a.look)
     if a.look in ("shotliste", "drehplan") and (not a.szene or not a.shots):
-        p.error("Shot lists and shooting plans require --szene and --shots.")
+        p.error("Shot lists and shooting plans require --scene and --shots.")
     if a.vorschau and a.look != "drehplan":
-        p.error("Use --vorschau with drehplan.")
+        p.error("Use --preview with shooting-plan.")
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         stage = Path(tmp) / "studio"

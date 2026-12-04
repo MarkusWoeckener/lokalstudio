@@ -15,8 +15,8 @@ GUIDES = {"README.md", "WERKZEUGE.md", "TOOLS.md", "ANLEITUNG.md", "USER-GUIDE.m
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", "--ausgabe", dest="ausgabe", type=Path, required=True)
+    parser = argparse.ArgumentParser(description=__doc__, epilog="German option names are legacy aliases.")
+    parser.add_argument("--output", "--ausgabe", dest="ausgabe", metavar="OUTPUT", type=Path, required=True)
     parser.add_argument("--changelog", type=Path, help="English release notes headed '# Changelog'")
     args = parser.parse_args()
     target = args.ausgabe.resolve()

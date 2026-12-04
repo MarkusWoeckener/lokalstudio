@@ -289,7 +289,7 @@ def run(db, a):
     root = a.journal.resolve().parent
     plan = current(db)
     if not plan:
-        raise ValueError("This journal mode requires a production brief created with start --auftrag.")
+        raise ValueError("This journal mode requires a production brief created with start --brief.")
     db.execute("begin immediate")
     if a.action == "regienotiz":
         if a.shot not in {s["id"] for s in plan["shots"]} or not a.text.strip():
