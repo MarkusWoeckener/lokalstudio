@@ -67,7 +67,7 @@ def capture(args):
                 raise ValueError(f"Unexpected viewport size in {image}")
             png.verify()
         frame["sha256"] = digest(image)
-    (dest / "capture.json").write_text(json.dumps(dict(**record, frames=frames), indent=2), "utf8")
+    (dest / "capture.json").write_text(json.dumps(dict(**record, frames=frames), indent=2), "utf8", newline="\n")
     (dest / "frames.json").unlink()
     print(dest / "capture.json")
 

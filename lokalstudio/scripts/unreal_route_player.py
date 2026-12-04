@@ -22,7 +22,9 @@ def steps(route):
 class RouteCapture:
     def __init__(self):
         self.dest = Path(os.environ["LOKALSTUDIO_ROUTE_OUTPUT"])
-        self.route = json.loads((self.dest / "request.json").read_text("utf8"))["route"]
+        request = json.loads((self.dest / "request.json").read_text("utf8"))
+        self.route = request["route"]
+        self.size = request["size"]
         self.steps = steps(self.route)
         self.frames = []
         self.controller = None
@@ -65,12 +67,17 @@ class RouteCapture:
                 raise ValueError(f"Player moved away from the reported start before capture: {position}")
             if self.frames and abs(seconds - self.frames[-1]["world_seconds"] - 1 / self.route["fps"]) > 0.001:
                 raise ValueError("Game time did not advance by one replay step.")
+            width, height = self.size
+            rays = []
+            for x, y in ((.5, .5), (.75, .5), (.5, .25)):
+                origin, direction = pc.deproject_screen_position_to_world(width*x, height*y)
+                rays.append(dict(origin=xyz(origin), direction=xyz(direction)))
             self.frames.append(dict(image=self.pending.name, frame=len(self.frames),
                                     world_seconds=seconds, pawn=pawn.get_path_name(), position=position,
                                     camera=camera.get_path_name(), view_target=pc.get_view_target().get_path_name(),
                                     camera_position=xyz(camera.get_camera_location()),
                                     rotation=[rotation.pitch, rotation.yaw, rotation.roll],
-                                    fov=camera.get_fov_angle()))
+                                    fov=camera.get_fov_angle(), viewport_rays=rays))
         step = next(self.steps, None)
         if step is None:
             (self.dest / "frames.json").write_text(json.dumps(self.frames), "utf8")

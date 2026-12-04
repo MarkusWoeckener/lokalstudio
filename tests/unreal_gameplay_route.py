@@ -17,6 +17,33 @@ def red_pixels(image):
         return sum(r > 80 and r > 1.6*g and r > 1.6*b for r, g, b in src.convert("RGB").getdata())
 
 
+def check_rejections(compare, before, after, root):
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        replaced = Path(tmp) / "replaced"
+        shutil.copytree(before, replaced)
+        manifest = replaced / "capture.json"
+        original = manifest.read_text()
+        def reject(reason):
+            try:
+                compare(replaced, after, root / "invalid", 7)
+            except ValueError as error:
+                assert reason in str(error), error
+            else:
+                raise AssertionError(f"Accepted invalid capture: {reason}")
+        data = json.loads(original)
+        for f in data["frames"]:
+            f["position"] = data["route"]["start"]
+        manifest.write_text(json.dumps(data))
+        reject("No player movement")
+        data = json.loads(original)
+        data["frames"][7]["viewport_rays"][1]["origin"][0] += 10
+        manifest.write_text(json.dumps(data))
+        reject("viewpoint differs at frame 7")
+        manifest.write_text(original)
+        shutil.copyfile(root / "editor.png", replaced / data["frames"][7]["image"])
+        reject("Frame 7 differs")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("editor", type=Path)
@@ -57,16 +84,7 @@ def main():
     for i in (7, 37):
         assert red_pixels(before / data["frames"][i]["image"]) > 500
     assert all(red_pixels(p) == 0 for p in after.glob("frame-*.png"))
-    with tempfile.TemporaryDirectory(dir=root) as tmp:
-        replaced = Path(tmp) / "replaced"
-        shutil.copytree(before, replaced)
-        shutil.copyfile(root / "editor.png", replaced / data["frames"][7]["image"])
-        try:
-            compare(replaced, after, root / "invalid", 7)
-        except ValueError as error:
-            assert "Frame 7 differs" in str(error), error
-        else:
-            raise AssertionError("An editor screenshot passed as gameplay evidence.")
+    check_rejections(compare, before, after, root)
     print("Paired 55 gameplay frames, found the defect on both passes, rejected the editor substitution.")
 
 

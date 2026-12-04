@@ -161,7 +161,7 @@ Jedes erwartete Mesh mit eigenem `--objekt` angeben. Der Test öffnet die GLB in
 
 Ergänze den Rückimport um `--region-views views.json`. Jede Zeile der JSON-Liste nennt den Bereich (`region`), den Mesh-Namen (`object`), einen Punkt innerhalb der Fläche (`target`) und den Beobachterstandort (`observer`). Beide Punkte sind XYZ-Weltkoordinaten in Blender-Einheiten nach der Platzierung. Größere Bereiche lassen sich mit mehreren Punkten prüfen. [JSON-Beispiel](en/modellbau.md#check-the-visible-side-of-a-region)
 
-Der erste Treffer muss innerhalb von `--tolerance` am Ziel liegen und dessen Vorderseite zeigen. In `befund.json` stehen unter `region_views` der Bereich, die tatsächliche Strahlrichtung, der Treffer und der Befund: `front` (Vorderseite), `back` (Rückseite), `occluded` (verdeckt) oder `missed` (verfehlt). Die Prüfung behandelt Mesh-Geometrie als undurchsichtig.
+Der erste Treffer muss innerhalb von `--tolerance` am Ziel liegen und dessen Vorderseite zeigen. In `befund.json` stehen unter `region_views` der Bereich, die tatsächliche Strahlrichtung, der Treffer und der Befund: `front` (Vorderseite), `back` (Rückseite), `occluded` (verdeckt) oder `missed` (verfehlt). Einseitige Rückseiten vor dem Ziel lassen den Strahl durch. Alpha-Transparenz wird als undurchsichtig behandelt.
 
 ## Quellenvorrang im Modellplan
 

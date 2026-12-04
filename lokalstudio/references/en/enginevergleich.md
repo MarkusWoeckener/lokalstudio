@@ -42,7 +42,7 @@ Use a saved Windows Unreal project with the Python Editor Script Plugin enabled,
 
 1. Copy the [route JSON](../examples/gameplay-route/route.json). Set `map` to your saved map package. Set `start` to the pawn origin in world centimetres. Each `look` is controller pitch and yaw in degrees. Each leg holds its world-space movement vector (length 0–1) and look for the specified number of game frames. Use zero movement for a pause. Include the actual return movement and look. The possessed pawn handles acceleration and collisions, and its game camera supplies the view.
 2. Capture the reported state with the first command below. Inspect the PNG sequence and note the frame where the defect occurs. Save the fix, then repeat the identical route and resolution into a new folder. Give each run its actual project revision, including external assets. The capture also records the saved map's SHA-256.
-3. Compare at the previously failing frame. The result contains a side-by-side PNG at that position and an MP4 covering the whole route, before on the left. The comparison checks each PNG against its capture hash and checks pawn and camera positions to 1 cm, rotation and field of view to 0.1°. Review the images for the reported defect. A successful pose match establishes comparable views.
+3. Compare at the previously failing frame. The result contains a side-by-side PNG at that position and an MP4 covering the whole route, before on the left. The comparison checks each PNG against its capture hash and checks pawn and camera positions to 1 cm, rotation and field of view to 0.1°. Review the images for the reported defect. Viewport rays at the centre, right and top also check projection, including orthographic width. A movement leg with a stationary pawn is flagged.
 
 ```powershell
 $editor = (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source
@@ -53,7 +53,7 @@ python "$skill/scripts/compare_routes.py" before after comparison --frame 7
 
 Set `--width` and `--height` on both captures for the reported resolution. Comparison uses FFmpeg with libx264. Each `capture.json` identifies the gameplay camera manager, view target, actual pose, FOV, pawn position and world time per image. The route replays pawn movement input. Projects that implement a custom input scheme must map the reported controls to that pawn's movement, or use their own native gameplay replay.
 
-In the corridor demonstration, both endpoints and the editor view show a clear wall. A red panel appears during both passes before the fix. Frame 7 catches it on the outward journey. [Gameplay comparison](../examples/gameplay-route/comparison.mp4) · [Frame 7](../examples/gameplay-route/checkpoint-00007.png) · [Editor control](../examples/gameplay-route/editor.png) · [Measured evidence](../examples/gameplay-route/comparison.json)
+In the corridor demonstration, both endpoints and the editor view show a clear wall. A red panel appears during both passes before the fix. Frame 7 catches it on the outward journey. [Gameplay comparison](../examples/gameplay-route/comparison.mp4) · [Frame 7](../examples/gameplay-route/checkpoint-00007.png) · [Editor control](../examples/gameplay-route/editor.png) · [Measured evidence](../examples/gameplay-route/comparison.json) · [Before camera track](../examples/gameplay-route/before.json) · [After camera track](../examples/gameplay-route/after.json)
 
 ## Measure the result
 

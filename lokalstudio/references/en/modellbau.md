@@ -154,7 +154,7 @@ Add `--region-views views.json` to the reimport command. Each row names the mesh
 ]
 ```
 
-In `befund.json`, each `region_views` row gives the world ray direction from observer to target and the first geometry it hits. A sample passes when that hit belongs to the requested mesh, lies within `--tolerance` of the target, and presents its geometric front face. Findings are `front`, `back`, `occluded` or `missed`. The check treats mesh geometry as opaque and evaluates winding independently of material shading.
+In `befund.json`, each `region_views` row gives the world ray direction from observer to target and the first surface that can block the view (single-sided back faces are skipped until the target). A sample passes when that hit belongs to the requested mesh, lies within `--tolerance` of the target, and presents its geometric front face. Findings are `front`, `back`, `occluded` or `missed`. The check treats mesh geometry as opaque and evaluates winding independently of material shading.
 
 ## Source precedence in the model plan
 

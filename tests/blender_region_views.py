@@ -13,7 +13,7 @@ PYTHON, SKILL = sys.argv[sys.argv.index("--") + 1:]
 CLI = Path(SKILL).resolve() / "scripts/run_tool.py"
 
 
-def check(folder, rotated, reversed_face=False):
+def check(folder, rotated, reversed_face=False, two_sided=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh = bpy.data.meshes.new("Panels")
     side = 2 if rotated else 1
@@ -24,7 +24,7 @@ def check(folder, rotated, reversed_face=False):
     bpy.context.collection.objects.link(obj)
     mat = bpy.data.materials.new("Single sided")
     mat.use_nodes = True
-    mat.use_backface_culling = True
+    mat.use_backface_culling = not two_sided
     mesh.materials.append(mat)
     if rotated:
         obj.rotation_euler = (0.4, 0.2, -0.7)
@@ -38,7 +38,7 @@ def check(folder, rotated, reversed_face=False):
              region("end", (2, .2, .2), (4, .2, .2))]
     if reversed_face:
         views += [region("outside", (2, 3, 3), (4, 3, 3)),
-                  region("blocked", (.2, .2, 0), (4, .2, .5)),
+                  region("behind end", (.2, .2, 0), (4, .2, .5)),
                   region("outside behind end", (0, .2, .2), (4, .2, .2))]
     (folder / "views.json").write_text(json.dumps(views))
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / "source.blend"))
@@ -49,11 +49,13 @@ def check(folder, rotated, reversed_face=False):
                             env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path})
     assert result.returncode == (2 if reversed_face else 0), result.returncode
     report = json.loads((folder / "result/befund.json").read_text("utf8"))
-    expected = ["front", "back", "missed", "occluded", "missed"] if reversed_face else ["front", "front"]
+    behind = "occluded" if two_sided else "front"
+    expected = ["front", "back", "missed", behind, "missed"] if reversed_face else ["front", "front"]
     assert [r["finding"] for r in report["region_views"]] == expected, report
     assert report["bestanden"] == (not reversed_face)
 
 
-for rotated, reverse in [(False, False), (True, False), (True, True)]:
+for rotated, reverse, two_sided in [(False, False, False), (True, False, False),
+                                    (True, True, False), (True, True, True)]:
     with tempfile.TemporaryDirectory() as tmp:
-        check(Path(tmp), rotated, reverse)
+        check(Path(tmp), rotated, reverse, two_sided)

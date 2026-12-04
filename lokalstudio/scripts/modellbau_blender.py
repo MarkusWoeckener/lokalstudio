@@ -486,6 +486,32 @@ def corner_error(left, right, tolerance):
     return worst, failures, worst_angle
 
 
+def region_hit(graph, observer, target, direction, name, tolerance):
+    start = observer
+    skipped = set()
+    while (target - start).dot(direction) >= -tolerance:
+        hit, point, _, index, obj, matrix = bpy.context.scene.ray_cast(
+            graph, start, direction, distance=max(0, (target - start).dot(direction) + tolerance))
+        if not hit:
+            break
+        mesh = obj.evaluated_get(graph).data
+        face = mesh.polygons[index]
+        # glTF front faces follow local winding, also for mirrored nodes.
+        normal = (matrix.to_3x3().inverted().transposed() @ face.normal).normalized()
+        cosine = normal.dot(-direction)
+        material = mesh.materials[face.material_index] if face.material_index < len(mesh.materials) else None
+        if ((obj.name == name and (point - target).length <= tolerance) or cosine > 0 or
+                (material and not material.use_backface_culling)):
+            return obj, point, cosine
+        # Step beyond a culled back face at Blender's single-precision ray resolution.
+        epsilon = max(1e-4, *(abs(v) for v in point)) * 2**-21
+        if (obj.name, index) in skipped:
+            raise ValueError(f"Cannot resolve the ray past {obj.name} face {index} at this coordinate precision.")
+        skipped.add((obj.name, index))
+        start = point + epsilon * direction
+    return None
+
+
 def check_region_views(views, names, tolerance):
     if not isinstance(views, list) or not views:
         raise ValueError("Supply at least one region view.")
@@ -502,17 +528,13 @@ def check_region_views(views, names, tolerance):
         if ray.length <= tolerance:
             raise ValueError("Observer and target must be farther apart than tolerance.")
         direction = ray.normalized()
-        hit, point, _, index, obj, matrix = bpy.context.scene.ray_cast(
-            graph, observer, direction, distance=ray.length + tolerance)
+        hit = region_hit(graph, observer, target, direction, name, tolerance)
         row = dict(region=region, object=name, observer=list(observer), target=list(target),
                    direction=list(direction), finding="missed")
         if hit:
+            obj, point, cosine = hit
             row.update(hit_object=obj.name, hit_point=list(point))
             if obj.name == name and (point - target).length <= tolerance:
-                # glTF front faces follow local winding, also for mirrored nodes.
-                normal = obj.evaluated_get(graph).data.polygons[index].normal
-                world_normal = (matrix.to_3x3().inverted().transposed() @ normal).normalized()
-                cosine = world_normal.dot(-direction)
                 row.update(facing_cosine=cosine, finding="front" if cosine > 1e-6 else "back")
             else:
                 # A foreground hit only occludes this sample if the requested
