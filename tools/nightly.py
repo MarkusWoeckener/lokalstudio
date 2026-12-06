@@ -16,8 +16,11 @@ def git(*args):
 
 
 def plan(releases, head, now):
-    if now.hour >= 6:
-        return None
+    """Return the tag and changelog range to build, or None when no build is due.
+
+    GitHub may start the scheduled run hours late, so the start time is not checked.
+    At most one nightly is published per Berlin calendar date.
+    """
     nightlies = [r for r in releases if r["tag_name"].startswith("nightly-")
                  and not r["draft"] and r["published_at"]]
     previous = max(nightlies, key=lambda r: (r["published_at"], r["id"]), default=None)
