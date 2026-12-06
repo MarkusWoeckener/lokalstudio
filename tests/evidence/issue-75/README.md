@@ -1,5 +1,7 @@
 # Guitar pick fidelity review
 
+The [fresh-session run of the shipped skill](installed/README.md) records the two ordinary requests, the individual verdicts shown to the user, and the reloaded result. The separate desktop run below documents the baseline defect and its measured correction.
+
 The modeling session started with no conversation history. It received two original, synthetic reference images and a saved Blender display scene containing a rough pick. The reference master and later underside view were withheld. The normal project instructions and installed Lokalstudio skill were available. Both user messages are reproduced below.
 
 ## First request
