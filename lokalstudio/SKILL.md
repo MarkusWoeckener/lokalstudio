@@ -1,6 +1,6 @@
 ---
 name: lokalstudio
-description: Create and inspect local 3D models, Blender or Unreal films, soundtracks, three.js scenes and interactive 3D views. Use Lokalstudio for material variants, camera moves and transfers to game engines.
+description: Model objects from reference images, revise their likeness and investigate visible 3D mismatches. Create and inspect local 3D models, Blender or Unreal films, soundtracks, three.js scenes and interactive 3D views. Use Lokalstudio for material variants, camera moves and transfers to game engines.
 ---
 
 # Lokalstudio
@@ -8,6 +8,8 @@ description: Create and inspect local 3D models, Blender or Unreal films, soundt
 Load this skill through agent discovery or by its file path. Start in the user’s project and keep its inputs, intermediate files and deliverables there. You need a local terminal and the tools for the chosen task. The examples are practice scenes. For historical reconstructions, take dimensions, material assignments and the state of the building from the project’s sources.
 
 Choose the workflow for the requested output. For sound, go directly to [mixing tracks](references/en/atelier.md#film-sound-and-final-checks). For a first-render request, follow [Render your first image](references/en/first-render.md).
+
+When modeling from references, revising a likeness or investigating a visible mismatch, open the [multi-view fidelity review](references/en/abnahme.md#review-a-model-against-its-references). Show the matched views in chat and engage three separate image reviewers. In your own reply to the user, include a line for each reviewer: **Reference fidelity**, **Material appearance**, **Physical plausibility**. On each line give that reviewer's verdict and one observation from a named view, or identify the outstanding check. A short follow-up about a feature reopens that comparison.
 
 When replacing an asset already installed in a scene, [verify the replacement in the saved target scene](references/en/enginevergleich.md#replace-an-asset-in-a-saved-scene). Measure the source geometry, reopen the saved target, identify the actual instance mesh and material, then repeat the original view.
 
