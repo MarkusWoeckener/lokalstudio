@@ -9,7 +9,7 @@ Load this skill through agent discovery or by its file path. Start in the userâ€
 
 Choose the workflow for the requested output. For sound, go directly to [mixing tracks](references/en/atelier.md#film-sound-and-final-checks). For a first-render request, follow [Render your first image](references/en/first-render.md).
 
-When modeling from references, revising a likeness or investigating a visible mismatch with the reference, follow the [multi-view fidelity review](references/en/abnahme.md#review-a-model-against-its-references) from the first comparison through independent critique and the saved deliverable. A short follow-up about a feature reopens that comparison.
+When modeling from references, revising a likeness or investigating a visible mismatch, open the [multi-view fidelity review](references/en/abnahme.md#review-a-model-against-its-references). Show the matched views in chat and engage three separate image reviewers for fidelity, material and physical plausibility. Report their individual verdicts or the outstanding checks before handing over the saved result. A short follow-up about a feature reopens that comparison.
 
 When replacing an asset already installed in a scene, [verify the replacement in the saved target scene](references/en/enginevergleich.md#replace-an-asset-in-a-saved-scene). Measure the source geometry, reopen the saved target, identify the actual instance mesh and material, then repeat the original view.
 
