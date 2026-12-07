@@ -29,6 +29,8 @@ When modeling or revising a part from a drawing, photo or scan, inspect its silh
 
 For a handle, rail or molding, [sweep the measured section along the project path](references/en/modellbau.md#sweep-a-handle-and-repeat-trim-along-its-path). Supply trim settings when the design repeats an ornament.
 
+When the user asks for a game, web or lighter version of an existing model, [hand off a verified game mesh](references/en/materialstudio.md#hand-off-a-game-mesh-for-a-detailed-model). Pass the detailed source, a triangle budget, a deviation tolerance or both, and any regions that matter most. Report the checks, the deviation in both directions, the texture sizes and the comparison image. A failed check keeps the report; name the failing region or budget.
+
 For a game mesh that needs engravings from a separate sculpt, [bake the project’s detail source onto its target and check the reimported GLB](references/en/materialstudio.md#bake-an-engraving-from-a-separate-mesh).
 
 When writing a project-specific Blender model generator, [finish each generated mesh](references/en/modellbau.md#finish-a-custom-model) before saving. The modeling commands below apply their built-in checks automatically.

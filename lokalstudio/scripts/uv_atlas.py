@@ -81,12 +81,12 @@ def _islands(verts, tris):
     return roots, boundary
 
 
-def _overlaps(tris):
-    """Count positive-area intersections using the separating axes of both triangles."""
+def _overlap_pairs(tris):
+    """Pairs of triangles with a positive-area intersection, by separating axes."""
     lo, hi = tris.min(axis=1), tris.max(axis=1)
     order = np.argsort(lo[:, 0])
     xs = lo[order, 0]
-    count = 0
+    pairs = []
     edges = np.roll(tris, -1, axis=1) - tris
     axes = np.stack((-edges[:, :, 1], edges[:, :, 0]), axis=-1)
     for pos, i in enumerate(order):
@@ -100,8 +100,65 @@ def _overlaps(tris):
         right = np.einsum("mni,mpi->mnp", normals, tris[candidates])
         depth = np.minimum(left.max(axis=2), right.max(axis=2)) - np.maximum(
             left.min(axis=2), right.min(axis=2))
-        count += int(np.all(depth > 1e-14 * np.linalg.norm(normals, axis=2), axis=1).sum())
-    return count
+        hits = candidates[np.all(depth > 1e-14 * np.linalg.norm(normals, axis=2), axis=1)]
+        pairs.extend((int(i), int(j)) for j in hits)
+    return pairs
+
+
+def _overlaps(tris):
+    """Count positive-area intersections using the separating axes of both triangles."""
+    return len(_overlap_pairs(tris))
+
+
+def mark_unwrap_seams(obj, rounds=8):
+    """Mark seams on a mesh without usable ones so each unwrapped island lies flat.
+
+    Starts from angle-based islands, then cuts out the triangles of any island that
+    overlaps itself or fails to unwrap (deep folds such as ears or nostrils), and
+    unwraps again. Returns the number of rounds and seam edges.
+    """
+    mesh = obj.data
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    previous = mesh.uv_layers.active.name if mesh.uv_layers.active else None
+    layer = mesh.uv_layers.new(name="Studio-Seams", do_init=False)
+    if layer is None:
+        raise ValueError("No free UV layer for seam marking.")
+    name = layer.name
+    mesh.uv_layers.active = layer
+    settings = bpy.context.scene.tool_settings
+    sync, settings.use_uv_select_sync = settings.use_uv_select_sync, True
+    loops, verts = _geometry(obj)[:2]
+    index = {key: edge.index for edge, key in zip(mesh.edges, mesh.edge_keys)}
+    try:
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(island_margin=0, correct_aspect=False)
+        bpy.ops.uv.seams_from_islands(mark_seams=True, mark_sharp=False)
+        for done in range(1, rounds + 1):
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", correct_aspect=False)
+            bpy.ops.object.mode_set(mode="OBJECT")
+            tris = _coordinates(mesh.uv_layers[name])[loops].astype(float)
+            roots, _ = _islands(verts, tris)
+            cut = {i for pair in _overlap_pairs(tris) if roots[pair[0]] == roots[pair[1]] for i in pair}
+            cut.update(np.flatnonzero(~np.isfinite(tris).all(axis=(1, 2)) | (_uv_areas(tris) <= 1e-15)))
+            if not cut:
+                break
+            for i in cut:
+                for key in mesh.loop_triangles[int(i)].edge_keys:
+                    if key in index:
+                        mesh.edges[index[key]].use_seam = True
+            bpy.ops.object.mode_set(mode="EDIT")
+    finally:
+        if obj.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        mesh.uv_layers.remove(mesh.uv_layers[name])
+        if previous is not None:
+            mesh.uv_layers.active = mesh.uv_layers[previous]
+        settings.use_uv_select_sync = sync
+    return {"rounds": done, "seam_edges": sum(e.use_seam for e in mesh.edges), "unresolved": bool(cut)}
 
 
 def _point_distance(points, a, b):
