@@ -7,3 +7,6 @@ REGIONS = {
     "lower_lip": .045, "mouth": .06, "chin": .07, "jaw": .10, "ear": .06, "cranium": .18,
     "neck": .10,
 }
+# Regions centred on the facial midline. A profile correction of one of these
+# acts on the midline, not on whichever side of the face the profile camera sees.
+MIDLINE = {"forehead", "nose", "upper_lip", "lower_lip", "mouth", "chin"}

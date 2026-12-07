@@ -14,7 +14,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-from portrait_regions import REGIONS, VIEWS
+from portrait_regions import MIDLINE, REGIONS, VIEWS
 
 
 SIZE = 512
@@ -288,6 +288,24 @@ def wendland(t):
     return (1 - t) ** 4 * (4 * t + 1)
 
 
+def midline_point(obj, frame, pixel, midline, height):
+    """The frontmost midline surface at a profile pixel, or the pixel's point on the midline plane."""
+    x, y = pixel
+    marked = (frame["origin"] + frame["right"] * (x / SIZE - .5) * frame["span"]
+              + frame["up"] * (.5 - y / SIZE) * frame["span"])
+    marked[0] = midline
+    points = world_points(obj)
+    obj.data.calc_loop_triangles()
+    tree = BVHTree.FromPolygons([Vector(p) for p in points], [t.vertices[:] for t in obj.data.loop_triangles],
+                                all_triangles=True)
+    # The face looks toward -Y; approach the midline from in front of the face.
+    start = marked - np.array([0., frame["span"], 0.])
+    hit = tree.ray_cast(Vector(start), Vector((0., 1., 0.)), frame["span"] * 2)[0]
+    if hit is not None and abs(hit[1] - marked[1]) < .03 * height:
+        return np.array(hit)
+    return marked
+
+
 def surface_point(obj, frame, pixel):
     """The visible surface point under a pixel of a matched render."""
     points = world_points(obj)
@@ -302,6 +320,8 @@ def surface_point(obj, frame, pixel):
 
 
 MOVE_TO_RADIUS = 3.
+# Lateral stretch of the reach of a midline correction made in profile.
+MIDLINE_WIDTH = 2.5
 
 
 def cut_damping(cuts, height, band=.04):
@@ -325,20 +345,23 @@ def correction_field(scene, sculpt, corrections, height, midline):
     points = world_points(sculpt)
     ears = {"L": group_weights(sculpt, "Ear L"), "R": group_weights(sculpt, "Ear R")}
     whole_ears = all(w.max() > .5 for w in ears.values())
-    anchors, targets, radii, records = [], [], [], []
+    anchors, targets, radii, scales, records = [], [], [], [], []
     ear_rows = {"L": [], "R": []}
     mirror = np.array([-1., 1., 1.])
     for index, item in enumerate(corrections):
         frame = view_frames[item["view"]]
         model = np.asarray(item["model"], dtype=float) * SIZE
         reference = np.asarray(item["reference"], dtype=float) * SIZE
-        anchor = surface_point(sculpt, frame, model)
+        on_midline = item["view"] == "profile" and item["region"] in MIDLINE
+        anchor = (midline_point(sculpt, frame, model, midline, height) if on_midline
+                  else surface_point(sculpt, frame, model))
         if anchor is None:
             raise ValueError(f"Correction {index + 1}: the model point does not lie on the sculpt in the "
                              f"{item['view']} render. Mark it on the sculpt.")
         move = (frame["right"] * (reference[0] - model[0]) + frame["up"] * (model[1] - reference[1])) * frame["span"] / SIZE
         record = {"region": item["region"], "view": item["view"], "anchor_m": [round(float(v), 5) for v in anchor],
-                  "move_mm": round(float(np.linalg.norm(move)) * 1000, 3), "symmetric": bool(item.get("symmetric"))}
+                  "move_mm": round(float(np.linalg.norm(move)) * 1000, 3), "symmetric": bool(item.get("symmetric")),
+                  **({"on_midline": True} if on_midline else {})}
         records.append(record)
         if item["region"] == "ear" and whole_ears:
             side = "L" if anchor[0] > midline else "R"
@@ -356,17 +379,25 @@ def correction_field(scene, sculpt, corrections, height, midline):
         if radius > asked:
             record["radius_enlarged_from_mm"] = round(asked * 1000, 2)
         pairs = [(anchor, move)]
-        if item.get("symmetric"):
+        if item.get("symmetric") and not on_midline:
             pairs.append(((anchor - [midline, 0, 0]) * mirror + [midline, 0, 0], move * mirror))
+        # A midline correction seen in profile moves a feature that is wide across
+        # the face, such as a lip; a round reach would push up a narrow ridge.
+        scale = np.array([1 / MIDLINE_WIDTH, 1., 1.]) if on_midline else np.ones(3)
         for point, vector in pairs:
             anchors.append(point)
             targets.append(vector)
             radii.append(radius)
-    anchors, targets, radii = (np.array(v, dtype=float).reshape(-1, *shape)
-                               for v, shape in ((anchors, (3,)), (targets, (3,)), (radii, ())))
+            scales.append(scale)
+    anchors, targets, radii, scales = (np.array(v, dtype=float).reshape(-1, *shape) for v, shape in
+                                       ((anchors, (3,)), (targets, (3,)), (radii, ()), (scales, (3,))))
+
+    def support(points):
+        return wendland(np.linalg.norm((points[:, None] - anchors[None]) * scales[None], axis=2) / radii[None])
+
     weights = np.zeros((0, 3))
     if len(anchors):
-        matrix = wendland(np.linalg.norm(anchors[:, None] - anchors[None], axis=2) / radii[None])
+        matrix = support(anchors)
         try:
             weights = np.linalg.solve(matrix, targets)
         except np.linalg.LinAlgError:
@@ -395,7 +426,7 @@ def correction_field(scene, sculpt, corrections, height, midline):
     def field(chunk):
         result = np.zeros_like(chunk)
         if len(anchors):
-            result += wendland(np.linalg.norm(chunk[:, None] - anchors[None], axis=2) / radii[None]) @ weights
+            result += support(chunk) @ weights
         for tree, translation, reach in ear_moves:
             result += wendland(ear_distance(tree, chunk) / reach)[:, None] * translation
         return result * damping(chunk)[:, None]
@@ -403,7 +434,8 @@ def correction_field(scene, sculpt, corrections, height, midline):
     def outside(chunk, margin=0.):
         result = np.ones(len(chunk), dtype=bool)
         if len(anchors):
-            result &= np.all(np.linalg.norm(chunk[:, None] - anchors[None], axis=2) >= radii[None] + margin, axis=1)
+            distance = np.linalg.norm((chunk[:, None] - anchors[None]) * scales[None], axis=2)
+            result &= np.all(distance >= radii[None] + margin, axis=1)
         for tree, _, reach in ear_moves:
             result &= ear_distance(tree, chunk) >= reach + margin
         return result
