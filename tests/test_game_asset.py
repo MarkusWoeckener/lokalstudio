@@ -68,6 +68,12 @@ class CheckTest(unittest.TestCase):
         _, failures = checks(report(budget=200, regions=[(lips, None)]))
         self.assertIn("no surface", failures[0])
 
+    def test_absent_plan_surface_passes(self):
+        inside = {"name": "inside surface", "surface": "inside", "tolerance": 0.006}
+        rows, failures = checks(report(regions=[(inside, None)]))
+        self.assertEqual(failures, [])
+        self.assertTrue(rows[-1]["passed"])
+
     def test_budget(self):
         self.assertEqual(checks(report(budget=100, triangles=100))[1], [])
         failures = checks(report(budget=99, triangles=100))[1]

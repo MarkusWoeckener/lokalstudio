@@ -8,8 +8,11 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_mesh import SURFACE_ATTRIBUTE, path_keep, revolve, segments_for, simplify, surface_codes, tube  # noqa: E402
 
-def build(plan, reference):
+
+def check_plan(plan):
     profile = plan["outer_profile_cm"]
     heights = [z for z, diameter in profile]
     wall, base = plan["wall_cm"], plan["base_cm"]
@@ -18,6 +21,68 @@ def build(plan, reference):
         raise ValueError("Use increasing heights from zero, positive wall thickness and a base inside the jar.")
     if len(plan["handle_path_cm"]) < 3 or plan["handle_radius_cm"] <= 0:
         raise ValueError("Supply at least three handle center points and a positive tube radius.")
+
+
+def body_rings(plan):
+    """(height, radius, surface) in cm: up the outside, across the lip, down the inside to the floor."""
+    wall, base = plan["wall_cm"], plan["base_cm"]
+    outside = [(z, d / 2) for z, d in plan["outer_profile_cm"]]
+    for (lo, r), (hi, s) in zip(outside, outside[1:]):
+        if lo <= base <= hi:
+            floor_radius = r + (s - r) * (base - lo) / (hi - lo) - wall
+            break
+    inside = [(z, r - wall) for z, r in reversed(outside) if z > base] + [(base, floor_radius)]
+    return [(z, r, "outside") for z, r in outside] + [(z, r, "inside") for z, r in inside]
+
+
+def handle_controls(plan, sign):
+    """Handle centerline control points in meters; sign -1 mirrors the right handle to the left."""
+    return [(sign * x / 100, 0, z / 100) for x, z in plan["handle_path_cm"]]
+
+
+def game_parts(plan, settings, dense_path):
+    """Game-mesh parts regenerated from the plan within the tolerances in `settings` (meters).
+
+    Each surface tolerance is split between dropped profile points and ring corners;
+    rarely seen inside surfaces use the inside tolerance. Each handle is resampled
+    within the sweep-path tolerance, keeps its attachment ends and lead-in, and gets
+    as many section corners as the section tolerance needs. Handles interpenetrate
+    the body; the inside surface is the one they must not reach.
+    """
+    check_plan(plan)
+    rings = [(z / 100, r / 100, label) for z, r, label in body_rings(plan)]
+    limit = {"outside": settings["outside"], "inside": settings["inside"]}
+    kept = []
+    for label in ("outside", "inside"):
+        indices = [i for i, ring in enumerate(rings) if ring[2] == label]
+        profile = [rings[i][:2] for i in indices]
+        kept += [indices[i] for i in simplify(profile, limit[label] / 2)]
+    rings = [rings[i] for i in sorted(kept)]
+    # A ring is as fine as the finest band it bounds, so the inside edge of the lip
+    # follows the outside tolerance. Inside corners stay on the drawn surface so the
+    # cavity never widens into the wall where attached parts end.
+    corners = [segments_for(r, min(limit[label], limit[rings[max(k - 1, 0)][2]]) / 2,
+                            inscribed=label == "inside") for k, (_, r, label) in enumerate(rings)]
+    vertices, faces, labels, smooth = revolve(rings, corners)
+    parts = [{"name": "Jar body", "vertices": vertices, "faces": faces, "labels": labels, "smooth": smooth,
+              "info": {"rings": len(rings), "corners": sorted({c for c, _ in corners})}}]
+    radius = plan["handle_radius_cm"] / 100
+    count, corner_radius = segments_for(radius, settings["section"], inscribed=True)
+    lead_in = settings.get("lead_in", 2 * radius)
+    for sign, name in ((-1, "Left handle"), (1, "Right handle")):
+        dense = dense_path(handle_controls(plan, sign))
+        points = dense[path_keep(dense, settings["sweep_path"], lead_in)]
+        vertices, faces, smooth = tube(points, count, corner_radius)
+        parts.append({"name": name, "vertices": vertices, "faces": faces, "labels": ["outside"] * len(faces),
+                      "smooth": smooth, "host": "Jar body", "forbidden": "inside",
+                      "info": {"path_points": len(points), "section_corners": count, "lead_in_m": lead_in}})
+    return parts
+
+
+def build(plan, reference):
+    check_plan(plan)
+    heights = [z for z, _ in plan["outer_profile_cm"]]
+    profile = plan["outer_profile_cm"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -31,32 +96,19 @@ def build(plan, reference):
     surface.inputs["Base Color"].default_value = material.diffuse_color
     surface.inputs["Roughness"].default_value = 0.85
     # Connect outside and inside rings across the lip, then cap the floor and underside.
-    outside = [(z, d / 2) for z, d in profile]
-    for (lo, r), (hi, s) in zip(outside, outside[1:]):
-        if lo <= base <= hi:
-            floor_radius = r + (s - r) * (base - lo) / (hi - lo) - wall
-            break
-    rings = outside + [(z, r - wall) for z, r in reversed(outside) if z > base] + [(base, floor_radius)]
-    count = 96
-    vertices = [(r * math.cos(i * math.tau/count)/100, r * math.sin(i * math.tau/count)/100, z/100)
-                for z, r in rings for i in range(count)]
-    faces = []
-    for ring in range(len(rings) - 1):
-        for i in range(count):
-            a = ring * count + i
-            b = ring * count + (i + 1) % count
-            faces.append((a, b, b + count, a + count))
-    faces.extend((tuple(reversed(range(count))), tuple(range(len(vertices) - count, len(vertices)))))
+    rings = [(z / 100, r / 100, label) for z, r, label in body_rings(plan)]
+    vertices, faces, labels, smooth = revolve(rings, [(96, r) for _, r, _ in rings])
     mesh = bpy.data.meshes.new("Jar profile")
     mesh.from_pydata(vertices, [], faces)
+    # Outside and inside faces, so a game handoff can measure each against its own tolerance.
+    mesh.attributes.new(SURFACE_ATTRIBUTE, "INT", "FACE").data.foreach_set("value", surface_codes(labels))
     mesh.update()
     body = bpy.data.objects.new("Jar body", mesh)
     jar = bpy.data.collections.new("Storage jar")
     scene.collection.children.link(jar)
     jar.objects.link(body)
     mesh.materials.append(material)
-    for polygon in mesh.polygons:
-        polygon.use_smooth = len(polygon.vertices) == 4
+    mesh.polygons.foreach_set("use_smooth", smooth)
     for sign, name in ((-1,"Left handle"), (1,"Right handle")):
         curve = bpy.data.curves.new(name, "CURVE")
         curve.dimensions = "3D"
@@ -65,8 +117,8 @@ def build(plan, reference):
         curve.use_fill_caps = True
         path = curve.splines.new("BEZIER")
         path.bezier_points.add(len(plan["handle_path_cm"]) - 1)
-        for point, (x, z) in zip(path.bezier_points, plan["handle_path_cm"]):
-            point.co = (sign * x / 100, 0, z / 100)
+        for point, co in zip(path.bezier_points, handle_controls(plan, sign)):
+            point.co = co
             point.handle_left_type = point.handle_right_type = "AUTO"
         handle = bpy.data.objects.new(name, curve)
         jar.objects.link(handle)

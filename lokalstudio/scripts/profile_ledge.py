@@ -165,6 +165,18 @@ def measurements(obj, cage, plan):
                 max_ledge_error_mm=max(abs(w - plan["absatzbreite_mm"]) for w in widths))
 
 
+def crease_controlled_edges(mesh, rings, n, value):
+    """Crease the lip and root loops of the cage, where the drawing has its sharp edges."""
+    crease = mesh.attributes.get("crease_edge")
+    if crease is None:
+        crease = mesh.attributes.new("crease_edge", "FLOAT", "EDGE")
+    controlled = {rings.index("Lip edge"), rings.index("Root edge")}
+    for edge in mesh.edges:
+        a, b = edge.vertices
+        if a // n == b // n and a // n in controlled:
+            crease.data[edge.index].value = value
+
+
 def profile_ledge(plan, dest):
     cage, rings, coords = profile(plan)
     n = len(cage)
@@ -177,18 +189,61 @@ def profile_ledge(plan, dest):
                and m.show_viewport and m.show_render and m.levels == m.render_levels and m.levels > 0
                for m in obj.modifiers):
         raise ValueError("Keep an active Catmull-Clark modifier with matching viewport and render levels.")
-    mesh = obj.data
-    crease = mesh.attributes.get("crease_edge")
-    if crease is None:
-        crease = mesh.attributes.new("crease_edge", "FLOAT", "EDGE")
-    controlled = {rings.index("Lip edge"), rings.index("Root edge")}
-    for edge in mesh.edges:
-        a, b = edge.vertices
-        if a // n == b // n and a // n in controlled:
-            crease.data[edge.index].value = plan["kantenfalte"]
+    crease_controlled_edges(obj.data, rings, n, plan["kantenfalte"])
     obj["profile_ledge_plan"] = json.dumps({k: v for k, v in plan.items() if k != "eingaben"})
     bpy.context.view_layer.update()
     result = measurements(obj, cage, plan)
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
     passed = max(result["max_outline_error_mm"], result["max_ledge_error_mm"]) <= plan["toleranz_mm"]
     return dict(bestanden=passed, control_vertices=len(coords), **result)
+
+
+def game_casing(plan, settings):
+    """The casing regenerated as the coarsest subdivision level within the outside tolerance.
+
+    The cage, its support loops and creases come from the plan as in the detailed
+    build. Each level from the bare cage up to the detailed level is compared both ways
+    with the detailed limit surface; the first within tolerance becomes the game part.
+    """
+    from mathutils.bvhtree import BVHTree
+
+    cage, rings, coords = profile(plan)
+    n = len(cage)
+    faces = cage_faces(n, len(rings))
+    mesh = bpy.data.meshes.new("Casing probe")
+    mesh.from_pydata(coords.tolist(), [], faces)
+    crease_controlled_edges(mesh, rings, n, plan["kantenfalte"])
+    mesh.update()
+    probe = bpy.data.objects.new("Casing probe", mesh)
+    bpy.context.scene.collection.objects.link(probe)
+    sub = probe.modifiers.new("Profile subdivision", "SUBSURF")
+
+    def level(count):
+        sub.levels = count
+        graph = bpy.context.evaluated_depsgraph_get()
+        evaluated = bpy.data.meshes.new_from_object(probe.evaluated_get(graph), depsgraph=graph)
+        verts = [v.co.copy() for v in evaluated.vertices]
+        polys = [tuple(p.vertices) for p in evaluated.polygons]
+        bpy.data.meshes.remove(evaluated)
+        return verts, polys
+
+    def samples(verts, polys):
+        return verts + [sum((verts[i] for i in p), Vector()) / len(p) for p in polys]
+
+    detailed = level(3)
+    reference = BVHTree.FromPolygons(*detailed)
+    chosen = None
+    for count in range(4):
+        verts, polys = level(count)
+        candidate = BVHTree.FromPolygons(verts, polys)
+        error = max(max(reference.find_nearest(p)[3] for p in samples(verts, polys)),
+                    max(candidate.find_nearest(p)[3] for p in samples(*detailed)))
+        if error <= settings["outside"] or count == 3:
+            chosen = (count, verts, polys, error)
+            break
+    bpy.data.objects.remove(probe)
+    bpy.data.meshes.remove(mesh)
+    count, verts, polys, error = chosen
+    return [{"name": plan["name"], "vertices": [tuple(v) for v in verts], "faces": polys,
+             "labels": ["outside"] * len(polys), "smooth": [True] * len(polys),
+             "info": {"subdivision_level": count, "estimated_deviation_m": error}}]
