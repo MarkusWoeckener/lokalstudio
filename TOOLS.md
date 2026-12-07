@@ -22,7 +22,7 @@ Open the folder containing your models, photos, image sequences or recordings. W
 
 ## Materials, lighting and still images
 
-- `run_tool.py material-families` and `look.py` assign materials and set up lighting for comparisons. `bake_asset.py` bakes an opaque static model’s surface to a texture atlas for GLB export.
+- `run_tool.py material-families` and `look.py` assign materials and set up lighting for comparisons. `bake_asset.py` bakes an opaque static model’s surface to a texture atlas for GLB export. `game_asset.py` turns a detailed model into a GLB within a triangle budget or deviation tolerance and reports the deviation, texture sizes and a same-camera comparison.
 - `run_tool.py image-design` helps plan composition, focal length and focus. `landschaft.py` builds a modular coastal scene. `run_tool.py scene-tools` checks planned movement before rendering.
 - `studio.py example` creates the editable arch scene. `studio.py render` renders an existing Blender scene to one PNG or a sequence. `studio.py views` captures the same model from named scene cameras.
 - `studio.py compare` places two equally sized images side by side and calculates the mean color difference. `critique.py` compares regions with the same framing. Lighting, material and camera differences can all affect pixels.

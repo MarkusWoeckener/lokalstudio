@@ -90,6 +90,36 @@ Modeling and baking compare two layouts on the finished geometry. *Minimum Stret
 
 Use opaque surfaces with a Principled BSDF connected directly to the material output in each slot. Source validation rejects transparency and clearcoat. To represent other properties such as emission, subsurface scattering or anisotropy, use a suitable shader in the target engine. Narrow UV islands and extreme close-ups may need higher atlas resolution.
 
+### Hand off a game mesh for a detailed model
+
+Use this handoff when a finished, detailed model needs a light game, web or real-time version: a sculpt, a boolean-merged or subdivided object, or a collection of parts such as a jar with its handles. Give the detailed source and a game target. The target is a triangle budget, a deviation tolerance in meters, or both. The first command runs in the [storage-jar tutorial](storage-jar/tutorial.md) folder on its `result/jar.blend`. Without `--game-mesh` the tool reduces the source itself. With `--game-mesh` it takes your own low mesh unchanged and runs the same bake, export and report.
+
+```powershell
+python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" jar-game --triangles 1500 --size 256 --size 1024
+python "$skill/scripts/game_asset.py" "$skill/references/examples/face-study/face-study.blend" "04 Target - editable cage" arbeit/face-game --triangles 3000 --tolerance 0.003 --regions arbeit/face-regions.json --size 1024
+```
+
+The source is a mesh or a collection. For a collection, every rendered surface in it is joined in world space, so curves such as the jar handles count as well. Without a budget, the tool searches for the fewest triangles that meet the tolerance. With both, it stays within the budget and reports whether the tolerance holds. Relief, fillets and fine grooves the game mesh drops are baked from the source into the tangent-space normal map. Color, roughness and metal come from the source material, or a neutral gray if the source has none. The ray distance defaults to three times the measured deviation. Set `--ray-distance` in meters when an opposite wall lies closer. Each `--size` gives one baked folder from the same setup.
+
+Regions name the parts that matter most. A box covers a part seen up close in world meters. A silhouette covers the surface seen edge-on from a view direction, within 15°. A region without its own tolerance uses `--tolerance`.
+
+```json
+{"regions": [
+  {"name": "mouth", "box": [[-0.03, -0.14, 0.16], [0.03, -0.06, 0.2]], "tolerance": 0.001},
+  {"name": "profile", "silhouette": [1, 0, 0], "tolerance": 0.002}
+]}
+```
+
+The output folder holds `report.md`, `report.json`, `comparison.png`, the bake setup `setup.blend` and one folder per texture size with `modell.glb` and its PNGs. Read the report in this order:
+
+1. **Result.** A failed check exits with status 1 and keeps the measured report. Each failure names the budget, the overall tolerance or the region.
+2. **Triangles.** Counted in each reimported GLB against the budget.
+3. **Deviation.** Measured on the reimported GLB in both directions. *Source → game* shows detail that the game mesh lost, such as a rounded edge it cuts across or a part it dropped. *Game → source* shows where the game mesh leaves the surface. One direction alone can hide a problem: a coarse mesh can lie on the source surface and still miss a whole rounded edge. The maximum decides the check. The 95th percentile and the mean show whether it is a local spike or a general offset. A region over its tolerance fails even when the overall figure passes.
+4. **Textures.** The file size of each map and GLB for each size. *Difference to source* is the mean RGB difference in each view. The same mesh rendered without its normal map gives the baseline, so a lower figure with the map shows the relief it restores.
+5. **Comparison.** One row per view (front, side, oblique and a close-up of the first box region) and one column each for the source, every texture size and the game mesh without its normal map. All columns share the cameras and the light. Look at the close-up for the difference between sizes. A ragged fringe along a hard edge or a lip line means the rays found the wrong surface. Shorten `--ray-distance`, add triangles, or give the part a region with its own tolerance.
+
+On the face study, the reduction stops at 2,831 triangles from the 71,312-triangle target and keeps the head within 2.0 mm, inside the 3 mm tolerance. The normal map restores the eyelids, nostrils and ear folds that the bare game mesh loses. The check still fails: the mouth region deviates 1.74 mm against its 1 mm tolerance, and the close-up shows a jagged lip line. Allow more triangles before using this mesh for close-ups of the mouth. The jar collection reduces from 8,100 to under 1,500 triangles, and the baked map smooths the faceted handles.
+
 ### Bake an engraving from a separate mesh
 
 Open your project’s blend file and identify the aligned sculpt and game mesh by object name. Pass the game mesh as the positional object and the sculpt after `--detail-source`. Choose a fresh output directory and set the projection length for this pair.

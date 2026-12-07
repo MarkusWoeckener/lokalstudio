@@ -90,6 +90,36 @@ Modellbau und Bake vergleichen auf der fertigen Geometrie zwei Abwicklungen. *Mi
 
 Der unterstützte Fall sind deckende Oberflächen mit einem direkt an den Materialausgang angeschlossenen Principled BSDF je Materialslot. Transparenz und Klarlack werden beim Prüfen der Quelle zurückgewiesen. Das Werkzeug bildet die genannten Kanäle ab. Für weitere Eigenschaften wie Emission, Subsurface oder Anisotropie einen passenden Zielshader verwenden. Schmale UV-Inseln und extreme Nahaufnahmen benötigen gegebenenfalls eine höhere Atlasauflösung.
 
+### Spielmesh für ein detailliertes Modell übergeben
+
+Nutze diese Übergabe, wenn ein fertiges, detailliertes Modell eine leichte Fassung für Spiel, Web oder Echtzeit braucht: ein Sculpt, ein per Boolean zusammengeführtes oder unterteiltes Objekt oder eine Sammlung von Teilen, etwa ein Krug mit Henkeln. Gib die detaillierte Quelle und ein Spielziel an. Das Ziel ist ein Dreiecksbudget, eine Abweichungstoleranz in Metern oder beides. Der erste Befehl läuft im Ordner des [Krug-Tutorials](en/storage-jar/tutorial.md) auf dessen `result/jar.blend`. Ohne `--game-mesh` reduziert das Werkzeug die Quelle selbst. Mit `--game-mesh` übernimmt es dein eigenes Low-Mesh unverändert und durchläuft denselben Bake, Export und Bericht.
+
+```powershell
+python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" krug-spiel --triangles 1500 --size 256 --size 1024
+python "$skill/scripts/game_asset.py" "$skill/references/examples/face-study/face-study.blend" "04 Target - editable cage" arbeit/gesicht-spiel --triangles 3000 --tolerance 0.003 --regions arbeit/gesicht-regionen.json --size 1024
+```
+
+Die Quelle ist ein Mesh oder eine Sammlung. Bei einer Sammlung werden alle gerenderten Oberflächen in Weltkoordinaten zusammengeführt, auch Kurven wie die Krughenkel. Ohne Budget sucht das Werkzeug die kleinste Dreieckszahl, die die Toleranz einhält. Mit beiden Angaben bleibt es im Budget und meldet, ob die Toleranz hält. Relief, Verrundungen und feine Rillen, die das Spielmesh verliert, werden aus der Quelle in die Tangentenraum-Normalmap gebacken. Farbe, Rauheit und Metallanteil stammen aus dem Quellmaterial, ohne Material aus einem neutralen Grau. Die Strahllänge beträgt standardmäßig das Dreifache der gemessenen Abweichung. Setze `--ray-distance` in Metern, wenn eine Gegenwand näher liegt. Jede `--size` ergibt einen Bake-Ordner aus derselben Vorbereitung.
+
+Regionen benennen die wichtigsten Teile. Eine Box erfasst einen Teil für Nahansichten in Weltmetern. Eine Silhouette erfasst die Oberfläche, die aus einer Blickrichtung bis 15° streifend erscheint. Eine Region ohne eigene Toleranz verwendet `--tolerance`.
+
+```json
+{"regions": [
+  {"name": "mouth", "box": [[-0.03, -0.14, 0.16], [0.03, -0.06, 0.2]], "tolerance": 0.001},
+  {"name": "profile", "silhouette": [1, 0, 0], "tolerance": 0.002}
+]}
+```
+
+Der Ausgabeordner enthält `report.md`, `report.json`, `comparison.png`, die Bake-Vorbereitung `setup.blend` und je Texturgröße einen Ordner mit `modell.glb` und den PNGs. Lies den Bericht in dieser Reihenfolge:
+
+1. **Ergebnis.** Eine nicht bestandene Prüfung endet mit Status 1 und behält den gemessenen Bericht. Jede Meldung nennt Budget, Gesamttoleranz oder Region.
+2. **Dreiecke.** Gezählt im jeweils reimportierten GLB, verglichen mit dem Budget.
+3. **Abweichung.** Gemessen am reimportierten GLB in beide Richtungen. *Source → game* zeigt verlorene Details, etwa eine abgeschnittene Rundung oder ein fehlendes Teil. *Game → source* zeigt, wo das Spielmesh die Oberfläche verlässt. Eine Richtung allein kann Fehler verbergen: Ein grobes Mesh kann auf der Quelloberfläche liegen und trotzdem eine ganze Rundung verfehlen. Das Maximum entscheidet. 95-%-Wert und Mittel zeigen, ob es eine örtliche Spitze oder ein allgemeiner Versatz ist. Eine Region über ihrer Toleranz fällt durch, auch wenn der Gesamtwert besteht.
+4. **Texturen.** Dateigröße jeder Map und jedes GLB je Größe. *Difference to source* ist die mittlere RGB-Differenz je Ansicht. Dasselbe Mesh ohne Normalmap liefert den Vergleichswert. Ein kleinerer Wert mit Map zeigt das wiederhergestellte Relief.
+5. **Vergleich.** Eine Zeile je Ansicht (vorn, Seite, schräg und eine Nahansicht der ersten Box-Region) und je eine Spalte für Quelle, jede Texturgröße und das Spielmesh ohne Normalmap. Alle Spalten teilen Kameras und Licht. Den Unterschied der Größen zeigt die Nahansicht. Ein ausgefranster Saum an einer harten Kante oder Lippenlinie bedeutet, dass die Strahlen die falsche Fläche trafen. Verkürze `--ray-distance`, erlaube mehr Dreiecke oder gib dem Teil eine Region mit eigener Toleranz.
+
+Bei der Gesichtsstudie endet die Reduktion bei 2.831 Dreiecken aus dem Ziel mit 71.312 Dreiecken und hält den Kopf auf 2,0 mm genau, innerhalb der Toleranz von 3 mm. Die Normalmap stellt Lider, Nasenflügel und Ohrfalten wieder her, die das bloße Spielmesh verliert. Die Prüfung schlägt trotzdem fehl: Die Region am Mund weicht 1,74 mm ab, bei 1 mm Toleranz, und die Nahansicht zeigt eine gezackte Lippenlinie. Erlaube mehr Dreiecke, bevor du dieses Mesh für Nahaufnahmen des Mundes verwendest. Die Krugsammlung sinkt von 8.100 auf unter 1.500 Dreiecke, und die gebackene Map glättet die facettierten Henkel.
+
 ### Gravuren von einem separaten Mesh backen
 
 Ermittle in der Blend-Datei deines Projekts die Objektnamen von deckungsgleichem Sculpt und Spielmesh. Übergib das Spielmesh als Positionsargument und das Sculpt nach `--detail-source`. Wähle einen neuen Ausgabeordner und bestimme die Strahllänge für dieses Paar.
