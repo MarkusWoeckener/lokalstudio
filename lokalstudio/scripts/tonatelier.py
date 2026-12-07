@@ -1,6 +1,6 @@
 """Offline Foley library, stem mix, onset grid and edit-point search. Times in seconds."""
 
-import argparse
+from cli_help import ArgumentParser
 import json
 import math
 from pathlib import Path
@@ -9,6 +9,7 @@ import sys
 import numpy as np
 from scipy.io import wavfile
 from scipy import signal
+from plan_fields import rename_fields
 from studio import new_path
 
 RATE = 48000
@@ -101,14 +102,17 @@ def bank(out):
     (out / "bank.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2), "utf8")
 
 
-def mix(plan, out):
+def mix(plan, out, *, mix_name="mischung"):
     spec = json.loads(plan.read_text("utf-8-sig"))
+    spec = rename_fields(spec, {"duration": "dauer"})
     frames = round(RATE * spec["dauer"])
     stems = {}
     events = []
     sourcefiles = set()
     warnings = []
     for c in spec["cues"]:
+        c = rename_fields(c, {"file": "datei", "track": "spur", "start": "bei",
+                              "end_pan": "pan_ende", "distance_m": "meter"})
         src = (plan.parent / c["datei"]).resolve(strict=True)
         x = load(src)
         if x.ndim > 1:
@@ -140,10 +144,10 @@ def mix(plan, out):
         stem = c["spur"]
         if (
             not stem.isidentifier()
-            or stem.casefold() == "mischung"
+            or stem.casefold() == mix_name
             or any(k != stem and k.casefold() == stem.casefold() for k in stems)
         ):
-            raise ValueError("Use a unique track name other than 'mischung'.")
+            raise ValueError(f"Use a unique track name other than '{mix_name}'.")
         if stem not in stems:
             stems[stem] = np.zeros((frames, 2))
         stems[stem][offset : offset + len(x)] += np.column_stack([np.cos(theta) * x, np.sin(theta) * x]) * v
@@ -171,7 +175,7 @@ def mix(plan, out):
             signal_zu_rest_db=round(ratio, 1),
         )
         save(out / (name + ".wav"), x * gain)
-    save(out / "mischung.wav", total * gain)
+    save(out / (mix_name + ".wav"), total * gain)
     (out / "spuren.json").write_text(
         json.dumps(
             dict(
@@ -306,50 +310,56 @@ def arrange(path, sections, dest, beats_per_bar, downbeat, fade_ms, tempo):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     s = p.add_subparsers(dest="cmd", required=True)
     b = s.add_parser("bank")
-    b.add_argument("ausgabe")
-    f = s.add_parser("suche")
+    b.add_argument("ausgabe", metavar="output")
+    f = s.add_parser("search", aliases=["suche"])
+    f.set_defaults(cmd="suche")
     f.add_argument("bank", type=Path)
-    f.add_argument("wort")
-    m = s.add_parser("mischen")
+    f.add_argument("wort", metavar="word")
+    m = s.add_parser("mix", aliases=["mischen"])
     m.add_argument("plan", type=Path)
-    m.add_argument("ausgabe")
-    g = s.add_parser("takte")
+    m.add_argument("ausgabe", metavar="output")
+    g = s.add_parser("beats", aliases=["takte"])
+    g.set_defaults(cmd="takte")
     g.add_argument("wav", type=Path)
-    g.add_argument("--schnitt", type=float, nargs="*", default=[])
-    g.add_argument("--schlaege", type=int, default=4)
-    edit = s.add_parser("ausschnitt")
+    g.add_argument("--cut", "--schnitt", dest="schnitt", type=float, nargs="*", default=[])
+    g.add_argument("--beats-per-bar", "--schlaege", dest="schlaege", type=int, default=4)
+    edit = s.add_parser("excerpt", aliases=["ausschnitt"])
+    edit.set_defaults(cmd="ausschnitt")
     edit.add_argument("wav", type=Path)
-    edit.add_argument("ausgabe")
-    edit.add_argument("--dauer", required=True, type=float)
-    edit.add_argument("--schnitt", required=True, nargs="+", type=float)
+    edit.add_argument("ausgabe", metavar="output")
+    edit.add_argument("--duration", "--dauer", dest="dauer", required=True, type=float)
+    edit.add_argument("--cut", "--schnitt", dest="schnitt", required=True, nargs="+", type=float)
     arr = s.add_parser(
         "arrangement", help="Cut music sections at bar boundaries in the requested order"
     )
     arr.add_argument("wav", type=Path)
-    arr.add_argument("ausgabe")
-    arr.add_argument("--takte", nargs="+", required=True, metavar="FIRST:LAST")
-    arr.add_argument("--schlaege", type=int, default=4)
-    arr.add_argument("--eins", type=float, help="Time in seconds of the first downbeat to count")
+    arr.add_argument("ausgabe", metavar="output")
+    arr.add_argument("--bars", "--takte", dest="takte", nargs="+", required=True, metavar="FIRST:LAST")
+    arr.add_argument("--beats-per-bar", "--schlaege", dest="schlaege", type=int, default=4)
+    arr.add_argument("--downbeat", "--eins", dest="eins", type=float, help="Time in seconds of the first downbeat to count")
     arr.add_argument(
         "--bpm",
         type=float,
         help="Tempo for an ambiguous beat. Cut boundaries are checked against detected onsets.",
     )
-    arr.add_argument("--randblende-ms", type=float, default=4)
-    online = s.add_parser("quellensuche", help="Search Wikimedia Commons for freely licensed audio recordings")
-    online.add_argument("suchtext")
-    online.add_argument("--anzahl", type=int, default=10)
+    arr.add_argument("--edge-fade-ms", "--randblende-ms", dest="randblende_ms", type=float, default=4)
+    online = s.add_parser("search-sources", aliases=["quellensuche"], help="Search Wikimedia Commons for freely licensed audio recordings")
+    online.set_defaults(cmd="quellensuche")
+    online.add_argument("suchtext", metavar="query")
+    online.add_argument("--count", "--anzahl", dest="anzahl", type=int, default=10)
     imp = s.add_parser(
-        "quelle-laden", help="Save the original and WAV locally with verified source details"
+        "import-source", aliases=["quelle-laden"], help="Save the original and WAV locally with verified source details"
     )
+    imp.set_defaults(cmd="quelle-laden")
     imp.add_argument("pageid", type=int)
-    imp.add_argument("ausgabe")
-    speech = s.add_parser("sprache")
-    speech.add_argument("sauber", type=Path)
-    speech.add_argument("mischung", type=Path)
+    imp.add_argument("ausgabe", metavar="output")
+    speech = s.add_parser("speech", aliases=["sprache"])
+    speech.set_defaults(cmd="sprache")
+    speech.add_argument("sauber", metavar="clean", type=Path)
+    speech.add_argument("mischung", metavar="mix", type=Path)
     a = p.parse_args()
     if a.cmd == "quellensuche":
         from tonquellen import search
@@ -425,7 +435,7 @@ def main():
             elif a.cmd == "arrangement":
                 arrange(a.wav, a.takte, stage, a.schlaege, a.eins, a.randblende_ms, a.bpm)
             else:
-                mix(a.plan, stage)
+                mix(a.plan, stage, mix_name="mix" if a.cmd == "mix" else "mischung")
             stage.rename(target)
 
 

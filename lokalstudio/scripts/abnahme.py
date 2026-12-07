@@ -1,5 +1,6 @@
 """Run a blind review, check an image sequence or verify a Blender model."""
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import hashlib
 import io
 import json
@@ -111,8 +112,8 @@ def visible_rgb(image):
     return canvas
 
 
-def packets(manifest, output, *, panel=False):
-    config = read(manifest)
+def packets(manifest, output, *, panel=False, english=False):
+    config = plan_fields(read(manifest), 'panel')
     sources = config["candidates"]
     reviewers = config.get("reviewers", (["film-editor","motion"] if "filmframes" in config
                                           else ["art-director","realism"]) if panel else [])
@@ -121,7 +122,10 @@ def packets(manifest, output, *, panel=False):
         raise ValueError("Specify at least two different reviewers.")
     if len(sources) < (1 if panel else 2):
         raise ValueError("No candidates supplied." if panel else "Provide at least two candidates.")
-    if set(sources) & {"reference", "gleichwertig", "unentscheidbar"}:
+    reserved = {"reference", "gleichwertig", "unentscheidbar"}
+    if english:
+        reserved.update(("equivalent", "undecidable"))
+    if reserved.intersection(sources):
         raise ValueError("Choose a candidate name that is not reserved.")
     if not criteria or len(set(criteria)) != len(criteria):
         raise ValueError("Give each criterion a unique name.")
@@ -172,6 +176,8 @@ def packets(manifest, output, *, panel=False):
                 inputs[key] = visible_rgb(image)
             fingerprint = hashlib.sha256(raw).hexdigest()
         secret["quellen"][key] = {"datei": str(path), "sha256": fingerprint}
+    if english:
+        secret["verdict_file"] = "verdict.json"
     dest = new_path(output)
     dest.mkdir()
     for index, reviewer in enumerate(reviewers, 1):
@@ -181,7 +187,7 @@ def packets(manifest, output, *, panel=False):
         items = list(sources.items())
         random.SystemRandom().shuffle(items)
         for candidate, source in [("reference", config["reference"]), *items]:
-            code = "Vorlage" if candidate == "reference" else secrets.token_hex(3)
+            code = ("reference" if english else "Vorlage") if candidate == "reference" else secrets.token_hex(3)
             while code in codes:
                 code = secrets.token_hex(3)
             inputs[candidate].save(folder / (code + ".png"))
@@ -190,7 +196,7 @@ def packets(manifest, output, *, panel=False):
         record = {"reviewer": reviewer, "observations": [
             {"criterion": criterion, "preferred": None, "severity": None, "blocks_preferred": False, "evidence": ""}
             for criterion in criteria]}
-        save(folder / "urteil.json", record)
+        save(folder / secret.get("verdict_file", "urteil.json"), record)
         secret["reviewers"][folder.name] = {"reviewer": reviewer, "codes": codes,
             "sha256": {p.name:digest(p) for p in folder.glob("*.png")}}
     save(dest / "zuordnung-privat.json", secret)
@@ -199,25 +205,34 @@ def packets(manifest, output, *, panel=False):
 def resolve(folder, output):
     folder = Path(folder)
     rules = read(folder / "zuordnung-privat.json")
+    english = rules.get("verdict_file") == "verdict.json"
+    verdict_name = "verdict.json" if english else "urteil.json"
+    special_choices = {"gleichwertig": "equivalent", "unentscheidbar": "undecidable"}
+    severities = {"gering": "minor", "erheblich": "significant", "kritisch": "critical"}
     grouped = defaultdict(list)
     for packet, entry in rules["reviewers"].items():
         for file, expected in entry["sha256"].items():
             if digest(folder/packet/file) != expected:
                 raise ValueError("Review image changed after export: " + packet)
-        verdict = read(folder / packet / "urteil.json")
+        verdict = read(folder / packet / verdict_name)
         items = verdict["observations"]
         if verdict["reviewer"] != entry["reviewer"] or sorted(x["criterion"] for x in items) != sorted(rules["criteria"]):
             raise ValueError("Reviewer or set of criteria does not match: " + packet)
         for item in items:
             choice, severity = item["preferred"], item["severity"]
+            severity = {"minor":"gering", "significant":"erheblich", "critical":"kritisch"}.get(severity, severity)
+            choice = {"equivalent":"gleichwertig", "undecidable":"unentscheidbar"}.get(choice, choice)
+            if choice not in (*entry["codes"], "gleichwertig", "unentscheidbar"):
+                raise ValueError("Missing or unknown preferred candidate: " + packet)
             if not item["evidence"].strip() or severity not in ("gering", "erheblich", "kritisch"):
                 raise ValueError("Missing evidence or severity: " + packet)
             if choice in ("gleichwertig", "unentscheidbar"):
-                candidate = choice
+                candidate = special_choices[choice] if english else choice
             else:
                 candidate = entry["codes"][choice]
             record = dict(reviewer=entry["reviewer"], preferred=candidate,
-                severity=severity, blocks_preferred=item.get("blocks_preferred",False), evidence=item["evidence"])
+                severity=severities[severity] if english else severity,
+                blocks_preferred=item.get("blocks_preferred",False), evidence=item["evidence"])
             if "panelregeln" in rules:
                 scores = item["einzelbewertungen"]
                 if sorted(row["code"] for row in scores) != sorted(entry["codes"]):
@@ -232,10 +247,11 @@ def resolve(folder, output):
     results = []
     for criterion, items in grouped.items():
         choices = {item["preferred"] for item in items}
-        state = "Konsens" if len(choices) == 1 and "unentscheidbar" not in choices else "Nachprüfung"
+        agreed = len(choices) == 1 and ("undecidable" if english else "unentscheidbar") not in choices
+        state = ("consensus" if english else "Konsens") if agreed else ("recheck" if english else "Nachprüfung")
         results.append(dict(criterion=criterion, state=state, observations=items))
     stop = any(any(i["blocks_preferred"] for i in r["observations"]) or
-        (r["state"] == "Nachprüfung" and any(i["severity"] in ("erheblich","kritisch") for i in r["observations"]))
+        (r["state"] in ("recheck", "Nachprüfung") and any(i["severity"] in ("significant", "critical", "erheblich", "kritisch") for i in r["observations"]))
         for r in results)
     report = {"criteria": results, "stop": stop}
     if "filmproben" in rules:
@@ -365,33 +381,38 @@ def views(manifest, output):
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
-    demo = sub.add_parser("muster")
+    demo = sub.add_parser("sample", aliases=["muster"])
+    demo.set_defaults(command="muster")
     demo.add_argument("output")
-    orbit = sub.add_parser("rundblick")
+    orbit = sub.add_parser("turnaround", aliases=["rundblick"])
+    orbit.set_defaults(command="rundblick")
     orbit.add_argument("blend")
     orbit.add_argument("collection")
     orbit.add_argument("output")
-    orbit.add_argument("--anzahl", type=int, default=8)
-    renders = sub.add_parser("rendersatz", help="Verify render provenance and model parts for each view.")
-    renders.add_argument("auftrag", type=Path)
+    orbit.add_argument("--count", "--anzahl", dest="anzahl", type=int, default=8)
+    renders = sub.add_parser("verify-renders", aliases=["rendersatz"], help="Verify render provenance and model parts for each view.")
+    renders.set_defaults(command="rendersatz")
+    renders.add_argument("auftrag", metavar="brief", type=Path)
     renders.add_argument("output")
-    renders.add_argument("--tafel", action="store_true")
-    for cmd in ("blind", "auswerten", "bildfolge", "ansichten", "modell"):
-        parser = sub.add_parser(cmd)
+    renders.add_argument("--contact-sheet", "--tafel", dest="tafel", action="store_true")
+    for cmd in ("prepare", "evaluate", "blind", "auswerten", "bildfolge", "ansichten", "modell"):
+        name = {"bildfolge": "sequence", "ansichten": "views", "modell": "model"}.get(cmd, cmd)
+        parser = sub.add_parser(name, aliases=[cmd] if name != cmd else [])
+        parser.set_defaults(command=cmd)
         parser.add_argument("input")
         if cmd == "modell":
             parser.add_argument("recipe")
         parser.add_argument("output")
         if cmd == "bildfolge":
-            parser.add_argument("--schnitt", action="append", default=[])
+            parser.add_argument("--cut", "--schnitt", dest="schnitt", action="append", default=[])
         if cmd == "ansichten":
-            parser.add_argument("--verbindlich", action="store_true")
+            parser.add_argument("--binding", "--verbindlich", dest="verbindlich", action="store_true")
     a = cli.parse_args()
-    if a.command == "blind":
-        packets(a.input, a.output)
-    elif a.command == "auswerten":
+    if a.command in ("prepare", "blind"):
+        packets(a.input, a.output, english=a.command == "prepare")
+    elif a.command in ("evaluate", "auswerten"):
         resolve(a.input, a.output)
     elif a.command == "bildfolge":
         if Path(a.input).is_file():

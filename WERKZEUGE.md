@@ -22,7 +22,7 @@ Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufna
 
 ## Materialien, Beleuchtung und Standbilder
 
-- **`materialfamilien.py` und `look.py`** weisen Modellteilen Werkstoffe zu und richten Licht für Vergleichsbilder ein. **`bake_asset.py`** überträgt die Oberfläche eines statischen, undurchsichtigen Modells auf einen Texturatlas für den GLB-Export.
+- **`materialfamilien.py` und `look.py`** weisen Modellteilen Werkstoffe zu und richten Licht für Vergleichsbilder ein. **`bake_asset.py`** überträgt die Oberfläche eines statischen, undurchsichtigen Modells auf einen Texturatlas für den GLB-Export. **`game_asset.py`** macht aus einem detaillierten Modell ein GLB innerhalb eines Dreiecksbudgets oder einer Abweichungstoleranz und berichtet Abweichung, Texturgrößen und einen Vergleich mit gleichen Kameras. Mit `--plan` erzeugt es das Spielmesh aus dem eigenen Bauplan des Modells neu, innerhalb von Toleranzen für außen, innen, Pfad und Querschnitt.
 - **`bildentwurf.py`** hilft bei der Wahl von Bildwirkung, Brennweite und Schärfe vor der Aufnahme. **`landschaft.py`** baut eine modulare Küstenszene, **`szenenwerkzeug.py`** prüft unter anderem geplante Bewegungen vor dem Rendern.
 - **`studio.py example`** erzeugt die bearbeitbare Bogen-Beispielszene. **`studio.py render`** rendert mit Blender eine vorhandene Szene als Einzelbild oder PNG-Folge. **`studio.py views`** nimmt dasselbe Modell aus benannten Szenenkameras auf.
 - **`studio.py compare`** legt zwei gleich große Bilder nebeneinander und berechnet die mittlere Farbabweichung. **`critique.py`** vergleicht einzelne Bildregionen bei gleichem Ausschnitt. Ein Pixelunterschied kann auch durch Licht, Material oder Kamera entstehen.
@@ -41,6 +41,7 @@ Nutze Lokalstudio, wenn du mit lokalen Modellen, Fotos, Bildfolgen oder Tonaufna
 
 - **three.js-Viewer (`web/index.html`)** zeigt ein lokales GLB im Browser. Blickwinkel, Zoom und Animation lassen sich per Tastatur bedienen. Beispielauftrag: „Bereite für fundstueck.glb eine lokale drehbare Ansicht vor und gib mir die Adresse.“
 - **`web/render.mjs`** exportiert aus der Webszene eine PNG-Folge. **`web/poster.mjs`** erzeugt ein Vorschaubild. **`web/budget.mjs`** prüft Modelle unter anderem auf Übertragungsgröße, Dreieckszahl und Darstellungszeiten.
+- `unreal_route.py` zeichnet die aktive Spielerkamera auf einem gemeldeten Weg auf. `compare_routes.py` vergleicht die Fehlerstelle und den gesamten Weg zwischen zwei Projektständen. [Anleitung zum Spielerweg](lokalstudio/references/enginevergleich.md#einen-gemeldeten-spielerweg-wiederholen)
 - **`unreal_render.py`** rendert eine vorhandene Unreal Level Sequence mit einer Movie-Render-Queue-Vorgabe. **`engine_unity.py`** importiert und prüft ein FBX in einem neuen Unity-Projekt. **`engine_roblox.py`** überträgt geeignete Blender-Geometrie über Rojo als Roblox-Blockteile. **`game/project.godot`** ist die mitgelieferte spielbare Beispielszene für Godot.
 
 ## Werkzeuge direkt aufrufen

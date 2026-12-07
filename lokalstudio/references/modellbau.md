@@ -30,6 +30,29 @@ In `ausgabe/modell.blend` den benannten Pfad bearbeiten, um die Biegung zu ände
 5. **Verdrehung prüfen.** Verfolge den seitlich versetzten Grat am Mesh vom unteren Ansatz über den Scheitel zum oberen Ansatz. Seine erhabene Seite weist unten nach unten, am Scheitel nach außen und oben nach oben. Eine unerwünschte Drehung korrigierst du am Kontrollpunkt des Originalpfads über **Tilt** (Strg+T). Prüfe danach die benachbarten Querschnitte und entferne das Messduplikat.
 6. **Zierringe verteilen.** Aktiviere **Show trim** wieder. Ein zweiter Zweig führt denselben Pfad durch **Trim Curve** (12 % bis 88 %) und **Curve to Points** (Count = 9). Verbinde **Points** und **Rotation** mit **Instance on Points**. Schließe **Master collar** über einen zweiten **Object Info** als Instanzgeometrie an und führe die Instanzen mit dem Henkel zusammen. Die lokale Z-Achse jedes Rings folgt der Tangente. Für den Abstand entlang des Bogens teile die gekürzte Bogenlänge durch die Zahl der Zwischenräume. Im Ausgangsmodell ergeben 122,77 mm geteilt durch acht einen Mittenabstand von 15,35 mm. Änderst du die Biegung, verteilen sich die neun Ringe neu.
 
+## Kantensteuerung aus der Vorlage ableiten
+
+Zuerst die grobe Projektform mit aktivem Catmull-Clark-Modifier auswerten. Schnitt oder Fotoansicht und Maßstab der Vorlage nachstellen. Änderungen von Umriss oder Flächenrichtung am konkreten Kontrollnetz lokalisieren, auch auslaufende Linien und deren Endpunkte. Eine gemalte Linie, eine Bauteilfuge oder ein Reflex kann wie eine Falte aussehen. Bei Bedarf Schnitt, weitere Ansicht oder Silhouette hinzuziehen. Bleibt der Befund unklar, die Stelle editierbar lassen und die sichtbaren Indizien festhalten.
+
+Für jede Stelle am neuen oder vorhandenen Modell entscheiden:
+
+- Folgt die geglättete Fläche dem weichen Bogen bereits, das Netz dort belassen. Benachbarte scharfe Details begründen keine Schärfung der ganzen Fläche.
+- Zeigt der Schnitt eine Rundung mit erkennbarer Breite, auf der enger zu führenden Seite eine Stützreihe setzen. Die Gegenseite nur bei entsprechendem Befund stützen. Den Startabstand aus der Übergangsbreite der Vorlage ableiten. Der Abstand entlang des Kontrollnetzes und der Radius der geglätteten Fläche sind verschiedene Maße. Am ausgewerteten Schnitt nachstellen.
+- Läuft ein Knick oder Grat auf eine Linie zu, nur den zugehörigen Kantenzug gewichten. Die Enden der Linie beachten. Wo sie ausläuft, die Gewichte abschnittsweise absenken. Das Gewicht nur so weit erhöhen, bis Schnitt oder Lichtsaum passen. An einem Pol oder Dreieck kann ein kurzer gewichteter Kantenzug die Nachbarfläche schonen.
+
+Im projektspezifischen Blender-Hintergrundskript die Helfer aus dem installierten `scripts/edge_control.py` importieren. Die Stelle auf geordnete Vertices des Projekt-BMesh abbilden und dort die gewählte Operation anwenden:
+
+~~~python
+from edge_control import set_crease, support_loop
+
+set_crease(bm, knickpunkte, kantengewicht)
+support_loop(bm, rundungspunkte, nachbarreihe, abstand_in_lokalen_einheiten)
+~~~
+
+Die zweite Funktion unterteilt die Quads zwischen zwei einander zugeordneten Reihen und liefert die neuen Vertices. Offene Streifen bis zum Netzrand führen. Für einen geschlossenen Ring `closed=True` setzen und den Startpunkt einmal angeben. Endet ein Merkmal mitten auf der Fläche, einen lokal auslaufenden Netzverlauf konstruieren oder das Kantengewicht entlang vorhandener Kanten abstufen. Bei Rig oder Shape Keys die Zuordnung der Vertices bewahren. Änderungen an einer separaten Mesh-Kopie ausführen und den Subdivision-Modifier editierbar lassen.
+
+Nach jeder Korrektur aus derselben Ansicht neu auswerten. Schnitt, Umriss oder Lichtsaumbreite am bearbeiteten Merkmal **und an einer benachbarten weichen Stelle** vergleichen. Im Streiflicht auf Dellen oder einen abrupt endenden Reflex achten. Festhalten, welches Vorlagenmerkmal die Entscheidung begründet und was sich an der geglätteten Oberfläche geändert hat. Bei Fotos ohne Maßstab ausgerichtete Bildabstände oder Proportionen verwenden.
+
 ## Geschwungenes Bauteil mit profiliertem Absatz
 
 Die Außenkontur aus der Projektzeichnung in der lokalen XY-Ebene erfassen. Mindestens acht annähernd gleichmäßig verteilte Punkte gegen den Uhrzeigersinn um einen glatten, streng konvexen Umriss setzen. Zwischen den Punkten gilt eine geschlossene kubische Interpolationskurve als Referenz. Eine Möbelrückwand beim Modellieren in diese Ebene legen. Gesamtdicke und Höhe des Absatzes entlang Z messen, die Absatzbreite senkrecht zur Kontur zwischen Außenwand und aufgesetztem Körper.
@@ -109,6 +132,18 @@ Ursprung und Richtungen beschreiben die ursprüngliche Requisite in Weltkoordina
 
 Verlauf und Hub sind senkrechte Weltrichtungen. Amplitude und Wellenlänge gelten in Metern. Das Ausgangsnetz braucht genügend Punkte entlang der Welle. Die neue Oberfläche lässt sich anschließend mit der [Passform- und Kollisionsprüfung](passform-engine.md) gegen den Körper und weitere Lagen messen.
 
+## Stoff unter Schwerkraft drapieren
+
+Lege ein einlagiges Kleidungsmesh um einen geschlossenen Körper mit nach außen gerichteten Flächen. Speichere die Szene in der gewünschten Pose und im tatsächlichen Maßstab. Ohne Einheitensystem entspricht eine Blender-Einheit einem Meter. Weise Bund oder Schulterpartie einer Vertex-Gruppe zu. Jedes positive Gewicht fixiert den Punkt vollständig.
+
+~~~json
+{"body":"Dress form","garment":"Skirt","pin_group":"Waist","bending_stiffness":0.1}
+~~~
+
+Speichere den Plan als `soft.json` und starte `python "$skill/scripts/modellbau.py" drape cut.blend soft.json ergebnis`. Der Ausgabeordner muss neu sein. Die Objektnamen beziehen sich auf die aktive Ansichtsebene. Das Kleidungsobjekt muss lokal bearbeitbar sein. Höhere Biegesteifigkeit ergibt beim [Beispielrock](examples/skirt-drape/README.md) breitere Falten.
+
+Öffne `ergebnis/modell.blend` und bearbeite das Kleidungsstück im Edit Mode. Die Szenenkopie enthält die ausgewertete Form samt Modifikatoren als festes Mesh. `befund.json` nennt Restbewegung, Versatz an den Fixpunkten und Eindringtiefe. Bei Überschreitung der Toleranz bleibt das Ergebnis zur Prüfung erhalten, der Befehl endet mit Code 2.
+
 ## GLB durch Rückimport prüfen
 
 Der statische Export berechnet Normalmap-Tangenten auf Blenders Dreieckszerlegung jedes N-Gons. Bei verformbaren N-Gons prüft er den Tangentenraum an einer ausgewerteten Kopie. Die GLB erhält die ursprünglichen Morph-Daten, der Renderer leitet die Tangenten aus den UVs ab. Den gewählten Weg nennt `tangent_export` im Objektbericht.
@@ -122,6 +157,12 @@ python "$skill/scripts/modellbau.py" rueckimport quelle.blend arbeit/export/mode
 
 Jedes erwartete Mesh mit eigenem `--objekt` angeben. Der Test öffnet die GLB in einer leeren Blender-Szene. Er vergleicht Objektbestand, Weltursprünge, Dreieckszahl je Material, räumliche Eckpunkte in beiden Richtungen, Dreiecksorientierung und UVs an den Ecken. `--toleranz` gilt in Blender-Einheiten, voreingestellt 0,00001. Für die tatsächlichen Ecknormalen im Weltraum und die Dreiecksorientierung gilt ein Grad Toleranz. Der Befund nennt unter `max_ecknormalen_winkel_grad` den größten gemessenen Winkel je Vergleichsrichtung. Die Materialprüfung vergleicht direkt angebundene Principled-Basiskanäle, Konstanten und Bildinhalte unterstützter Farb-, Normalen- und Metall/Rauheitskarten mit 8-Bit-Präzision. Ein abweichender Kanal oder ein ungeklärtes Knotennetz erscheint als Befund. Der Status 2 kennzeichnet einen abgeschlossenen Vergleich mit Abweichung. Geprüft wird die statische Geometrie im aktuellen Frame. Erscheinungsbild im Zielrenderer und Animation benötigen eigene Abnahmen.
 
+### Sichtseite eines Bereichs prüfen
+
+Ergänze den Rückimport um `--region-views views.json`. Jede Zeile der JSON-Liste nennt den Bereich (`region`), den Mesh-Namen (`object`), einen Punkt innerhalb der Fläche (`target`) und den Beobachterstandort (`observer`). Beide Punkte sind XYZ-Weltkoordinaten in Blender-Einheiten nach der Platzierung. Größere Bereiche lassen sich mit mehreren Punkten prüfen. [JSON-Beispiel](en/modellbau.md#check-the-visible-side-of-a-region)
+
+Der erste Treffer muss innerhalb von `--tolerance` am Ziel liegen und dessen Vorderseite zeigen. In `befund.json` stehen unter `region_views` der Bereich, die tatsächliche Strahlrichtung, der Treffer und der Befund: `front` (Vorderseite), `back` (Rückseite), `occluded` (verdeckt) oder `missed` (verfehlt). Einseitige Rückseiten vor dem Ziel lassen den Strahl durch. Alpha-Transparenz wird als undurchsichtig behandelt.
+
 ## Quellenvorrang im Modellplan
 
 Im [Modellplan](modellplanung.md) kann jede Messstrecke mehrere `belege_cm` erhalten. `quellenvorrang` nennt alle beteiligten Schrittquellen in ihrer projektspezifischen Reihenfolge. Der erste Beleg bestimmt das Sollmaß. Für Formmerkmale funktioniert das gleiche Prinzip über `befunde` an einem Schritt.
@@ -133,3 +174,34 @@ Im [Modellplan](modellplanung.md) kann jede Messstrecke mehrere `belege_cm` erha
 ~~~
 
 Die Quellen müssen am Schritt und im Quellenverzeichnis genannt sein. Abweichende ursprüngliche Beobachtungen und Maße bleiben im JSON erhalten. Die fachliche Rangfolge legt der Bearbeiter fest.
+
+## Krümmung einer Baugruppe ändern
+
+Die vorhandene Baugruppe in einer Projektkopie verwenden. Spannrichtung und Versatz in der Spannmitte aus der geänderten Zeichnung ablesen. An jedem Teil die Anschlüsse als Vertexgruppen markieren. Gewicht 1 fixiert den Anschluss, Zwischenwerte bilden den Übergang. Auf der Leiste alle Eckpunkte der Anlageflächen in einer eigenen Gruppe mit Gewicht 1 markieren. Für vorzeichenbehaftete Abstände muss der Grundkörper geschlossen sein und nach außen gerichtete Normalen haben.
+
+Das [JSON-Beispiel](en/modellbau.md#revise-the-curvature-of-fitted-parts) zeigt die Felder. Objektnamen, Gruppen, Anschluss- und Passtoleranzen aus dem Projekt übernehmen. Koordinaten, Mittelversatz und Toleranzen in physischen Welt-Millimetern angeben. Einen unabhängigen Oberflächenpunkt für die Kontrolle zurückhalten. Einen [Modellplan](modellplanung.md) mit einem Sollmaß der neuen Vorlage bereitstellen.
+
+```powershell
+python "$skill/scripts/modellbau.py" baugruppe original.blend revision.json ueberarbeitet --modellplan masse.json
+```
+
+In `modell.blend` bleibt die mittlere Gitterebene im Edit-Modus verstellbar. `befund.json` enthält Kontrollpunktabstand, Anschlussverschiebung und vorzeichenbehaftete Spaltmaße an Eckpunkten, Kantenmitten und Dreieckszentren der Anlageflächen. `modellplan.json` prüft das Maß am gespeicherten Modell. Bei einer Toleranzüberschreitung bleiben Modell und Befunde erhalten (Exitcode 2). Original und Revision mit `studio.py render` aus derselben Projektkamera am selben Frame vergleichen. Nach weiteren Änderungen die Projektmaße an der erneut geöffneten Baugruppe prüfen.
+
+[Übungsbaugruppe, geänderte Zeichnung, Pläne und Kameravergleich](examples/assembly-lattice/README.md). Die Anlageflächen müssen zum Grundkörper weisen. Der Befund prüft auch die Flächendeckung im erlaubten Spaltbereich entlang der Flächennormalen und das Eindringen der Leiste in den Grundkörper.
+## Frisur aus Leitsträhnen erzeugen
+
+Lege die bewachsene Kopfhaut als eigenes Mesh an und hänge es als starre Fläche an das Kopfobjekt oder den Kopfknochen. Zeichne in einem einzigen 3D-Kurvenobjekt offene Poly- oder Bézier-Splines vom Ansatz zur Spitze. Setze jeden Ansatz an eine eigene Stelle auf der Kopfhaut. Die Kurven bestimmen Richtung und Länge in Ruhe. Ihr aktives Material gibt die Haarfarbe vor.
+
+Speichere die Objektnamen und die gewünschte Anzahl Haare pro Quadratzentimeter in `haar.json`. Für ein Standmodell kannst du `simulate` weglassen oder auf `false` setzen.
+
+```json
+{"scalp": "Scalp", "guides": "Tail guides", "density_per_cm2": 48, "simulate": true}
+```
+
+```powershell
+python "$skill/scripts/modellbau.py" frisur kopf.blend haar.json ergebnis
+```
+
+Öffne `ergebnis/modell.blend`. Jede Leitsträhne erhält einen Ansatz auf der Kopfhaut. Die weiteren Ansätze verteilen sich nach Fläche, ihre Form folgt den benachbarten Leitsträhnen. Das Standmodell verwendet den aktuellen Frame. Für Bewegung den Bildbereich auf die Kopfanimation einstellen und mit der Ruhepose beginnen. Ein gedämpftes Federmodell lässt die freien Spitzen nachschwingen. Die Bewegung ist als Shape Keys in der Datei gespeichert. Körper- und Haarkollisionen sind dabei unberücksichtigt.
+
+Zum Überarbeiten das Leitkurvenobjekt über das Augensymbol im Outliner einblenden. Eine Leitsträhne in der gespeicherten Szene bearbeiten und speichern. Den Befehl mit dieser Datei und einem neuen Ausgabeordner wiederholen. Die Haarpartien dieses Kopfhaut-Kurven-Paars werden neu erzeugt. Nach Änderungen an Kopfbewegung oder Bildrate die Bewegung ebenfalls neu berechnen. [Beispielszene mit Pferdeschwanz](examples/guide-hair/ponytail.blend)

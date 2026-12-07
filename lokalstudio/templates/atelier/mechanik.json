@@ -1,18 +1,18 @@
 {
-  "getriebe": {
-    "zaehne": [
+  "gear_train": {
+    "teeth": [
       20,
       40,
       24
     ],
-    "modul_m": 0.012,
-    "breite_m": 0.035,
-    "bohrung_radius_m": 0.028
+    "module_m": 0.012,
+    "width_m": 0.035,
+    "bore_radius_m": 0.028
   },
-  "schale": {
+  "shell": {
     "radius_m": 0.32,
-    "wand_m": 0.018,
-    "oeffnung_grad": 76,
+    "wall_m": 0.018,
+    "opening_degrees": 76,
     "position": [
       0,
       1,

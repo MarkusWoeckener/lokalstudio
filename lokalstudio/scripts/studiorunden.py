@@ -11,40 +11,70 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from PIL import Image, ImageOps
+from plan_fields import plan_fields, rename_fields
 from image_region import pixel_edges
 from studio import digest, new_path
 
 
 ROUTES = {
-    "blenderfilm": ["produktion.py plan --briefing", "atelier.py drehplan", "studio.py render", "studio.py cut"],
+    "blenderfilm": ["run_tool.py production plan --briefing", "run_tool.py film-workshop shooting-plan", "studio.py render", "studio.py cut"],
     "webfilm": ["web/render.mjs", "studio.py cut"],
-    "modell": ["modellplan.py", "formstudie.py", "abnahme.py modell"],
-    "unreal": ["produktion.py plan", "unreal_render.py", "engine_messung.py"],
-    "unity": ["produktion.py plan", "engine_unity.py", "engine_messung.py"],
+    "modell": ["run_tool.py model-plan", "run_tool.py shape-study", "run_tool.py image-review model"],
+    "unreal": ["run_tool.py production plan", "unreal_render.py", "run_tool.py engine-measure"],
+    "unity": ["run_tool.py production plan", "engine_unity.py", "run_tool.py engine-measure"],
     "webansicht": ["studio.py asset", "web/index.html", "web/budget.mjs"],
 }
 METRICS = {"helligkeit", "kontrast", "schaerfe", "kantendichte"}
 
 
+PRODUCT_NAMES = {"model": "modell", "web-view": "webansicht", "blender-film": "blenderfilm", "web-film": "webfilm"}
+BRIEF_FIELDS = {"product": "produkt", "goal": "ziel", "subject": "motiv", "asset": "bestand",
+               "references": "referenzen", "round_budget": "rundenbudget", "quality": "qualitaet"}
+SHOT_FIELDS = {"risk": "risiko", "question": "frage", "limits": "grenzen"}
+LIMIT_FIELDS = {"brightness": "helligkeit", "contrast": "kontrast", "sharpness": "schaerfe", "edge_density": "kantendichte"}
+QUALITY_FIELDS = {"scale": "skala", "resolution": "bildgroesse", "view_transform": "farbansicht", "exposure": "belichtung"}
+
+
+def brief_fields(plan, *, english):
+    """Translate only schema fields. Shot IDs, reference paths and user text stay literal."""
+    def names(mapping):
+        return {v: k for k, v in mapping.items()} if english else mapping
+
+    product_key, quality_key, limits_key = ("product", "quality", "limits") if english else ("produkt", "qualitaet", "grenzen")
+    plan = rename_fields(plan, names(BRIEF_FIELDS))
+    plan[product_key] = names(PRODUCT_NAMES).get(plan[product_key], plan[product_key])
+    if quality_key in plan:
+        plan[quality_key] = rename_fields(plan[quality_key], names(QUALITY_FIELDS))
+    shots = []
+    for shot in plan["shots"]:
+        shot = rename_fields(shot, names(SHOT_FIELDS))
+        shot[limits_key] = rename_fields(shot[limits_key], names(LIMIT_FIELDS))
+        shots.append(shot)
+    plan["shots"] = shots
+    return plan
+
+
 def arguments(sub):
-    intake = sub.add_parser("aufnahme", help="Create an editable brief with a local tool workflow and an initial trial.")
-    intake.add_argument("ausgabe")
-    intake.add_argument("--produkt", choices=["auto", *ROUTES], default="auto")
-    intake.add_argument("--bestand", type=Path, help="Existing model, film or project")
-    intake.add_argument("--referenz", action="append", default=[], help="Local photo/video or source URL")
-    intake.add_argument("--ziel", default="Show the shape and surface clearly in the first view.")
-    intake.add_argument("--motiv", default="Free-form study")
-    sub.add_parser("fortschritt")
-    director = sub.add_parser("regienotiz")
+    intake = sub.add_parser("intake", aliases=["aufnahme"], help="Create an editable brief with a local tool workflow and an initial trial.")
+    intake.add_argument("ausgabe", metavar="output")
+    intake.add_argument("--product", "--produkt", dest="produkt", choices=["auto", *PRODUCT_NAMES, *ROUTES], default="auto")
+    intake.add_argument("--asset", "--bestand", dest="bestand", type=Path, help="Existing model, film or project")
+    intake.add_argument("--reference", "--referenz", dest="referenz", action="append", default=[], help="Local photo/video or source URL")
+    intake.add_argument("--goal", "--ziel", dest="ziel", default="Show the shape and surface clearly in the first view.")
+    intake.add_argument("--subject", "--motiv", dest="motiv", default="Free-form study")
+    sub.add_parser("progress", aliases=["fortschritt"])
+    director = sub.add_parser("direction-note", aliases=["regienotiz"])
+    director.set_defaults(action="regienotiz")
     director.add_argument("--shot", required=True)
     director.add_argument("text")
     sample = sub.add_parser("probe", help="Check an image variant against the declared limits.")
     sample.add_argument("shot")
-    sample.add_argument("bild", type=Path)
-    sample.add_argument("--renderbericht", type=Path)
-    sample.add_argument("--erledigt", action="append", type=int, default=[])
-    series = sub.add_parser("probenliste", help="Check existing variants until one passes or the round limit is reached.")
-    series.add_argument("liste", type=Path)
+    sample.add_argument("bild", metavar="image", type=Path)
+    sample.add_argument("--render-report", "--renderbericht", dest="renderbericht", type=Path)
+    sample.add_argument("--resolved", "--erledigt", dest="erledigt", action="append", type=int, default=[])
+    series = sub.add_parser("probe-list", aliases=["probenliste"], help="Check existing variants until one passes or the round limit is reached.")
+    series.set_defaults(action="probenliste")
+    series.add_argument("liste", metavar="list", type=Path)
 
 
 def route(product, goal, asset, references):
@@ -62,13 +92,13 @@ def route(product, goal, asset, references):
                        ".uproject":"unreal", ".unity":"unity"}.get(suffix, "blenderfilm")
     steps = list(ROUTES[product])
     if product == "blenderfilm" and asset and suffix in {".mp4",".mov",".webm",".mkv"}:
-        steps = ["bildregie.py referenzregie", "atelier.py shotliste", "filmpruefung.py"]
+        steps = ["run_tool.py image-direction reference-direction", "run_tool.py film-workshop shot-list", "run_tool.py film-check"]
     elif product == "modell" and references:
-        steps = ["modellplan.py", "fotokamera.py", "passform.py", "abnahme.py ansichten"]
+        steps = ["run_tool.py model-plan", "run_tool.py photo-camera", "run_tool.py fit", "run_tool.py image-review views"]
     elif product == "modell" and suffix == ".blend":
-        steps = ["studio.py views", "modellplan.py", "passform.py", "abnahme.py modell"]
+        steps = ["studio.py views", "run_tool.py model-plan", "run_tool.py fit", "run_tool.py image-review model"]
     elif product == "blenderfilm" and suffix == ".blend":
-        steps = ["produktion.py plan --briefing", "atelier.py drehplan --vorschau", "studio.py render", "studio.py cut"]
+        steps = ["run_tool.py production plan --briefing", "run_tool.py film-workshop shooting-plan --preview", "studio.py render", "studio.py cut"]
     return product, steps
 
 
@@ -81,25 +111,33 @@ def intake(a):
             refs.append(spec)
         else:
             refs.append(str(Path(spec).resolve(strict=True)))
-    product, steps = route(a.produkt, a.ziel, asset, refs)
+    product, steps = route(PRODUCT_NAMES.get(a.produkt, a.produkt), a.ziel, asset, refs)
     plan = dict(produkt=product, ziel=a.ziel, motiv=a.motiv, look="Outline and surface detail",
                 bestand=str(asset) if asset else None, referenzen=refs, rundenbudget=4, shots=[dict(id="ansicht", risiko=1,
                 frage="Is the outline distinct from the background?", grenzen={"kontrast": [12, 125]})])
+    filename = "auftrag.json"
+    if a.action == "intake":
+        filename = "brief.json"
+        plan = brief_fields(plan, english=True)
+        plan["shots"][0]["id"] = "view"
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp) / "aufnahme"
         stage.mkdir()
-        (stage / "auftrag.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2), "utf8")
+        (stage / filename).write_text(json.dumps(plan, ensure_ascii=False, indent=2), "utf8")
         (stage / "Briefing.txt").write_text(
             f"{a.motiv}\n{a.ziel}\n\nTools\n" + "\n".join(steps) +
             "\n\nBefore the first trial\nWhich part is most uncertain? Which visible feature must "
             "each shot show? Which reference and visual effect are intended, and how many rounds are available? "
-            "You can edit the starting values in auftrag.json.\n", "utf8")
+            f"You can edit the starting values in {filename}.\n", "utf8")
         stage.rename(dest)
-    print(dest / "auftrag.json")
+    print(dest / filename)
 
 
 def declared(path):
-    plan = json.loads(path.read_text("utf-8-sig"))
+    source = json.loads(path.read_text("utf-8-sig"))
+    plan = brief_fields(source, english=False)
+    if "product" in source:
+        plan["brief_language"] = "en"
     if plan["produkt"] not in ROUTES or not all(isinstance(plan[k], str) and plan[k].strip() for k in ("ziel", "look")):
         raise ValueError("Check the product, goal and look.")
     if type(plan["rundenbudget"]) is not int or plan["rundenbudget"] < 1:
@@ -251,16 +289,23 @@ def run(db, a):
     root = a.journal.resolve().parent
     plan = current(db)
     if not plan:
-        raise ValueError("This journal mode requires a production brief created with start --auftrag.")
+        raise ValueError("This journal mode requires a production brief created with start --brief.")
     db.execute("begin immediate")
     if a.action == "regienotiz":
         if a.shot not in {s["id"] for s in plan["shots"]} or not a.text.strip():
             raise ValueError("Specify the shot and the wording of the direction note.")
         append(db, a.action, dict(shot=a.shot, text=a.text))
     elif a.action == "probe":
-        print(json.dumps(sample(db,plan,root,a.shot,a.bild,a.renderbericht,a.erledigt), ensure_ascii=False))
+        result = sample(db, plan, root, a.shot, a.bild, a.renderbericht, a.erledigt)
+        if plan.get("brief_language") == "en":
+            shot = next(item for item in brief_fields(plan, english=True)["shots"] if item["id"] == a.shot)
+            metrics = {internal: public for public, internal in LIMIT_FIELDS.items()}
+            result = {"shot": a.shot, "passed": result["bestanden"], "limits": shot["limits"],
+                      "measurements": rename_fields(result["messung"], metrics),
+                      "findings": [metrics.get(issue, issue) for issue in result["befunde"]]}
+        print(json.dumps(result, ensure_ascii=False))
     elif a.action == "probenliste":
-        entries = json.loads(a.liste.read_text("utf-8-sig"))
+        entries = plan_fields(json.loads(a.liste.read_text("utf-8-sig")), 'variants')
         if not isinstance(entries,list) or not entries:
             raise ValueError("Provide at least one variant as a list.")
         while entries:
@@ -274,5 +319,13 @@ def run(db, a):
             report = a.liste.parent / v["renderbericht"] if v.get("renderbericht") else None
             sample(db,plan,root,v["shot"],a.liste.parent / v["bild"],report,v.get("erledigt",[]))
     state = status(db,plan,root)
-    print(json.dumps(state, ensure_ascii=False, indent=2))
+    display = state
+    if a.action == "progress" or (a.action == "probe" and plan.get("brief_language") == "en"):
+        display = {
+            "status": {"offen": "open", "erfüllt": "complete", "Budget erreicht": "budget exhausted"}[state["status"]],
+            "next_shot": state["fokus"], "rounds_used": state["runden"], "rounds_left": state["verbleibend"],
+            "accepted_shots": list(state["keeper"]), "open_notes": state["offene_regie"],
+            "changed_evidence": state["geaenderte_belege"],
+        }
+    print(json.dumps(display, ensure_ascii=False, indent=2))
     return 0 if a.action == "regienotiz" or state["status"] == "erfüllt" else 2

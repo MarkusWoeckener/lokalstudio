@@ -7,14 +7,14 @@ From the project folder, run `python -m http.server 8771 --bind 127.0.0.1 --dire
 ## Film the reading room
 
 ```powershell
-node "web/render.mjs" arbeit/zimmer 48 24 fahrt --scene interior --profile
-node "web/render.mjs" arbeit/zimmer 72 24 fahrt --scene interior --resume
+node "web/render.mjs" arbeit/zimmer 48 24 tracking --scene interior --profile
+node "web/render.mjs" arbeit/zimmer 72 24 tracking --scene interior --resume
 node "web/render.mjs" arbeit/film 72 12 sequence --scene interior
 ```
 
 The second command extends the shot to 72 frames. `render.json` records settings and SHA-256 hashes of the sources and frames. Resuming skips valid frames, replaces damaged frames and rejects changes to the sources or options. `metrics.json` reports timings including PNG output. With `--profile`, the exporter hides each object group in turn to measure its contribution to draw calls, triangles and synchronously measured frame time. Timings depend on browser, machine and background load.
 
-Choose a new output folder for a shorter sequence. `--resume` rejects requests to shorten an existing sequence. Supported `--scene` values are `wheel`, `interior`, `werkstatt` and `focus`.
+Choose a new output folder for a shorter sequence. `--resume` rejects requests to shorten an existing sequence. Supported `--scene` values are `wheel`, `interior`, `workshop` and `focus`.
 
 The third command creates the complete six-second sample sequence. A wide shot establishes the room, a close-up shows the glass on the table, and a final camera move shows the furniture from the opposite side.
 

@@ -7,8 +7,11 @@ from pathlib import Path
 import bpy
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
+
 record = Path(sys.argv[-1])
-data = json.loads(record.read_text("utf8"))
+data = plan_fields(json.loads(record.read_text("utf8")), "model_plan")
 scene = bpy.context.scene
 scene.frame_set(scene.frame_current if data["frame"] is None else data["frame"])
 data["frame"] = scene.frame_current
@@ -45,4 +48,4 @@ for step in data["schritte"]:
         rule.update(ist_cm=length, abweichung_cm=delta, bestanden=abs(delta) <= rule["toleranz_cm"])
         passed.append(rule["bestanden"])
 data["masspruefung_bestanden"] = all(passed)
-record.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")
+record.write_text(json.dumps(plan_fields(data, "model_plan", english=True), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")

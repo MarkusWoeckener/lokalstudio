@@ -15,7 +15,7 @@ test("The exporter rejects an unknown scene before creating the output directory
   try {
     const folder = path.join(tmp, "output");
     await assert.rejects(render(folder, "1", "24", "wide", "--scene", "interoir"),
-      {stderr: /Unknown scene.*interoir.*wheel, interior, werkstatt, focus/});
+      {stderr: /Unknown scene.*interoir.*wheel, interior, workshop, focus/});
     assert.deepEqual(await readdir(tmp), []);
   } finally {
     await rm(tmp, {recursive:true, force:true});

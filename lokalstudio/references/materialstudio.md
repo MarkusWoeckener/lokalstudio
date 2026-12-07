@@ -90,6 +90,71 @@ Modellbau und Bake vergleichen auf der fertigen Geometrie zwei Abwicklungen. *Mi
 
 Der unterstützte Fall sind deckende Oberflächen mit einem direkt an den Materialausgang angeschlossenen Principled BSDF je Materialslot. Transparenz und Klarlack werden beim Prüfen der Quelle zurückgewiesen. Das Werkzeug bildet die genannten Kanäle ab. Für weitere Eigenschaften wie Emission, Subsurface oder Anisotropie einen passenden Zielshader verwenden. Schmale UV-Inseln und extreme Nahaufnahmen benötigen gegebenenfalls eine höhere Atlasauflösung.
 
+### Spielmesh für ein detailliertes Modell übergeben
+
+Nutze diese Übergabe, wenn ein fertiges, detailliertes Modell eine leichte Fassung für Spiel, Web oder Echtzeit braucht: ein Sculpt, ein per Boolean zusammengeführtes oder unterteiltes Objekt oder eine Sammlung von Teilen, etwa ein Krug mit Henkeln. Gib die detaillierte Quelle und ein Spielziel an. Das Ziel ist ein Dreiecksbudget, eine Abweichungstoleranz in Metern oder beides. Der erste Befehl läuft im Ordner des [Krug-Tutorials](en/storage-jar/tutorial.md) auf dessen `result/jar.blend`. Ohne `--game-mesh` reduziert das Werkzeug die Quelle selbst. Mit `--game-mesh` übernimmt es dein eigenes Low-Mesh unverändert und durchläuft denselben Bake, Export und Bericht.
+
+```powershell
+python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" krug-spiel --triangles 1500 --size 256 --size 1024
+python "$skill/scripts/game_asset.py" "$skill/references/examples/face-study/face-study.blend" "04 Target - editable cage" arbeit/gesicht-spiel --triangles 3000 --tolerance 0.003 --regions arbeit/gesicht-regionen.json --size 1024
+```
+
+Die Quelle ist ein Mesh oder eine Sammlung. Bei einer Sammlung werden alle gerenderten Oberflächen in Weltkoordinaten zusammengeführt, auch Kurven wie die Krughenkel. Ohne Budget sucht das Werkzeug die kleinste Dreieckszahl, die die Toleranz einhält. Mit beiden Angaben bleibt es im Budget und meldet, ob die Toleranz hält. Relief, Verrundungen und feine Rillen, die das Spielmesh verliert, werden aus der Quelle in die Tangentenraum-Normalmap gebacken. Farbe, Rauheit und Metallanteil stammen aus dem Quellmaterial, ohne Material aus einem neutralen Grau. Die Strahllänge beträgt standardmäßig das Dreifache der gemessenen Abweichung. Setze `--ray-distance` in Metern, wenn eine Gegenwand näher liegt. Jede `--size` ergibt einen Bake-Ordner aus derselben Vorbereitung.
+
+Regionen benennen die wichtigsten Teile. Eine Box erfasst einen Teil für Nahansichten in Weltmetern. Eine Silhouette erfasst die Oberfläche, die aus einer Blickrichtung bis 15° streifend erscheint. Eine Region ohne eigene Toleranz verwendet `--tolerance`.
+
+```json
+{"regions": [
+  {"name": "mouth", "box": [[-0.03, -0.14, 0.16], [0.03, -0.06, 0.2]], "tolerance": 0.001},
+  {"name": "profile", "silhouette": [1, 0, 0], "tolerance": 0.002}
+]}
+```
+
+Der Ausgabeordner enthält `report.md`, `report.json`, `comparison.png`, die Bake-Vorbereitung `setup.blend` und je Texturgröße einen Ordner mit `modell.glb` und den PNGs. Lies den Bericht in dieser Reihenfolge:
+
+1. **Ergebnis.** Eine nicht bestandene Prüfung endet mit Status 1 und behält den gemessenen Bericht. Jede Meldung nennt Budget, Gesamttoleranz oder Region.
+2. **Dreiecke.** Gezählt im jeweils reimportierten GLB, verglichen mit dem Budget.
+3. **Abweichung.** Gemessen am reimportierten GLB in beide Richtungen. *Source → game* zeigt verlorene Details, etwa eine abgeschnittene Rundung oder ein fehlendes Teil. *Game → source* zeigt, wo das Spielmesh die Oberfläche verlässt. Eine Richtung allein kann Fehler verbergen: Ein grobes Mesh kann auf der Quelloberfläche liegen und trotzdem eine ganze Rundung verfehlen. Das Maximum entscheidet. 95-%-Wert und Mittel zeigen, ob es eine örtliche Spitze oder ein allgemeiner Versatz ist. Eine Region über ihrer Toleranz fällt durch, auch wenn der Gesamtwert besteht.
+4. **Texturen.** Dateigröße jeder Map und jedes GLB je Größe. *Difference to source* ist die mittlere RGB-Differenz je Ansicht. Dasselbe Mesh ohne Normalmap liefert den Vergleichswert. Ein kleinerer Wert mit Map zeigt das wiederhergestellte Relief.
+5. **Vergleich.** Eine Zeile je Ansicht (vorn, Seite, schräg und eine Nahansicht der ersten Box-Region) und je eine Spalte für Quelle, jede Texturgröße und das Spielmesh ohne Normalmap. Alle Spalten teilen Kameras und Licht. Den Unterschied der Größen zeigt die Nahansicht. Ein ausgefranster Saum an einer harten Kante oder Lippenlinie bedeutet, dass die Strahlen die falsche Fläche trafen. Verkürze `--ray-distance`, erlaube mehr Dreiecke oder gib dem Teil eine Region mit eigener Toleranz.
+
+Bei der Gesichtsstudie endet die Reduktion bei 2.831 Dreiecken aus dem Ziel mit 71.312 Dreiecken und hält den Kopf auf 2,0 mm genau, innerhalb der Toleranz von 3 mm. Die Normalmap stellt Lider, Nasenflügel und Ohrfalten wieder her, die das bloße Spielmesh verliert. Die Prüfung schlägt trotzdem fehl: Die Region am Mund weicht 1,74 mm ab, bei 1 mm Toleranz, und die Nahansicht zeigt eine gezackte Lippenlinie. Erlaube mehr Dreiecke, bevor du dieses Mesh für Nahaufnahmen des Mundes verwendest. Die Krugsammlung sinkt von 8.676 auf unter 1.500 Dreiecke, und die gebackene Map glättet die facettierten Henkel.
+
+### Spielmesh aus dem Bauplan neu erzeugen
+
+Hast du das Modell mit den eigenen Bauwerkzeugen des Skills aus einem Plan gebaut, erzeuge das Spielmesh aus diesem Plan neu, statt das fertige Mesh zu reduzieren. Eine Reduktion verteilt Dreiecke gleichmäßig und kann fließende Formen brechen. Das Bauwerkzeug setzt Punkte nur dort, wo die Form sie braucht: Ein Profil behält Punkte, wo sich seine Krümmung ändert, und ein runder Querschnitt bekommt so viele Ecken, wie seine Größe braucht. Gib den Plan mit `--plan` an. Das Ergebnis durchläuft dasselbe Backen, denselben Export und denselben Bericht wie oben.
+
+```powershell
+python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" krug-plan-spiel --plan jar.json --outside 0.0015 --size 512
+python "$skill/scripts/game_asset.py" leiste/modell.blend Leiste leiste-spiel --plan leiste.json --outside 0.0005
+```
+
+Diese Bauwerkzeuge können ihre Teile neu erzeugen:
+
+- **Gedrehtes Gefäß** (Plan des Vorratskrugs): gedrehter Körper mit gezogenen Henkeln.
+- **Profilpfad** (`profilpfad`-Plan): Schienen, Leisten, Griffe und andere Querschnitte entlang eines Pfads. Pläne mit Zierkopien werden abgelehnt; setze Ornamente gesondert auf das Spielmesh.
+- **Profilkante** (`profilkante`-Plan): das Unterteilungsgehäuse. Die Außentoleranz wählt die gröbste Unterteilungsstufe, die sie einhält.
+
+Modellierte oder freie Formen ohne Plan bleiben bei der Reduktion oder brauchen eine Retopologie von Hand. Auch was du nach dem Bau von Hand geändert hast, steht nicht im Plan. Das neu erzeugte Mesh baut nach, was der Plan sagt, und der Abweichungsbericht zeigt, wo das detaillierte Modell davon abweicht.
+
+Wähle die Toleranzen in Metern:
+
+| Option | Was sie begrenzt | Vorgabe |
+| --- | --- | --- |
+| `--outside` | Sichtbare Abweichung an Flächen, die im Spiel zu sehen sind. Ein gedrehtes Profil teilt sie zwischen weggelassenen Profilpunkten und Ringecken auf. Die Lippe eines Gefäßes zählt als außen. | `--tolerance` |
+| `--inside` | Selten gesehene Flächen wie das Innere eines Gefäßes. Innere Ecken bleiben auf der gezeichneten Fläche, der Hohlraum wächst also nie in die Wand. | 4 × außen |
+| `--sweep-path` | Wie weit ein neu abgetasteter Pfad seine Kurve abkürzen darf. | halbe Außentoleranz |
+| `--section` | Wie weit Querschnittsecken den gezeichneten Querschnitt verlassen dürfen. Runde Querschnitte angesetzter Teile bleiben innerhalb ihres Kreises. | halbe Außentoleranz |
+| `--lead-in` | Länge, die an jedem Ansatzende in der geplanten Richtung bleibt. | Breite des Querschnitts |
+
+Beginne außen mit etwa 0,5 % der Objektgröße und verschärfe die Toleranz für Nahaufnahmen. Ein Ansatzende und sein Einlauf bleiben immer erhalten, damit ein Teil in der geplanten Richtung in seinen Träger läuft. Teile, die das detaillierte Modell mit einem Boolean verbindet, durchdringen sich im Spielmesh einfach, und die gebackene Normalmap liefert die Naht. Das Werkzeug prüft, dass kein angesetztes Teil durch die Fläche seines Trägers reicht, hinter der es bleiben muss, etwa das Innere eines Krugs. Ein Fehler nennt das Teil. Zum Beispiel streckt `--sweep-path 0.03 --lead-in 0.001` die Krughenkel so, dass sie in den Hohlraum schneiden: *Part 'Right handle' reaches through the inside surface of 'Jar body'*. Die Übergabe hält dann vor dem Backen an und behält den Bericht. Verlängere den Einlauf oder verschärfe die Pfadtoleranz.
+
+Der Bericht ergänzt eine Tabelle der neu erzeugten Teile (Ringe und Ecken, Pfadpunkte, Querschnittsecken, Unterteilungsstufe). Dazu kommen die Regionen *outside surface* und *inside surface* mit je eigener Toleranz, eine Prüfung der Gesamtmaße gegen die Außentoleranz und die Abweichung einer Reduktion auf dasselbe Budget, gemessen vor dem Export.
+
+Beim Vorratskrug ergeben 1,5 mm außen und die vorgegebenen 6 mm innen 1.034 Dreiecke aus 8.676, etwa ein Achtel. Die Außenhaut bleibt innerhalb von 1,20 mm, die Maße stimmen auf 1,4 mm. Eine Reduktion auf dasselbe Budget weicht außen 1,94 mm ab. Die Vorgabe spendiert innen wenige Dreiecke, deshalb ist ihr Gesamtwert schlechter als der der Reduktion. Vergleiche die Zeile *outside surface*. Mit `--inside 0.0015` (1.378 Dreiecke) hält der neu erzeugte Krug insgesamt 1,20 mm, die Reduktion 3,04 mm.
+
+Erzeuge neu, wenn es einen Plan gibt und die Form gedreht oder gezogen ist und lange fließende Umrisse hat, besonders bei kleinen Budgets. Reduziere, wenn es keinen Plan gibt, wenn die Details modelliert sind oder wenn das detaillierte Modell nach dem Bau von Hand bearbeitet wurde.
+
 ### Gravuren von einem separaten Mesh backen
 
 Ermittle in der Blend-Datei deines Projekts die Objektnamen von deckungsgleichem Sculpt und Spielmesh. Übergib das Spielmesh als Positionsargument und das Sculpt nach `--detail-source`. Wähle einen neuen Ausgabeordner und bestimme die Strahllänge für dieses Paar.

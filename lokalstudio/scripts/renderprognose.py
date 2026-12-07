@@ -1,19 +1,19 @@
 """Estimate render time from representative frames per shot and optionally verify the full sequence."""
 
-import argparse
+from cli_help import ArgumentParser
 from pathlib import Path
 import tempfile
 from studio import new_path, run_blender
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("szene", type=Path)
-    p.add_argument("ausgabe")
-    p.add_argument("--skala", type=int, default=100)
-    p.add_argument("--je-einstellung", type=int, default=3)
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("szene", metavar="scene", type=Path)
+    p.add_argument("ausgabe", metavar="output")
+    p.add_argument("--scale", "--skala", dest="skala", type=int, default=100)
+    p.add_argument("--per-shot", "--je-einstellung", dest="je_einstellung", type=int, default=3)
     p.add_argument("--samples", type=int)
-    p.add_argument("--nachmessen", action="store_true")
+    p.add_argument("--remeasure", "--nachmessen", dest="nachmessen", action="store_true")
     a = p.parse_args()
     if not 1 <= a.skala <= 100 or a.je_einstellung < 1 or (a.samples is not None and a.samples < 1):
         p.error("Invalid scale or sample count.")

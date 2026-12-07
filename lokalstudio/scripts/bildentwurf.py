@@ -1,6 +1,7 @@
 """Choose a look before creating a shot list, plan lens and focus settings or measure a reveal."""
 
-import argparse
+from cli_help import ArgumentParser
+from plan_fields import plan_fields
 import json
 import math
 import random
@@ -17,7 +18,7 @@ def save(path, data):
 
 
 def draw(args):
-    cards = json.loads(args.karten.read_text("utf-8-sig"))
+    cards = plan_fields(json.loads(args.karten.read_text("utf-8-sig")), 'look')
     ids = [c["id"] for c in cards]
     if len(set(ids)) != len(ids) or set(args.ohne + (args.auswahl or [])) - set(ids):
         raise ValueError("Use known card names that are unique in the catalog.")
@@ -68,29 +69,32 @@ def reveal(args, stage):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    look = sub.add_parser("lookwahl")
-    look.add_argument("--karten", type=Path, default=CARDS)
-    look.add_argument("--los", type=int, default=0)
-    look.add_argument("--auswahl", action="append")
-    look.add_argument("--ohne", action="append", default=[])
-    opt = sub.add_parser("optik")
-    opt.add_argument("--bildbreite", type=float, required=True, help="Subject width as a fraction of the frame")
+    look = sub.add_parser("choose-look", aliases=["lookwahl"])
+    look.set_defaults(cmd="lookwahl")
+    look.add_argument("--cards", "--karten", dest="karten", type=Path, default=CARDS)
+    look.add_argument("--seed", "--los", dest="los", type=int, default=0)
+    look.add_argument("--selection", "--auswahl", dest="auswahl", action="append")
+    look.add_argument("--omit", "--ohne", dest="ohne", action="append", default=[])
+    opt = sub.add_parser("optics", aliases=["optik"])
+    opt.set_defaults(cmd="optik")
+    opt.add_argument("--image-width", "--bildbreite", dest="bildbreite", type=float, required=True, help="Subject width as a fraction of the frame")
     opt.add_argument(
-        "--unschaerfe-px", type=float, default=1, help="Maximum geometric circle of confusion"
+        "--blur-px", "--unschaerfe-px", dest="unschaerfe_px", type=float, default=1, help="Maximum geometric circle of confusion"
     )
     opt.add_argument("--frame", type=int)
-    gate = sub.add_parser("enthuellung")
+    gate = sub.add_parser("reveal", aliases=["enthuellung"])
+    gate.set_defaults(cmd="enthuellung")
     gate.add_argument("--frames", nargs="+", type=int, required=True)
-    gate.add_argument("--min-zuwachs", type=float, required=True)
-    gate.add_argument("--ebene")
+    gate.add_argument("--min-gain", "--min-zuwachs", dest="min_zuwachs", type=float, required=True)
+    gate.add_argument("--plane", "--ebene", dest="ebene")
     for c in (opt, gate):
-        c.add_argument("--kamera")
+        c.add_argument("--camera", "--kamera", dest="kamera")
     for c in (look, opt, gate):
-        c.add_argument("ziel")
-        c.add_argument("--szene", type=Path, required=(c is not look))
-        c.add_argument("--motiv", action="append", required=(c is not look))
+        c.add_argument("ziel", metavar="destination")
+        c.add_argument("--scene", "--szene", dest="szene", type=Path, required=(c is not look))
+        c.add_argument("--subject", "--motiv", dest="motiv", action="append", required=(c is not look))
     a = p.parse_args()
     if a.cmd == "lookwahl" and bool(a.szene) != bool(a.motiv):
         p.error("Provide both the scene and subject to apply the look card.")

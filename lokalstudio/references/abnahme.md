@@ -24,28 +24,7 @@ Eine Änderung der vorgegebenen Position vor dem Verschieben freigeben lassen. D
 
 ## Unabhängiger Bildvergleich
 
-Eine Vorlage, mindestens zwei Kandidaten und dieselben Kriterien für jeden Prüfer in einer JSON-Datei registrieren. Bildpfade beziehen sich auf diese Datei.
-
-```json
-{"reference":"Museum.png","candidates":{"Stand 1":"A.png","Korrektur":"B.png"},"reviewers":["A","B"],"criteria":["Ohrkontur","Halsmaterial"]}
-```
-
-```powershell
-python "$skill/scripts/abnahme.py" blind vergleich.json runde
-python "$skill/scripts/abnahme.py" auswerten runde bericht.json
-python "$skill/scripts/abnahme.py" bildfolge bilder fundstellen.json --schnitt 0025.png
-python "$skill/scripts/abnahme.py" bildfolge film.mp4 alle-frames.json --schnitt 00000025.png
-```
-
-Jedem Prüfer ausschließlich seinen eigenen Unterordner P01, P02 usw. geben. Zuordnung und Fremdurteile bis zur Auswertung getrennt halten. Die PNG-Kopien haben neutrale Zufallsnamen und entfernte Dateimetadaten. Die Prüfer tragen je Kriterium in `urteil.json` den bevorzugten Code ohne Dateiendung, `gleichwertig` oder `unentscheidbar` ein. Als Beleg eine sichtbare Stelle oder Bildnummer angeben. Die Prüfer dürfen auch bei gleicher Präferenz unterschiedliche Mängel feststellen.
-
-* **Gering** bezeichnet eine örtlich begrenzte Auffälligkeit ohne wesentliche Wirkung auf das betrachtete Merkmal.
-* **Erheblich** bezeichnet eine klar erkennbare Form-, Gestaltungs- oder Bewegungsabweichung.
-* **Kritisch** bezeichnet einen Funktionsausfall oder Bildverlust. Besteht am bevorzugten Kandidaten ein abnahmeverhindernder Befund, setzt der Prüfer `blocks_preferred` auf `true`.
-
-Die Auswertung prüft Bildprüfsummen, Kriterien und die abgegebenen Belege. Erheblicher oder kritischer Widerspruch sowie ein ausdrücklich blockierender Befund setzen `stop` auf `true`. Die Ausgabe enthält jedes Einzelurteil. Für die Nachprüfung einer Korrektur Ausgangs- und Korrekturstand gemeinsam neu anonymisieren. Bildfolgen lassen sich für den Parallelvergleich als identisch getaktete, nummerierte Kontaktbögen vorlegen. Für die wahrgenommene Geschwindigkeit ist zusätzlich die Wiedergabe bei der Zielbildrate erforderlich.
-
-Die Prüfbilder berücksichtigen EXIF-Ausrichtung und Transparenz. Halbtransparente Pixel erscheinen auf neutralem Grau (128/255). Ist der spätere Hintergrund Teil des Kriteriums, vorher auf diesen Hintergrund montieren. Die private Zuordnung und der Abschlussbericht enthalten die SHA-256-Prüfsummen der eingelesenen Originaldateien.
+[Read the English guide](en/abnahme.md#independent-image-comparison).
 
 ### Automatische Abnahme einzelner Fassungen
 

@@ -16,8 +16,8 @@ def git(*args):
 
 
 def plan(releases, head, now):
-    if now.hour >= 6:
-        return None
+    # GitHub often starts the 03:17 schedule hours late, so the time of day is
+    # not checked; at most one nightly per Berlin day is published below.
     nightlies = [r for r in releases if r["tag_name"].startswith("nightly-")
                  and not r["draft"] and r["published_at"]]
     previous = max(nightlies, key=lambda r: (r["published_at"], r["id"]), default=None)

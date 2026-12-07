@@ -32,7 +32,7 @@ For warm white, satin-finished **alabaster**, use `look.py apply … --material 
 
 ## Portrait and historical materials
 
-Use the catalog keys with `look.py apply` or `materialfamilien.py zuweisen` (“assign”). The guides describe scale, uses and sources. [Skin, eyes and hair](materialien-portrait.md) · [Building materials and inlays](materialien-bau.md) · [Materials for excavated objects](materialien-objekte.md) · [Reviewed material samples](materialproben.html)
+Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. [Skin, eyes and hair](materialien-portrait.md) · [Building materials and inlays](materialien-bau.md) · [Materials for excavated objects](materialien-objekte.md) · [Reviewed material samples](materialproben.html)
 
 ## Additions for KV62 and Sahure
 
@@ -49,8 +49,8 @@ The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and treats roug
 ## Compare lighting
 
 ```powershell
-python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig streiflicht
-python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig gegenlicht
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig raking
+python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig rim
 python "$skill/scripts/studio.py" render arbeit/streif.blend arbeit/streif --samples 20
 ```
 
@@ -89,6 +89,71 @@ Modeling and baking compare two layouts on the finished geometry. *Minimum Stret
 `uv_atlas` in the model report or `asset.json` records each valid candidate’s area-weighted distortion (1 means angle preserving), relative density variation, occupied fraction and measured minimum island gap in pixels. A single island has no inter-island gap. Collapsed, non-finite, overlapping and out-of-bounds triangles disqualify a layout, as does insufficient padding. Among valid candidates the tool minimizes the sum of excess distortion, density variation and unoccupied fraction. If all candidates fail, the error identifies their reasons. Increase the atlas resolution or reduce the requested density if the islands do not fit.
 
 Use opaque surfaces with a Principled BSDF connected directly to the material output in each slot. Source validation rejects transparency and clearcoat. To represent other properties such as emission, subsurface scattering or anisotropy, use a suitable shader in the target engine. Narrow UV islands and extreme close-ups may need higher atlas resolution.
+
+### Hand off a game mesh for a detailed model
+
+Use this handoff when a finished, detailed model needs a light game, web or real-time version: a sculpt, a boolean-merged or subdivided object, or a collection of parts such as a jar with its handles. Give the detailed source and a game target. The target is a triangle budget, a deviation tolerance in meters, or both. The first command runs in the [storage-jar tutorial](storage-jar/tutorial.md) folder on its `result/jar.blend`. Without `--game-mesh` the tool reduces the source itself. With `--game-mesh` it takes your own low mesh unchanged and runs the same bake, export and report.
+
+```powershell
+python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" jar-game --triangles 1500 --size 256 --size 1024
+python "$skill/scripts/game_asset.py" "$skill/references/examples/face-study/face-study.blend" "04 Target - editable cage" arbeit/face-game --triangles 3000 --tolerance 0.003 --regions arbeit/face-regions.json --size 1024
+```
+
+The source is a mesh or a collection. For a collection, every rendered surface in it is joined in world space, so curves such as the jar handles count as well. Without a budget, the tool searches for the fewest triangles that meet the tolerance. With both, it stays within the budget and reports whether the tolerance holds. Relief, fillets and fine grooves the game mesh drops are baked from the source into the tangent-space normal map. Color, roughness and metal come from the source material, or a neutral gray if the source has none. The ray distance defaults to three times the measured deviation. Set `--ray-distance` in meters when an opposite wall lies closer. Each `--size` gives one baked folder from the same setup.
+
+Regions name the parts that matter most. A box covers a part seen up close in world meters. A silhouette covers the surface seen edge-on from a view direction, within 15°. A region without its own tolerance uses `--tolerance`.
+
+```json
+{"regions": [
+  {"name": "mouth", "box": [[-0.03, -0.14, 0.16], [0.03, -0.06, 0.2]], "tolerance": 0.001},
+  {"name": "profile", "silhouette": [1, 0, 0], "tolerance": 0.002}
+]}
+```
+
+The output folder holds `report.md`, `report.json`, `comparison.png`, the bake setup `setup.blend` and one folder per texture size with `modell.glb` and its PNGs. Read the report in this order:
+
+1. **Result.** A failed check exits with status 1 and keeps the measured report. Each failure names the budget, the overall tolerance or the region.
+2. **Triangles.** Counted in each reimported GLB against the budget.
+3. **Deviation.** Measured on the reimported GLB in both directions. *Source → game* shows detail that the game mesh lost, such as a rounded edge it cuts across or a part it dropped. *Game → source* shows where the game mesh leaves the surface. One direction alone can hide a problem: a coarse mesh can lie on the source surface and still miss a whole rounded edge. The maximum decides the check. The 95th percentile and the mean show whether it is a local spike or a general offset. A region over its tolerance fails even when the overall figure passes.
+4. **Textures.** The file size of each map and GLB for each size. *Difference to source* is the mean RGB difference in each view. The same mesh rendered without its normal map gives the baseline, so a lower figure with the map shows the relief it restores.
+5. **Comparison.** One row per view (front, side, oblique and a close-up of the first box region) and one column each for the source, every texture size and the game mesh without its normal map. All columns share the cameras and the light. Look at the close-up for the difference between sizes. A ragged fringe along a hard edge or a lip line means the rays found the wrong surface. Shorten `--ray-distance`, add triangles, or give the part a region with its own tolerance.
+
+On the face study, the reduction stops at 2,831 triangles from the 71,312-triangle target and keeps the head within 2.0 mm, inside the 3 mm tolerance. The normal map restores the eyelids, nostrils and ear folds that the bare game mesh loses. The check still fails: the mouth region deviates 1.74 mm against its 1 mm tolerance, and the close-up shows a jagged lip line. Allow more triangles before using this mesh for close-ups of the mouth. The jar collection reduces from 8,676 to under 1,500 triangles, and the baked map smooths the faceted handles.
+
+### Regenerate a game mesh from the construction plan
+
+If you built the model from a plan with the skill's own builders, regenerate the game mesh from that plan rather than reducing the finished mesh. A reduction spreads triangles evenly and can break flowing shapes. The builder places points only where the shape needs them: a profile keeps points where its curvature changes, and a round section gets as many corners as its size needs. Pass the plan with `--plan`. The result goes through the same bake, export and report as above.
+
+```powershell
+python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" jar-plan-game --plan jar.json --outside 0.0015 --size 512
+python "$skill/scripts/game_asset.py" molding/modell.blend Molding molding-game --plan molding.json --outside 0.0005
+```
+
+These builders can regenerate their parts:
+
+- **Revolved vessel** (storage-jar plan): revolved body with swept handles.
+- **Profile sweep** (`profile-sweep` plan): rails, moldings, handles and other sections swept along a path. Plans with trim copies are refused; place ornaments on the game mesh separately.
+- **Profile ledge** (`profile-ledge` plan): the subdivision casing. The outside tolerance picks the coarsest subdivision level that stays within it.
+
+Sculpted or freeform sources without a plan stay on the reduction route or need manual retopology. Changes you made by hand after the build are not in the plan either. The regenerated mesh rebuilds what the plan says, and the deviation report shows where the detailed model differs.
+
+Choose the tolerances in meters:
+
+| Flag | What it limits | Default |
+| --- | --- | --- |
+| `--outside` | Visible deviation on surfaces seen in play. A revolved profile splits it between dropped profile points and ring corners. The lip of a vessel counts as outside. | `--tolerance` |
+| `--inside` | Rarely seen surfaces such as the inside of a vessel. Inside corners stay on the drawn surface, so the cavity never widens into the wall. | 4 × outside |
+| `--sweep-path` | How far a resampled sweep path may cut across its curve. | half the outside |
+| `--section` | How far section corners may leave the drawn section. Round sections of attached parts stay inside their circle. | half the outside |
+| `--lead-in` | Length kept in the planned direction at each attachment end. | the section's width |
+
+Start the outside tolerance at about 0.5 % of the object's size and tighten it for close-ups. An attachment end and its lead-in are always kept, so a part enters its host in the planned direction. Parts that the detailed model joins with a boolean simply interpenetrate in the game mesh, and the baked normal map supplies the seam. The tool checks that no attached part reaches through the surface of its host that it must stay behind, such as the inside of a jar. A failure names the part. For example, `--sweep-path 0.03 --lead-in 0.001` straightens the jar handles so that they cut into the cavity: *Part 'Right handle' reaches through the inside surface of 'Jar body'*. The handoff then stops before baking and keeps the report. Lengthen the lead-in or tighten the sweep path.
+
+The report adds a table of the regenerated parts (rings and corners, path points, section corners, subdivision level). It also adds the regions *outside surface* and *inside surface*, each with its own tolerance, a check of the overall dimensions against the outside tolerance, and the deviation of a reduction to the same budget, measured before export.
+
+On the storage jar, 1.5 mm outside and the default 6 mm inside give 1,034 triangles from 8,676, about one eighth. The outside skin stays within 1.20 mm, and the dimensions match to 1.4 mm. A reduction to the same budget deviates 1.94 mm on the outside. The default spends few triangles inside, so its overall figure is worse than the reduction's. Compare the *outside surface* row. With `--inside 0.0015` (1,378 triangles), the regenerated jar holds 1.20 mm overall against 3.04 mm for the reduction.
+
+Regenerate when a plan exists and the shape is revolved or swept with long flowing outlines, especially at low budgets. Reduce when there is no plan, when the detail is sculpted, or when the detailed model was edited by hand after the build.
 
 ### Bake an engraving from a separate mesh
 

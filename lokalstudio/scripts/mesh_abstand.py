@@ -1,6 +1,10 @@
 """Abstände ausgewerteter Dreiecksflächen in Blender-Weltkoordinaten."""
 
+from collections import Counter
+
+import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from mathutils.geometry import closest_point_on_tri, intersect_line_line
 
 
@@ -75,3 +79,37 @@ def signed_contact(hull, point):
                 break
         inside = sum(votes) > len(votes) / 2
     return near, -direction if inside else direction, -length if inside else length
+
+
+def coords(obj):
+    values = np.empty(len(obj.data.vertices) * 3, dtype=np.float32)
+    obj.data.vertices.foreach_get("co", values)
+    matrix = np.array(obj.matrix_world)
+    return values.reshape(-1, 3) @ matrix[:3, :3].T + matrix[:3, 3]
+
+
+def world_triangles(obj):
+    obj.data.calc_loop_triangles()
+    mirrored = obj.matrix_world.to_3x3().determinant() < 0
+    return [tuple(reversed(t.vertices)) if mirrored else tuple(t.vertices)
+            for t in obj.data.loop_triangles]
+
+
+def closed_shell(tris):
+    edges = Counter((a, b) for tri in tris for a, b in zip(tri, tri[1:] + tri[:1]))
+    return all(n == 1 and edges[b, a] == 1 for (a, b), n in edges.items())
+
+
+def surface(obj, world, closed=False, *, tris=None):
+    if tris is None:
+        tris = world_triangles(obj)
+    if not tris:
+        raise ValueError("No triangles: " + obj.name)
+    if closed:
+        if not closed_shell(tris):
+            raise ValueError("The collision body must be closed with consistently oriented faces.")
+        vertices = world[np.asarray(tris)] - world.mean(axis=0)
+        volume = np.einsum("ij,ij->i", vertices[:, 0], np.cross(vertices[:, 1], vertices[:, 2])).sum()
+        if volume <= 0:
+            raise ValueError("Body normals point inward.")
+    return BVHTree.FromPolygons(world.tolist(), tris, all_triangles=True)

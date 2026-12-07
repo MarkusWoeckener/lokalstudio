@@ -8,9 +8,9 @@ from studio import new_path, run_blender
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("szene", type=Path)
+    p.add_argument("szene", metavar="scene", type=Path)
     p.add_argument("plan", type=Path)
-    p.add_argument("ausgabe")
+    p.add_argument("ausgabe", metavar="output")
     a = p.parse_args()
     dest = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:

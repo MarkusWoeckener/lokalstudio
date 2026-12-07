@@ -1,0 +1,32 @@
+{
+  "goal": "Revised crown",
+  "sources": {
+    "B": {
+      "file": "drawing-B.txt"
+    }
+  },
+  "steps": [
+    {
+      "name": "Depth",
+      "work": "Measure shell along Y",
+      "sources": [
+        "B"
+      ],
+      "measurements": [
+        {
+          "name": "Overall",
+          "objects": [
+            "Backrest"
+          ],
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "target_cm": 6.3,
+          "tolerance_cm": 0.018
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 """Compare two finished edits by decoded streams, cut timing, camera motion and shot duration."""
 
-import argparse
+from cli_help import ArgumentParser
 import json
 from pathlib import Path
 import re
@@ -176,14 +176,14 @@ def compare(target, ref, threshold, limit_t, limit_motion, need_audio):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("referenz", type=Path)
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("referenz", metavar="reference", type=Path)
     p.add_argument("film", type=Path)
-    p.add_argument("bericht")
-    p.add_argument("--schnittschwelle", type=float, default=8)
-    p.add_argument("--zeitfehler", type=float, default=0.05)
-    p.add_argument("--bewegungsfehler", type=float, default=2)
-    p.add_argument("--ton-erforderlich", action="store_true")
+    p.add_argument("bericht", metavar="report")
+    p.add_argument("--cut-threshold", "--schnittschwelle", dest="schnittschwelle", type=float, default=8)
+    p.add_argument("--timing-error", "--zeitfehler", dest="zeitfehler", type=float, default=0.05)
+    p.add_argument("--motion-error", "--bewegungsfehler", dest="bewegungsfehler", type=float, default=2)
+    p.add_argument("--require-audio", "--ton-erforderlich", dest="ton_erforderlich", action="store_true")
     a = p.parse_args()
     target = new_path(a.bericht)
     result = compare(

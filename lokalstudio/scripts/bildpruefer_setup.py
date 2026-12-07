@@ -1,6 +1,6 @@
 """Install pinned, checksum-verified local vision inference (Windows x64)."""
 
-import argparse
+from cli_help import ArgumentParser
 import hashlib
 import os
 from pathlib import Path
@@ -62,6 +62,6 @@ def setup(dest):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--ziel", type=Path, default=ROOT)
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("--destination", "--ziel", dest="ziel", type=Path, default=ROOT)
     setup(p.parse_args().ziel)

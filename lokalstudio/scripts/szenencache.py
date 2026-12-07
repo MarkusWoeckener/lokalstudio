@@ -1,19 +1,21 @@
 """Freeze evaluated geometry at one frame and instance it with per-shot levels of detail."""
 
-import argparse, json, tempfile
+from cli_help import ArgumentParser
+import json, tempfile
 from pathlib import Path
 from studio import new_path, run_blender
 from filmjournal import digest
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = ArgumentParser(description=__doc__)
     s = p.add_subparsers(dest="action", required=True)
-    for action in ["backen", "einsetzen"]:
-        c = s.add_parser(action)
-        c.add_argument("szene", type=Path)
+    for name, action in (("bake", "backen"), ("apply", "einsetzen")):
+        c = s.add_parser(name, aliases=[action])
+        c.set_defaults(action=action)
+        c.add_argument("szene", metavar="scene", type=Path)
         c.add_argument("plan", type=Path)
-        c.add_argument("ausgabe")
+        c.add_argument("ausgabe", metavar="output")
         if action == "einsetzen":
             c.add_argument("--cache", required=True, type=Path)
     a = p.parse_args()

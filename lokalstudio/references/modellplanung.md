@@ -11,23 +11,7 @@
 
 ### Beispiel: Hals und Fuß getrennt messen
 
-Beide Übungsvarianten des Vorratskrugs haben in der Vorderansicht dieselbe Höhe. Vergleiche ihre rechte Außenkante mit der illustrierten [Frontvorlage](examples/feature-measurement/front.png), einem Ausschnitt aus dem [Vorlagenblatt](en/storage-jar/reference.png). Für beide orthografischen Blender-Masken liegen die Gefäßachse bei x = 127,5 px, die Standlinie bei y = 342,5 px und die Höhe bei rund 334 px. Nur Hals und Fuß wurden für den Vergleich angepasst. Der rechte Bauchrand auf halber Höhe blieb als unabhängige Kontrollstelle außerhalb der Ausrichtung und Korrektur.
-
-- **Hals:** Die Modellkante lag zuerst 6,5 px zu weit innen. Nach dem Verbreitern liegt sie noch 0,2 px zu weit innen.
-- **Fuß:** Die Modellkante lag zuerst 14,1 px zu weit außen. Nach dem Verschmälern liegt sie noch 1,3 px zu weit außen.
-- **Kontrolle am Bauch:** Beide Fassungen liegen 16,8 px zu weit außen. Die Korrektur verbessert die zwei bearbeiteten Stellen. Der Bauch weicht in dieser Ansicht weiterhin von der Illustration ab.
-
-Die Angaben sind Medianabstände entlang kurzer Kantenstücke, gemessen in Pixeln der 256 × 352 px großen Vorlage. Eine schräge Aufnahme verkürzt projizierte Strecken, ein unscharfer Rand macht seine Lage unsicher. Aus diesen Abständen lässt sich kein Gefäßdurchmesser in Zentimetern ableiten.
-
-Zum Nachmessen die drei Konturpläne gegen die mitgelieferten [Ausgangs-](examples/feature-measurement/before.png) und [Korrekturmasken](examples/feature-measurement/after.png) ausführen. Für die Ausgabe einen neuen Projektunterordner wählen. In `befund.json` bedeutet ein positiver `median_signiert_px`, dass die Modellkante in diesem Vergleich zu weit innen liegt.
-
-~~~powershell
-$example = "$skill/references/examples/feature-measurement"
-$comparison = 'arbeit/
-foreach ($part in 'neck', 'foot', 'belly') {
-    python "$skill/scripts/fotokante.py" "$example/front.png" "$example/$part.json" "$comparison/$part"
-}
-~~~
+[Read the English guide](en/modellplanung.md#worked-example-measure-the-neck-and-foot-separately).
 
 ## Ein Modell vor dem Bau planen und danach vermessen
 

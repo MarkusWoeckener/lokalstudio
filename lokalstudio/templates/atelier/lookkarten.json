@@ -1,8 +1,8 @@
 [
-  {"id":"struktur","motiv":"Technisches Großbauwerk","basis":"orbital","licht":[0.60,0.76,1.0],"fuellung":[1.0,0.50,0.19],"lichtort":[-3,0,4],"ev":-0.4,"fahrt":[3.3,1.8,3.6],"brennweite_mm":44},
-  {"id":"abendzimmer","motiv":"Arbeitsplatz im goldenen Abendlicht","basis":"zimmer","licht":[1.0,0.55,0.22],"fuellung":[0.53,0.67,1.0],"lichtort":[-3,-1,1.2],"ev":0.0,"fahrt":[3.2,2.8,2.5],"brennweite_mm":48},
-  {"id":"nachtsee","motiv":"Kalter Außenraum mit warmer Lichtquelle","basis":"meer","licht":[0.22,0.39,0.90],"fuellung":[1.0,0.40,0.09],"lichtort":[-1,2,3],"ev":-1.4,"fahrt":[3.2,2.4,1.9],"brennweite_mm":43},
-  {"id":"morgenfenster","motiv":"Nahdetail im frühen Fensterlicht","basis":"zimmer","licht":[1.0,0.77,0.49],"fuellung":[0.60,0.74,1.0],"lichtort":[-2,2,1.7],"ev":0.25,"fahrt":[1.35,1.9,3.2],"brennweite_mm":55},
-  {"id":"graslicht","motiv":"Tiefe Sonne am Grasrand","basis":"wiese","licht":[1.0,0.60,0.29],"fuellung":[0.61,0.80,0.88],"lichtort":[-3,2,0.5],"ev":0.1,"fahrt":[2.8,2.4,2.2],"brennweite_mm":43},
-  {"id":"waldweg","motiv":"Weg durch den Wald","basis":"wald","licht":[0.72,0.88,0.57],"fuellung":[0.53,0.69,0.91],"lichtort":[1,1,4],"ev":-0.65,"fahrt":[3.8,2.9,2.2],"brennweite_mm":38}
+  {"id":"struktur","subject":"Technisches Großbauwerk","base":"orbital","light":[0.60,0.76,1.0],"fill":[1.0,0.50,0.19],"light_position":[-3,0,4],"ev":-0.4,"camera_move":[3.3,1.8,3.6],"focal_length_mm":44},
+  {"id":"abendzimmer","subject":"Arbeitsplatz im goldenen Abendlicht","base":"zimmer","light":[1.0,0.55,0.22],"fill":[0.53,0.67,1.0],"light_position":[-3,-1,1.2],"ev":0.0,"camera_move":[3.2,2.8,2.5],"focal_length_mm":48},
+  {"id":"nachtsee","subject":"Kalter Außenraum mit warmer Lichtquelle","base":"meer","light":[0.22,0.39,0.90],"fill":[1.0,0.40,0.09],"light_position":[-1,2,3],"ev":-1.4,"camera_move":[3.2,2.4,1.9],"focal_length_mm":43},
+  {"id":"morgenfenster","subject":"Nahdetail im frühen Fensterlicht","base":"zimmer","light":[1.0,0.77,0.49],"fill":[0.60,0.74,1.0],"light_position":[-2,2,1.7],"ev":0.25,"camera_move":[1.35,1.9,3.2],"focal_length_mm":55},
+  {"id":"graslicht","subject":"Tiefe Sonne am Grasrand","base":"wiese","light":[1.0,0.60,0.29],"fill":[0.61,0.80,0.88],"light_position":[-3,2,0.5],"ev":0.1,"camera_move":[2.8,2.4,2.2],"focal_length_mm":43},
+  {"id":"waldweg","subject":"Weg durch den Wald","base":"wald","light":[0.72,0.88,0.57],"fill":[0.53,0.69,0.91],"light_position":[1,1,4],"ev":-0.65,"camera_move":[3.8,2.9,2.2],"focal_length_mm":38}
 ]

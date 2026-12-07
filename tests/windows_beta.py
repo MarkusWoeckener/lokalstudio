@@ -65,9 +65,15 @@ def check_package(archive, project):
     check_model(skill / "scripts")
     sys.path.insert(0, str(skill / "scripts"))
     from studio import blender
-    subprocess.run([blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "2",
-                    "--python-exit-code", "1", "-P", str(Path(__file__).with_name("blender_profile_revision.py")),
-                    "--", sys.executable, str(skill)], check=True)
+    for script, args in (("blender_profile_revision.py", [sys.executable, str(skill)]),
+                         ("blender_region_views.py", [sys.executable, str(skill)]),
+                         ("blender_edge_control.py", [str(skill)]),
+                         ("blender_assembly_fit.py", [str(skill)]),
+                         ("blender_cloth_drape.py", [sys.executable, str(skill)]),
+                         ("blender_guide_hair.py", [sys.executable, str(skill)])):
+        subprocess.run([blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "2",
+                        "--python-exit-code", "1", "-P", str(Path(__file__).with_name(script)),
+                        "--", *args], check=True)
     web = project / "viewer"
     shutil.copytree(skill / "web", web)
     shutil.copy2(project / "asset/modell.glb", web)

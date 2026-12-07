@@ -1,54 +1,47 @@
 ---
 name: lokalstudio
-description: Create and inspect local 3D models, reference-based portraits, Blender or Unreal films, soundtracks, three.js scenes and interactive 3D views. Use Lokalstudio for material variants, camera moves and transfers to game engines.
+description: Model objects from reference images, revise their likeness and investigate visible 3D mismatches. Create and inspect local 3D models, Blender or Unreal films, soundtracks, three.js scenes and interactive 3D views. Use Lokalstudio for material variants, camera moves and transfers to game engines.
 ---
 
 # Lokalstudio
 
-[Deutsch](SKILL.de.md)
-
 Load this skill through agent discovery or by its file path. Start in the user’s project and keep its inputs, intermediate files and deliverables there. You need a local terminal and the tools for the chosen task. The examples are practice scenes. For historical reconstructions, take dimensions, material assignments and the state of the building from the project’s sources.
 
-## First render
+Choose the workflow for the requested output. For sound, go directly to [mixing tracks](references/en/atelier.md#film-sound-and-final-checks). For a first-render request, follow [Render your first image](references/en/first-render.md).
 
-Run automated modeling and exports in a separate background Blender process. Pass the intended project input and a new output path explicitly. The commands below use this workflow.
+When modeling from references, revising a likeness or investigating a visible mismatch, open the [multi-view fidelity review](references/en/abnahme.md#review-a-model-against-its-references). Show the matched views in chat and engage three separate image reviewers. In your own reply to the user, include a line for each reviewer: **Reference fidelity**, **Material appearance**, **Physical plausibility**. On each line give that reviewer's verdict and one observation from a named view, or identify the outstanding check. A short follow-up about a feature reopens that comparison.
+
+When replacing an asset already installed in a scene, [verify the replacement in the saved target scene](references/en/enginevergleich.md#replace-an-asset-in-a-saved-scene). Measure the source geometry, reopen the saved target, identify the actual instance mesh and material, then repeat the original view.
+
+Run automated modeling and exports in a separate background Blender process. Pass the project input and a new output path explicitly.
 
 For an explicitly requested live edit, check the connected session before the first write. Read `bpy.data.filepath`, resolve it to the intended project file, and inspect `bpy.data.is_dirty`. An empty path identifies an unsaved file. If the file differs, use a separate process for the intended input. If opening, reverting or replacing the scene would discard pending work, use a separate process or ask how to preserve the live edits.
 
-Use PowerShell with Python 3.11 or newer, Pillow and Blender. If you have a newer Python version, use its invocation in place of `py -3.11`. Set `$skill` to the folder printed by the installer if you chose a custom destination. Choose an unused project folder, or open an existing project and use new output names.
-
-```powershell
-$skill = (Resolve-Path -LiteralPath "$env:USERPROFILE/.agents/skills/lokalstudio" -ErrorAction Stop).Path
-$project = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Lokalstudio Example'
-New-Item -ItemType Directory -Path $project -ErrorAction Stop | Out-Null
-Set-Location -LiteralPath $project -ErrorAction Stop
-py -3.11 "$skill/scripts/studio.py" example arch.blend
-py -3.11 "$skill/scripts/studio.py" render arch.blend frames --start 1 --end 1 --scale 25 --samples 2
-```
-
-Verify that `frames/frame-000001.png` in the project opens as a 320 × 180 PNG. For an existing scene, start with `render`. For a film, render the required frames and use `cut` with an [edit plan](references/en/produktion.md#camera-and-editing) to create an MP4. The workflow runs locally without an agent, account or network connection.
-
 ## Set up the specialist examples
 
-Keep `$skill` set as above and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `arbeit` there if needed with `New-Item -ItemType Directory -Path arbeit -Force`. Relative paths, including `arbeit/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
+Set `$skill` to the installed skill folder printed by the installer and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `arbeit` there if needed with `New-Item -ItemType Directory -Path arbeit -Force`. Relative paths, including `arbeit/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
 
 ## Select a workflow
 
-For a face or portrait from new references, [build and check the subject’s editable portrait](references/en/formstudie.md#model-a-face-from-project-references). Derive the fit from the supplied views and repeat the lip correction on the project sculpt.
+When a revision changes the curvature of fitted parts together, [revise the existing assembly with a shared lattice](references/en/modellbau.md#revise-the-curvature-of-fitted-parts). Use the project's fixed connections and revised dimensions.
 
-For a curved casing or furniture panel with a crisp profiled ledge, [fit an editable subdivision cage to the project's outline and shoulder dimensions](references/en/modellbau.md#curved-panel-with-a-profiled-ledge).
+When modeling or revising a part from a drawing, photo or scan, inspect its silhouette and changes of curvature. Where subdivision helps reproduce them, [choose smooth flow, support loops or edge creases locally from the reference](references/en/modellbau.md#choose-edge-controls-from-the-reference) as part of the modeling request. For a curved panel with a continuous dimensioned ledge, use the [profiled-ledge builder](references/en/modellbau.md#curved-panel-with-a-profiled-ledge).
 
 For a handle, rail or molding, [sweep the measured section along the project path](references/en/modellbau.md#sweep-a-handle-and-repeat-trim-along-its-path). Supply trim settings when the design repeats an ornament.
+
+When the user asks for a game, web or lighter version of an existing model, [hand off a verified game mesh](references/en/materialstudio.md#hand-off-a-game-mesh-for-a-detailed-model). Pass the detailed source, a triangle budget, a deviation tolerance or both, and any regions that matter most. Report the checks, the deviation in both directions, the texture sizes and the comparison image. A failed check keeps the report; name the failing region or budget. If the model was built from a plan with a revolved vessel, profile sweep or profile ledge builder, [regenerate the game mesh from that plan](references/en/materialstudio.md#regenerate-a-game-mesh-from-the-construction-plan) instead of reducing it, and name any part the intrusion check reports.
 
 For a game mesh that needs engravings from a separate sculpt, [bake the project’s detail source onto its target and check the reimported GLB](references/en/materialstudio.md#bake-an-engraving-from-a-separate-mesh).
 
 When writing a project-specific Blender model generator, [finish each generated mesh](references/en/modellbau.md#finish-a-custom-model) before saving. The modeling commands below apply their built-in checks automatically.
 
-The numbers match the project’s production areas. Keep German command names, configuration keys and material IDs as shown.
+The numbers match the project’s production areas. Use the commands and plan fields in the linked guide.
 
 For drawings, character sheets or marked screenshots, [align and weight the reference views](references/en/modellplanung.md#multi-view-references) first. Identify the view that governs each feature and check visible deviations before approval. The [storage-jar tutorial](references/en/storage-jar/tutorial.md) walks through a model based on a dimensioned drawing.
 
 For a reported visual defect, [repeat the disputed image with the original camera before producing the full series](references/en/abnahme.md#recheck-a-reported-defect).
+
+For a defect seen during gameplay, [replay the player's route and capture the active game viewport](references/en/enginevergleich.md#replay-a-reported-gameplay-route). For single-sided mesh regions seen from different directions, [check their front faces in the reimported GLB](references/en/modellbau.md#check-the-visible-side-of-a-region).
 
 For a film spanning several areas, start with the [production workflow](references/en/atelier.md). It follows concept variants and a resumable journal through shot lists, render workers, audio tracks and the checked handoff package. Before writing the shot list, [apply look references, calculate lens choices, measure reveals or find similar passages in a reference film](references/en/gestaltung-index.md).
 

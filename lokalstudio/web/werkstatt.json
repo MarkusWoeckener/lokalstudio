@@ -1,31 +1,31 @@
 {
-  "titel": "Workshop by the window",
-  "teile": [
+  "title": "Workshop by the window",
+  "parts": [
     {
       "name": "Boden",
-      "typ": "boden",
-      "breite": 6,
-      "tiefe": 5,
+      "type": "boden",
+      "width": 6,
+      "depth": 5,
       "material": "basalt"
     },
     {
       "name": "Sitz",
-      "typ": "hocker",
+      "type": "hocker",
       "position": [
         -1.28,
         0,
         0.38
       ],
-      "breite": 0.7,
-      "tiefe": 0.67,
-      "hoehe": 0.52
+      "width": 0.7,
+      "depth": 0.67,
+      "height": 0.52
     },
     {
       "name": "Werkbank",
-      "typ": "tisch",
-      "breite": 2.3,
-      "tiefe": 1,
-      "hoehe": 1,
+      "type": "tisch",
+      "width": 2.3,
+      "depth": 1,
+      "height": 1,
       "position": [
         0.1,
         0,
@@ -34,11 +34,11 @@
     },
     {
       "name": "Wandstoff",
-      "typ": "stoffbahn",
-      "breite": 1.3,
-      "hoehe": 1.9,
-      "falten": 6,
-      "faltentiefe": 0.09,
+      "type": "stoffbahn",
+      "width": 1.3,
+      "height": 1.9,
+      "folds": 6,
+      "fold_depth": 0.09,
       "material": "wolle",
       "position": [
         -0.72,
@@ -48,9 +48,9 @@
     },
     {
       "name": "Farn",
-      "typ": "pflanze",
-      "hoehe": 0.56,
-      "blaetter": 16,
+      "type": "pflanze",
+      "height": 0.56,
+      "leaves": 16,
       "position": [
         -0.65,
         1,
@@ -59,9 +59,9 @@
     },
     {
       "name": "Kanne",
-      "typ": "krug",
-      "breite": 0.29,
-      "hoehe": 0.44,
+      "type": "krug",
+      "width": 0.29,
+      "height": 0.44,
       "position": [
         0.72,
         1,
@@ -70,11 +70,11 @@
     },
     {
       "name": "Buch",
-      "typ": "buch",
-      "breite": 0.52,
-      "tiefe": 0.34,
-      "hoehe": 0.08,
-      "winkel": 12,
+      "type": "buch",
+      "width": 0.52,
+      "depth": 0.34,
+      "height": 0.08,
+      "angle": 12,
       "position": [
         0.05,
         1,
@@ -83,11 +83,11 @@
     },
     {
       "name": "Ablage",
-      "typ": "regal",
-      "breite": 0.9,
-      "tiefe": 0.48,
-      "hoehe": 1.55,
-      "boeden": 3,
+      "type": "regal",
+      "width": 0.9,
+      "depth": 0.48,
+      "height": 1.55,
+      "shelves": 3,
       "position": [
         1.68,
         0,
@@ -96,9 +96,9 @@
     },
     {
       "name": "Ranke",
-      "typ": "ranke",
-      "hoehe": 0.77,
-      "blaetter": 15,
+      "type": "ranke",
+      "height": 0.77,
+      "leaves": 15,
       "position": [
         1.64,
         1.55,

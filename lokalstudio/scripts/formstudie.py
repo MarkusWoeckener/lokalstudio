@@ -1,5 +1,5 @@
 """Build a figure from two aligned silhouettes, create a fitted garment or turn a prop on a lathe."""
-import argparse
+from cli_help import ArgumentParser
 import itertools
 import json
 import math
@@ -91,7 +91,7 @@ def surface_net(field):
     return vertices, indices
 
 
-def silhouette_mesh(args, staging=None):
+def figur(args, staging, tmp):
     if not 32 <= args.raster <= 140 or not math.isfinite(args.hoehe) or args.hoehe <= 0:
         raise ValueError("Specify a grid height of 32–140 and a positive physical height.")
     front, side = (load_mask(f, args.maske) for f in (args.front, args.seite))
@@ -134,8 +134,9 @@ def silhouette_mesh(args, staging=None):
         raise ValueError("The outlines produce ambiguous branches. Change the grid height or silhouette.")
     vertices = raw - np.array([(nx+1)/2, (ny+1)/2, raw[:,2].min()])
     vertices *= args.hoehe / vertices[:,2].max()
-    if staging is None:
-        return vertices, faces
+    data = tmp / "figur.npz"
+    np.savez(data, vertices=vertices, faces=faces)
+    run_blender("formstudie_blender.py", ["figur", staging, data])
     fit = {}
     for name, mask, axis in [("front", front, 0), ("seite", side, 1)]:
         # Supersample to avoid integer pixel bias on sloping or short edges.
@@ -151,14 +152,6 @@ def silhouette_mesh(args, staging=None):
               "front":str(args.front.resolve()),"seite":str(args.seite.resolve()),
               "querschnitt":"An ellipse for each contiguous span of width and depth"}
     (staging/"vorlagenvergleich.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    return vertices, faces
-
-
-def figur(args, staging, tmp):
-    vertices, faces = silhouette_mesh(args, staging)
-    data = tmp / "figur.npz"
-    np.savez(data, vertices=vertices, faces=faces)
-    run_blender("formstudie_blender.py", ["figur", staging, data])
 
 
 def example_masks(staging):
@@ -187,39 +180,39 @@ def example_masks(staging):
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="op", required=True)
-    sheets = sub.add_parser("vorlagen", help="Generate two practice silhouettes")
-    outlines = sub.add_parser("konturvergleich", help="Compare two aligned silhouettes")
-    outlines.add_argument("referenz", type=Path)
-    outlines.add_argument("kandidat", type=Path)
-    for option in ("--referenzmaske", "--kandidatmaske"):
-        outlines.add_argument(option, choices=["hell", "dunkel", "alpha"], default="alpha")
-    fig = sub.add_parser("figur", help="Build a figure from binary front and side silhouettes")
+    sheets = sub.add_parser("templates", aliases=["vorlagen"], help="Generate two practice silhouettes")
+    sheets.set_defaults(op="vorlagen")
+    outlines = sub.add_parser("compare-contours", aliases=["konturvergleich"], help="Compare two aligned silhouettes")
+    outlines.set_defaults(op="konturvergleich")
+    outlines.add_argument("referenz", metavar="reference", type=Path)
+    outlines.add_argument("kandidat", metavar="candidate", type=Path)
+    for option, legacy in (("--reference-mask", "--referenzmaske"), ("--candidate-mask", "--kandidatmaske")):
+        outlines.add_argument(option, legacy, dest=legacy[2:], value_aliases={"light":"hell", "dark":"dunkel"}, choices=["hell", "dunkel", "alpha"], default="alpha")
+    fig = sub.add_parser("figure", aliases=["figur"], help="Build a figure from binary front and side silhouettes")
+    fig.set_defaults(op="figur")
     fig.add_argument("--front", type=Path, required=True)
-    fig.add_argument("--seite", type=Path, required=True)
-    fig.add_argument("--maske", choices=["hell","dunkel","alpha"], default="hell")
-    fig.add_argument("--hoehe", type=float, required=True, help="Model height in metres")
-    fig.add_argument("--raster", type=int, default=80, help="Vertical sampling resolution (32–140)")
-    portrait = sub.add_parser("gesicht", help="Build an editable portrait from registered project references")
-    portrait.add_argument("plan", type=Path)
-    correction = sub.add_parser("gesicht-korrektur", help="Reproject the current sculpt in a saved portrait")
-    correction.add_argument("blend", type=Path)
-    correction.add_argument("--gesamt", action="store_true", help="Reproject the whole edited project sculpt")
-    dress = sub.add_parser("kleidung", help="Derive a fitted garment from part of the body surface")
+    fig.add_argument("--side", "--seite", dest="seite", type=Path, required=True)
+    fig.add_argument("--mask", "--maske", dest="maske", value_aliases={"light":"hell", "dark":"dunkel"}, choices=["hell","dunkel","alpha"], default="hell")
+    fig.add_argument("--height", "--hoehe", dest="hoehe", type=float, required=True, help="Model height in metres")
+    fig.add_argument("--grid", "--raster", dest="raster", type=int, default=80, help="Vertical sampling resolution (32–140)")
+    dress = sub.add_parser("garment", aliases=["kleidung"], help="Derive a fitted garment from part of the body surface")
+    dress.set_defaults(op="kleidung")
     dress.add_argument("blend", type=Path)
-    dress.add_argument("--koerper", required=True)
-    dress.add_argument("--unten", type=float, default=.50, help="Lower hem as a fraction of body height")
-    dress.add_argument("--oben", type=float, default=.63, help="Upper hem as a fraction of body height")
-    dress.add_argument("--abstand", type=float, default=.007, help="Clearance in metres")
-    dress.add_argument("--staerke", type=float, default=.002, help="Fabric thickness in metres")
-    prop = sub.add_parser("requisite", help="Turn a spool with a through-hole and beveled edges")
+    dress.add_argument("--body", "--koerper", dest="koerper", required=True)
+    dress.add_argument("--lower", "--unten", dest="unten", type=float, default=.50, help="Lower hem as a fraction of body height")
+    dress.add_argument("--upper", "--oben", dest="oben", type=float, default=.63, help="Upper hem as a fraction of body height")
+    dress.add_argument("--clearance", "--abstand", dest="abstand", type=float, default=.007, help="Clearance in metres")
+    dress.add_argument("--thickness", "--staerke", dest="staerke", type=float, default=.002, help="Fabric thickness in metres")
+    prop = sub.add_parser("prop", aliases=["requisite"], help="Turn a spool with a through-hole and beveled edges")
+    prop.set_defaults(op="requisite")
     prop.add_argument("--radius", type=float, default=.040, help="Outer radius in metres")
-    prop.add_argument("--hoehe", type=float, default=.095, help="Height in metres")
-    prop.add_argument("--bohrung", type=float, default=.010, help="Bore radius in metres")
-    prop.add_argument("--konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
-    for parser in (sheets,fig,dress,prop,outlines,portrait,correction):
-        parser.add_argument("--ausgabe", required=True)
+    prop.add_argument("--height", "--hoehe", dest="hoehe", type=float, default=.095, help="Height in metres")
+    prop.add_argument("--bore", "--bohrung", dest="bohrung", type=float, default=.010, help="Bore radius in metres")
+    prop.add_argument("--contour-error", "--konturfehler", dest="konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
+    for parser in (sheets,fig,dress,prop,outlines):
+        parser.add_argument("--output", "--ausgabe", dest="ausgabe", required=True)
     args = cli.parse_args()
     target = new_path(args.ausgabe)
     with tempfile.TemporaryDirectory(prefix="form-", dir=target.parent) as tmp:
@@ -237,13 +230,6 @@ def main():
             print(f"Overlap {report['iou']:.4f}, missing {report['fehlen_px']} px, extra {report['zusaetzlich_px']} px.")
         elif args.op == "figur":
             figur(args, staging, Path(tmp))
-        elif args.op == "gesicht":
-            from portrait import build_portrait
-            build_portrait(args.plan.resolve(strict=True), staging, Path(tmp))
-        elif args.op == "gesicht-korrektur":
-            from portrait import write_comparison
-            run_blender("portrait_blender.py", ["rebuild" if args.gesamt else "rerun", staging], args.blend)
-            write_comparison(staging)
         elif args.op == "kleidung":
             if not 0 <= args.unten < args.oben <= 1 or not 0 < args.staerke <= args.abstand:
                 raise ValueError("Choose hems with 0 <= --unten < --oben <= 1 and thickness with 0 < --staerke <= --abstand.")

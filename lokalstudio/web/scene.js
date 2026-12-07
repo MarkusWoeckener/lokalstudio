@@ -10,7 +10,8 @@ const zoom = document.querySelector("#zoom");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const query = new URLSearchParams(location.search);
 const model = query.get("model");
-const kit = !model && (query.get("scene")==="werkstatt" || query.has("bauplan"));
+const layoutFile = query.get("plan") ?? query.get("bauplan");
+const kit = !model && (["workshop","werkstatt"].includes(query.get("scene")) || layoutFile !== null);
 const interior = !model && !kit && query.get("scene")==="interior";
 const focus = !model && !kit && query.get("scene")==="focus";
 function describeScene(title, description) {
@@ -18,7 +19,7 @@ function describeScene(title, description) {
   canvas.setAttribute("aria-label", description);
 }
 if (model) describeScene("3D model", "View of the selected 3D model");
-else if (kit && query.has("bauplan")) describeScene("Custom building plan", "Scene from the selected building plan");
+else if (kit && layoutFile !== null) describeScene("Custom building plan", "Scene from the selected building plan");
 else if (kit) describeScene("Workshop by the window", "Workshop with a workbench, climbing plant, and wall hanging");
 else if (interior) describeScene("Reading room", "Reading room with a curtain, desk, books, plants, and glass pitcher");
 else if (focus) describeScene("Focus test", "Two test charts at different distances from the camera");
@@ -32,14 +33,14 @@ async function start() {
   const scene = new THREE.Scene();
   let plan;
   if(kit){
-    const src=new URL(query.get("bauplan")||"werkstatt.json",document.baseURI);
+    const src=new URL(layoutFile||"werkstatt.json",document.baseURI);
     if(src.origin!==location.origin)throw Error("Load the building plan from the local origin.");
     const response=await fetch(src);if(!response.ok)throw Error("Building plan not found.");plan=await response.json();
-    if (plan.titel && query.has("bauplan")) describeScene(plan.titel, plan.titel);
   }
   const world = kit ? await (await import("./bauteile.js")).partsWorld(scene,plan,query) :
     interior ? await (await import("./interior.js")).setupInterior(scene,query) :
     focus?(await import("./focus.js")).focusChart(scene):await setupWorld(scene, model);
+  if (kit && layoutFile !== null) describeScene(world.info, world.info);
   renderer.shadowMap.enabled=interior;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   if(interior){
@@ -62,7 +63,7 @@ async function start() {
       degrees=framing==="wide"?14:framing==="detail"?9:-15+(local-4)*12;
     }
     const detail = framing === "detail";
-    const drift = framing === "fahrt" ? 26 * Math.sin(seconds * 0.4) : 0;
+    const drift = (framing === "tracking" || framing === "fahrt") ? 26 * Math.sin(seconds * 0.4) : 0;
     const angle = THREE.MathUtils.degToRad(degrees + drift);
     const radius = (Number(query.get("radius")) || (detail ? 2.55 : 6.4)) / Number(zoom.value);
     const target = query.has("target")?new THREE.Vector3(...query.get("target").split(",").map(Number)):
@@ -251,7 +252,7 @@ start().catch(error => {
   const img=document.querySelector("#poster");
   const modelPoster=model?new URL(model,document.baseURI):null;
   if(modelPoster)modelPoster.pathname=modelPoster.pathname.replace(/\.glb$/i,".jpg");
-  const candidate=poster||(modelPoster?modelPoster.href:query.has("bauplan")||focus?null:kit?"werkstatt-poster.jpg":interior?"interior-poster.jpg":"waterwheel-poster.jpg");
+  const candidate=poster||(modelPoster?modelPoster.href:layoutFile !== null||focus?null:kit?"werkstatt-poster.jpg":interior?"interior-poster.jpg":"waterwheel-poster.jpg");
   if(candidate){
     const source=new URL(candidate,document.baseURI);
     if(source.origin===location.origin){

@@ -9,14 +9,19 @@ import sys
 import bmesh
 import bpy
 from mathutils import Matrix, Vector, kdtree
+from mathutils.bvhtree import BVHTree
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
 from mesh_normals import orient_faces
 from mesh_topology import optimize_static
 from model_surface import finish_model, finish_surface
 from profile_ledge import profile_ledge
 from profilpfad import build_sweep
+from assembly_lattice import revise_assembly
+from cloth_drape import drape
+from guide_hair import hairstyle
 
 
 def vec(value, size):
@@ -482,6 +487,89 @@ def corner_error(left, right, tolerance):
     return worst, failures, worst_angle
 
 
+def region_hit(graph, observer, target, direction, name, tolerance):
+    nearest = None
+    best_distance = (target - observer).length + tolerance
+    target_exists = False
+    for instance in graph.object_instances:
+        obj = instance.object
+        if obj.type != "MESH":
+            continue
+        matrix = instance.matrix_world
+        inverse = matrix.inverted()
+        start = inverse @ observer
+        local_ray = inverse.to_3x3() @ direction
+        scale = local_ray.length
+        local_ray.normalize()
+        target_face = -1
+        if obj.name == name:
+            band_start = inverse @ target - local_ray * (scale * tolerance)
+            found, _, _, index = obj.ray_cast(band_start, local_ray, distance=2 * scale * tolerance)
+            if found:
+                target_exists = True
+                target_face = index
+        found, point, _, index = obj.ray_cast(start, local_ray, distance=best_distance * scale)
+        if not found:
+            continue
+        mesh = obj.data
+
+        def contributes(face):
+            if face.index == target_face or face.normal.dot(local_ray) < 0:
+                return True
+            material = mesh.materials[face.material_index] if face.material_index < len(mesh.materials) else None
+            return material is not None and not material.use_backface_culling
+
+        if not contributes(mesh.polygons[index]):
+            # The nearest face is culled. Cast from the same origin against
+            # eligible faces so even adjacent sheets at large translations survive.
+            faces = [f for f in mesh.polygons if contributes(f)]
+            if not faces:
+                continue
+            tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [f.vertices[:] for f in faces])
+            point, _, slot, _ = tree.ray_cast(start, local_ray, best_distance * scale)
+            if point is None:
+                continue
+            index = faces[slot].index
+        world_point = matrix @ point
+        distance = (world_point - observer).dot(direction)
+        if distance <= best_distance:
+            # The inverse transpose preserves glTF's local front side for mirrored nodes.
+            normal = (inverse.to_3x3().transposed() @ mesh.polygons[index].normal).normalized()
+            nearest = obj.name, world_point, normal.dot(-direction)
+            best_distance = distance
+    return nearest, target_exists
+
+
+def check_region_views(views, names, tolerance):
+    if not isinstance(views, list) or not views:
+        raise ValueError("Supply at least one region view.")
+    graph = bpy.context.evaluated_depsgraph_get()
+    findings = []
+    for view in views:
+        region, name = view["region"], view["object"]
+        if not isinstance(region, str) or not region.strip() or name not in names:
+            raise ValueError("Each view needs a region label and a selected object.")
+        observer, target = (Vector(view[key]) for key in ("observer", "target"))
+        if any(len(v) != 3 or not all(map(math.isfinite, v)) for v in (observer, target)):
+            raise ValueError("Observer and target must have three finite world coordinates.")
+        ray = target - observer
+        if ray.length <= tolerance:
+            raise ValueError("Observer and target must be farther apart than tolerance.")
+        direction = ray.normalized()
+        hit, target_exists = region_hit(graph, observer, target, direction, name, tolerance)
+        row = dict(region=region, object=name, observer=list(observer), target=list(target),
+                   direction=list(direction), finding="missed")
+        if hit:
+            hit_name, point, cosine = hit
+            row.update(hit_object=hit_name, hit_point=list(point))
+            if hit_name == name and (point - target).length <= tolerance:
+                row.update(facing_cosine=cosine, finding="front" if cosine > 1e-6 else "back")
+            elif target_exists:
+                row["finding"] = "occluded"
+        findings.append(row)
+    return findings
+
+
 def check_glb(plan, dest):
     names = plan["objekte"]
     tol = plan["toleranz"]
@@ -544,19 +632,25 @@ def check_glb(plan, dest):
                 ursprungsabstand=origin,
             )
         )
-    return dict(
+    result = dict(
         bestanden=not (missing or extra) and all(r["bestanden"] for r in findings),
         fehlend=missing,
         zusaetzlich=extra,
         pruefung=findings,
     )
+    if "region_views" in plan:
+        result["region_views"] = check_region_views(plan["region_views"], names, tol)
+        result["bestanden"] &= all(row["finding"] == "front" for row in result["region_views"])
+    return result
 
 
 cmd, directory = sys.argv[sys.argv.index("--") + 1 :]
 dest = Path(directory)
-plan = json.loads((dest / "auftrag.json").read_text("utf8"))
-report = {"querschnitte": build, "profilkante": profile_ledge, "profilpfad": build_sweep,
-          "griff": grip, "falten": folds, "rueckimport": check_glb}[cmd](plan, dest)
+record = json.loads((dest / "auftrag.json").read_text("utf8"))
+plan = plan_fields(plan_fields(record, "build_record"), cmd)
+report = {"querschnitte": build, "profilkante": profile_ledge, "profilpfad": build_sweep, "baugruppe": revise_assembly,
+          "griff": grip, "falten": folds, "drape": drape, "frisur": hairstyle,
+          "rueckimport": check_glb}[cmd](plan, dest)
 (dest / "befund.json").write_text(
     json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf8"
 )

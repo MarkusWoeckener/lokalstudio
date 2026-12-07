@@ -2,8 +2,11 @@ import fnmatch, json, sys, time
 from pathlib import Path
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plan_fields import plan_fields
+
 p, out = map(Path, sys.argv[-2:])
-cfg = json.loads(p.read_text("utf-8-sig"))
+cfg = plan_fields(json.loads(p.read_text("utf-8-sig")), 'lighting')
 s = bpy.context.scene
 report = []
 original = {o.name: o.hide_render for o in s.objects}

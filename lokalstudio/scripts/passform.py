@@ -1,5 +1,6 @@
 """Fit existing meshes to registered views or fit a separately supplied garment."""
 
+from plan_fields import plan_fields
 import argparse
 import json
 from pathlib import Path
@@ -11,9 +12,9 @@ from filmjournal import digest
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("szene", type=Path)
-    p.add_argument("rezept", type=Path)
-    p.add_argument("ausgabe")
+    p.add_argument("szene", metavar="scene", type=Path)
+    p.add_argument("rezept", metavar="recipe", type=Path)
+    p.add_argument("ausgabe", metavar="output")
     args = p.parse_args()
     target = new_path(args.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
@@ -21,7 +22,7 @@ def main():
         stage.mkdir()
         run_blender("passform_blender.py", [args.rezept.resolve(strict=True), stage], args.szene)
         result = json.loads((stage / "bericht.json").read_text("utf8"))
-        recipe = json.loads(args.rezept.read_text("utf-8-sig"))
+        recipe = plan_fields(json.loads(args.rezept.read_text("utf-8-sig")), 'fit')
         sources = {"szene": args.szene, "rezept": args.rezept}
         sources.update({name: args.rezept.parent / rel for name, rel in recipe.get("kameras", {}).items()})
         cloth = recipe.get("kleidung", {}).get("datei")

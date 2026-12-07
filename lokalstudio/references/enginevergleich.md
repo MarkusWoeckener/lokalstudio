@@ -36,6 +36,16 @@ Der Kontaktton entsteht lokal per Synthese und liegt als WAV und als Tonspur im 
 
 [Ausgangsbild](examples/engine-check/before.png) · [Endfassung](examples/engine-check/after.png) · [GLB vorher](examples/engine-check/before.glb) · [GLB nachher](examples/engine-check/after.glb) · [Messwerte, Kamera und Dateiprüfsummen](examples/engine-check/inspection.json)
 
+## Einen gemeldeten Spielerweg wiederholen
+
+Speichere die Unreal-Karte und den Projektstand einschließlich seiner Assets. Der Ablauf braucht Windows, das Python Editor Script Plugin, einen lokalen Spieler und eine Spielfigur, die Bewegungseingaben verarbeitet. Übernimm Spielmodus, Kameraeinstellungen, Auflösung und Beleuchtung aus der Fehlermeldung.
+
+1. Kopiere die [Routendatei](examples/gameplay-route/route.json). Trage unter `map` das Kartenpaket und unter `start` den Ursprung der Spielfigur in Weltzentimetern ein. `look` enthält Nick- und Gierwinkel des Controllers in Grad. Jeder Abschnitt hält den Bewegungsvektor `move` in Weltachsen (Länge 0 bis 1) und die Blickrichtung für `frames` Spielbilder. Für eine Pause ist der Vektor null. Erfasse bei Bedarf den Rückweg mit seiner eigenen Blickrichtung.
+2. Starte die Aufnahme mit `unreal_route.py` und dem tatsächlichen Revisionsstand. Die Spielfigur durchläuft die Strecke mit ihrer eigenen Beschleunigung und Kollision. Der separate Spielprozess rendert auf einem geprüften, nicht angezeigten Desktop. Merke dir die Bildnummer des Fehlers. Wiederhole nach der Korrektur dieselbe Route und Auflösung in einem neuen Ausgabeordner.
+3. Rufe `compare_routes.py` für beide Ordner mit `--frame` und der Fehlerbildnummer auf. Das Werkzeug prüft Bildhashes, Positionen von Figur und Kamera (1 cm), Drehung und Sichtfeld (0,1°) sowie die effektive Projektion. Bleibt die Figur während eines Bewegungsabschnitts stehen, meldet der Vergleich den betroffenen Abschnitt. Es erzeugt ein Vergleichsbild und ein Video des gesamten Wegs mit dem Ausgangszustand links. Beurteile daran den gemeldeten Fehler. [Vollständige Befehle](en/enginevergleich.md#replay-a-reported-gameplay-route)
+
+Im Beispiel bleibt die rote Platte an beiden Endpunkten und in der Editoransicht unsichtbar. Im Spiel war sie vor der Korrektur auf Hin- und Rückweg sichtbar. Die Aufnahme nennt für jedes Bild die Spielerposition, Spielzeit, aktive Kamera und Blickrichtung. [Bild 7](examples/gameplay-route/checkpoint-00007.png) · [Vergleichsfilm](examples/gameplay-route/comparison.mp4) · [Editoransicht](examples/gameplay-route/editor.png)
+
 ## Messung
 
 `engine_verify.py` verwendet Pillow und NumPy. Für die mitgelieferte Studie prüft es alle 48 PNGs und decodiert anschließend jeden Film. Es misst die Handbewegung, die Bildruhe während des Kontakts, die Verschiebung der goldenen Kugel, die Kamerareaktion am unbewegten Kopf der linken Figur und den Wechsel auf die zweite Kamera. Einige Pixel können in Unreal trotz ruhender Figuren zwischen Einzelbildern durch die Bildberechnung wechseln. Die Abnahme gestattet höchstens 25 von 230.400 Pixeln mit einer Kanalabweichung über acht Stufen während der Kontaktpause. Der Test ist auf diese Studie abgestimmt.

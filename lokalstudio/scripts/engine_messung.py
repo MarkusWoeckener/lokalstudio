@@ -1,5 +1,6 @@
 """Check measurement points and limits in engine captures."""
 
+from plan_fields import plan_fields
 import argparse
 from collections import defaultdict
 import hashlib
@@ -137,11 +138,11 @@ def measure(frames, rule):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("rezept", type=Path)
-    p.add_argument("bericht")
+    p.add_argument("rezept", metavar="recipe", type=Path)
+    p.add_argument("bericht", metavar="report")
     args = p.parse_args()
     out = new_path(args.bericht)
-    recipe = json.loads(args.rezept.read_text("utf-8-sig"))
+    recipe = plan_fields(json.loads(args.rezept.read_text("utf-8-sig")), 'capture')
     if not recipe["regeln"]:
         p.error("Provide at least one rule.")
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:

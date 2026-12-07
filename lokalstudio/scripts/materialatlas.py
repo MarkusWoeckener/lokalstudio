@@ -108,7 +108,7 @@ def generate(args, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("ausgabe")
+    p.add_argument("ausgabe", metavar="output")
     p.add_argument("--seed", type=int, default=137)
     a = p.parse_args()
     target = new_path(a.ausgabe)

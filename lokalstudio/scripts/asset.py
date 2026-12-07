@@ -143,7 +143,7 @@ parser.add_argument("folder", type=Path)
 parser.add_argument("--prefix", action="append", default=[])
 parser.add_argument("--glb", action="store_true")
 parser.add_argument("--views", action="store_true")
-parser.add_argument("--bildraum", type=float, nargs=6, help="Shared world-space bounds for comparing construction stages.")
+parser.add_argument("--view-bounds", "--bildraum", dest="bildraum", type=float, nargs=6, help="Shared world-space bounds for comparing construction stages.")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH" and
            (not args.prefix or obj.name.startswith(tuple(args.prefix)))]
