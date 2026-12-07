@@ -1,0 +1,6 @@
+{"finding": "Repeat of round 2 (lip.json): the same upper-lip finding (upper lip ~3.5 mm behind the reference's straight plane in profile, lower lip ~3.4 mm behind), now marked symmetric because round 2's anchors landed 4-7 mm off the midline and produced a one-sided ridge and notch beside the philtrum. The middle upper-lip point that created the knob above the seam is dropped; the two remaining upper-lip points (below the subnasale, above the seam) carry the plane, with a slightly larger reach (13 mm) for a smoother falloff.",
+ "corrections": [
+  {"region": "upper_lip", "view": "profile", "model": [0.181, 0.700], "reference": [0.169, 0.700], "symmetric": true, "radius_m": 0.013},
+  {"region": "upper_lip", "view": "profile", "model": [0.179, 0.740], "reference": [0.165, 0.740], "symmetric": true, "radius_m": 0.013},
+  {"region": "lower_lip", "view": "profile", "model": [0.184, 0.775], "reference": [0.171, 0.775], "symmetric": true}
+ ]}

@@ -1,0 +1,7 @@
+{"finding": "Upper lip: in the profile the upper lip sits about 6-7 px (of 512, ~3.5 mm) behind the reference, dips just under the subnasale and bulges at mid-lip instead of forming the reference's straight, near-vertical plane (reference edge x 0.164-0.166 from y 0.67 to 0.74). The lower lip sits about 6.5 px behind; in the reference it is set back only slightly (x ~0.168-0.170) under the upper lip. Three upper-lip points (below the subnasale, mid-lip bulge, above the seam) are moved onto the reference plane and the lower lip is moved forward to keep the small step at the seam. Points are marked just inside the sculpt outline at the measured rows. Seam height already matches (y 0.753).",
+ "corrections": [
+  {"region": "upper_lip", "view": "profile", "model": [0.181, 0.700], "reference": [0.169, 0.700]},
+  {"region": "upper_lip", "view": "profile", "model": [0.175, 0.725], "reference": [0.167, 0.725]},
+  {"region": "upper_lip", "view": "profile", "model": [0.179, 0.740], "reference": [0.165, 0.740]},
+  {"region": "lower_lip", "view": "profile", "model": [0.184, 0.775], "reference": [0.171, 0.775]}
+ ]}

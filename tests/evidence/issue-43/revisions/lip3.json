@@ -1,0 +1,7 @@
+{"finding": "Upper lip (repeat with the updated skill, where profile lip corrections act on the facial midline with a 2.5x wider reach across the face). In profile the upper lip sits ~3.5 mm behind the reference's straight, near-vertical plane (reference edge x 0.164-0.166 from y 0.67 to 0.74), dips under the subnasale (model x 0.178 at y 0.69-0.705) and bulges at mid-lip (model x 0.172 at y 0.725); the lower lip sits ~3.4 mm behind (reference x ~0.168-0.171). Three upper-lip points take each row onto the reference plane, so the mid-lip bulge moves less than the rows above and below it, and the lower lip moves forward to keep the small step at the seam. No symmetric flag: the skill now centres these on the midline. Seam height already matches (y 0.753).",
+ "corrections": [
+  {"region": "upper_lip", "view": "profile", "model": [0.181, 0.700], "reference": [0.169, 0.700]},
+  {"region": "upper_lip", "view": "profile", "model": [0.175, 0.725], "reference": [0.167, 0.725]},
+  {"region": "upper_lip", "view": "profile", "model": [0.179, 0.740], "reference": [0.165, 0.740]},
+  {"region": "lower_lip", "view": "profile", "model": [0.184, 0.775], "reference": [0.171, 0.775]}
+ ]}
