@@ -22,23 +22,49 @@ Two silhouettes determine only a rough body shape. They do not resolve musculatu
 
 ## Model a face from project references
 
-For a new static portrait, start in its project folder. Use the person's front view for widths, the profile for the nose and lip projection, and the oblique view to check the turn of the cheeks and jaw. Record which features are visible and where occlusion, perspective or expression make the depth uncertain. The [scan study below](#sculpt-and-retopologize-a-static-portrait) illustrates how to inspect the result.
+For a new static portrait, start in its project folder. Use the person's front view for widths, the profile for the nose and lip projection, and the oblique view to check the turn of the cheeks and jaw. Record which features are visible and where occlusion, perspective or expression make the depth uncertain. Every stage below runs through the skill's commands; do not write project scripts to move the mesh. Show each comparison in chat and run the [multi-view fidelity review](abnahme.md#review-a-model-against-its-references) on it. The [scan study below](#sculpt-and-retopologize-a-static-portrait) illustrates how to inspect the result.
 
 1. Split a sheet into front, profile and oblique images. Register the crown, eye line and base. Use the same physical extent in each view. The profile faces left. A positive oblique angle shows the nose pointing left, with 0° at the front and 90° at the left-facing profile. Reflect a right-facing **profile** and its mask before measuring it. Preserve the handedness of the other views. For perspective photographs, align the cameras first or record the orthographic approximation.
 2. Write a project JSON plan. Supply `front`, `profile` and `oblique` as objects such as `{"image":"front.png"}` for a transparent cutout or `{"image":"front.jpg","mask":"front-mask.png"}` for an opaque photograph with a white-on-black silhouette. Paths are relative to the plan. Add the subject's `height_m` (mark an assumed scale), signed `oblique_degrees`, and an `evidence` object with observations under `nose`, `lips`, `cheeks` and `uncertain_depth`.
-3. In `landmarks`, give each named point as **[frontal horizontal position, profile horizontal position, height above base]**. Measure within the tight silhouette rectangle of each image. Left and bottom are 0, right and top are 1. For example, a tip 122 pixels across a 240-pixel front silhouette, 8 pixels across a 215-pixel profile silhouette, and 109 pixels above a 300-pixel baseline is `"nose_tip": [0.508, 0.037, 0.363]`. Measure the actual subject for every entry. Use `nose_root`, `nose_tip`, `nose_wing`, `mouth_corner`, `lip_seam`, `cheek`, `eye_inner`, `eye_outer` and `chin`. For bilateral points use the side on the **right in the frontal image**. The fitter reflects them about the midline. Mark inferred depths explicitly. Supply `upper_lid` and `lower_lid` together at the pupil for the observed lid opening, and `upper_lip` and `lower_lip` for central lip fullness.
-4. Run the build, inspect `comparison.jpg` and compare front, profile and oblique in each row. Check the nose width and tip, lip line and cheek turn. If likeness is weak, revise the measured points or sculpt the project mesh in Blender. For a change of the overall fit, rebuild to a fresh directory.
+3. In `landmarks`, give each named point as **[frontal horizontal position, profile horizontal position, height above base]**. Measure within the tight silhouette rectangle of each image. Left and bottom are 0, right and top are 1. For example, a tip 122 pixels across a 240-pixel front silhouette, 8 pixels across a 215-pixel profile silhouette, and 109 pixels above a 300-pixel baseline is `"nose_tip": [0.508, 0.037, 0.363]`. Measure the actual subject for every entry. Use `nose_root`, `nose_tip`, `nose_wing`, `mouth_corner`, `lip_seam`, `cheek`, `eye_inner`, `eye_outer` and `chin`. For bilateral points use the side on the **right in the frontal image**. The fitter reflects them about the midline. Mark inferred depths explicitly. Supply `upper_lid` and `lower_lid` together at the pupil for the observed lid opening; equal heights keep the eyes closed. Supply `upper_lip` and `lower_lip` at the centre of each lip for its fullness, or at the inner lip edges for an open mouth. The build rejects a landmark that lies outside the subject in the front or profile view.
+4. Run the build and inspect `comparison.jpg`. Each row compares front, profile and oblique for one stage.
 
 ```powershell
-python "$skill/scripts/formstudie.py" gesicht portrait.json --ausgabe portrait-build
-python "$skill/scripts/formstudie.py" gesicht-korrektur portrait-build/portrait.blend --ausgabe portrait-recheck
+python "$skill/scripts/run_tool.py" shape-study face portrait.json --output portrait-build
 ```
 
-The build starts with elliptical sections of the measured silhouettes and adapts the licensed anatomical template to the project. The scene contains the blockout, editable project sculpt, base cage, baked Multires target, matched cameras and packed reference images. The comparison uses one camera per view for every stage. The outline overlap in `portrait.json` measures silhouettes. Judge facial depth on the untextured renders.
+The build starts with elliptical sections of the measured silhouettes, adapts the licensed anatomical template to the landmarks, and then refines the sculpt and cage together until their outlines follow all three references. `refinement.silhouettes` in `portrait.json` reports the mean outline error of each view before and after. `uncertain_outline` lists the bands the template cannot follow, with the view, image rows, distance and a region hint. Hair, a beard, a collar or a cast edge typically appear there. Name them as uncertain in your reply instead of treating the outline as resolved. Set `"refine": false` to skip the outline refinement. The scene contains the blockout, editable project sculpt, base cage, baked Multires target, matched cameras and packed reference images. Judge facial depth on the untextured renders.
 
-On the target, set Multires to level 0 to select the eye and lip rim groups in Edit Mode. On the transfer mesh, select **Upper lip witnesses**. Disabling its second Shrinkwrap pass reproduces the hit on the opposite lip. Re-enabling it restricts those vertices to their intended upper-lip surface. Save a project copy after editing the sculpt locally, keeping vertex order and topology. Run `gesicht-korrektur` on that copy. It refreshes the patch from the current sculpt and rebakes the witness vertices. Compare wrong-side and corrected distances, and check how far vertices outside the patch moved. A new output directory preserves the previous model and measurements.
+### Correct the likeness of any region
 
-For broader sculpt revisions, save the edited project scene and run the same correction command with `--gesamt`. It rebuilds the complete transfer from that scene’s sculpt onto its current base cage and locates the lip patch again. Use the local correction for edits confined to the witness patch.
+Turn each finding from the review or the user into a correction of the region it concerns: `forehead`, `brow`, `eye`, `nose`, `cheek`, `upper_lip`, `lower_lip`, `mouth`, `chin`, `jaw`, `ear`, `cranium` or `neck`. Choose the view that resolves it, for example the profile for nose projection, the front for cheek width or the oblique for the turn of the jaw. In the matched pair, mark the feature on `sculpt-<view>.png` as `model` and the same feature on `reference-<view>.png` as `reference`. Both are `[x, y]` fractions of the 512-pixel image from its top left corner. Add `"symmetric": true` to apply the change to both sides of the face, or `radius_m` to override the region's default reach.
+
+```json
+{"finding": "The nose tip sits too high and does not project enough.",
+ "corrections": [{"region": "nose", "view": "profile", "model": [0.088, 0.619], "reference": [0.076, 0.627]}]}
+```
+
+```powershell
+python "$skill/scripts/run_tool.py" shape-study face-revise portrait-build/portrait.blend --revision nose.json --output portrait-nose
+```
+
+The command moves the sculpt, cage and transfer helpers together with a smooth falloff that ends at the region's reach, so each marked point arrives at its reference point. It then transfers only the changed part of the sculpt to the target again. `portrait.json` lists each correction with its displacement and reach, the outline error of every view before and after, the largest target change inside the region and the largest change outside it. The outside value should stay near zero. Put several corrections from one round into the same file. Show the new comparison and repeat the review until the critics accept the same revision. The same `corrections` list can also go into the build plan.
+
+### Guard the narrow contacts
+
+Wherever two sculpt surfaces nearly touch, a nearest-surface projection can land on the wrong one. The transfer locates these contacts from the named loops on the cage: upper and lower lip at `Mouth - lip rim`, and the upper and lower lid of each eye at `Eye L - rim` and `Eye R - rim`. Each guarded side gets its own source patch (`Portrait source - … only`), a witness group on the transfer mesh and a second Shrinkwrap pass. `projection.guarded` in `portrait.json` reports for every side how many witness vertices the unrestricted pass sent to the opposing surface, how far they missed, and their distance to the intended surface after the restriction. `projection.unguarded` names each side without a resolvable contact and the reason, for example an open eye whose lids do not meet.
+
+On the target, set Multires to level 0 to select the eye and lip rim groups in Edit Mode. On the transfer mesh, select a witness group such as **Upper lip witnesses** or **Eye L - upper lid witnesses**. Disabling its constrain pass reproduces the hit on the opposing surface. Re-enabling it restricts those vertices to their intended surface.
+
+### Transfer an edited sculpt again
+
+After sculpting the project mesh in Blender anywhere on the face, save a project copy without changing its vertex order or topology and run the correction command on it:
+
+```powershell
+python "$skill/scripts/run_tool.py" shape-study face-correction portrait-build/portrait.blend --output portrait-recheck
+```
+
+It compares the sculpt with its shape at the last transfer, projects only the target vertices near the edited area, and refreshes every guarded patch. The report gives the number of edited sculpt vertices, the reprojected target vertices, the largest change inside that area and outside it. After remeshing the sculpt, or when the edit changes the overall form, add `--full` to rebuild the complete transfer onto the current base cage. A new output directory preserves the previous model and measurements.
 
 ## Sculpt and retopologize a static portrait
 

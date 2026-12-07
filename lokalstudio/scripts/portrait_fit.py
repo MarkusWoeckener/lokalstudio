@@ -373,7 +373,7 @@ def trim_mesh(mesh, plane_co, plane_no):
 
 
 def build(plan, blockout_path):
-    """Return independent, co-registered blockout, dense sculpt and editable cage."""
+    """Return independent, co-registered blockout, dense sculpt, editable cage and fitted landmarks."""
     fit, markers, cut_neck, rear_cut = fitted_coordinates(plan)
     with np.load(blockout_path, allow_pickle=False) as figure:
         block = make_mesh("Blockout", figure["vertices"], figure["faces"])
@@ -419,4 +419,4 @@ def build(plan, blockout_path):
     bpy.data.meshes.remove(old)
     for template in (reference, cage):
         bpy.data.objects.remove(template)
-    return block, sculpt, target
+    return block, sculpt, target, {name: [float(v) for v in point] for name, point in markers.items()}

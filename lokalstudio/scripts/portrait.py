@@ -1,4 +1,4 @@
-"""Register a project's portrait references and run its Blender face study."""
+"""Register a project's portrait references, then build, revise or reproject its editable portrait."""
 import json
 import math
 from pathlib import Path
@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from portrait_regions import REGIONS
 from studio import run_blender
 
 
@@ -56,7 +57,71 @@ def read_plan(path):
     for feature in ("nose", "lips", "cheeks", "uncertain_depth"):
         if not isinstance(plan.get("evidence", {}).get(feature), str) or not plan["evidence"][feature].strip():
             raise ValueError(f"Record the project's reference observation for {feature}.")
+    if not isinstance(plan.get("refine", True), bool):
+        raise ValueError("Set refine to true or false.")
+    check_landmarks(plan["landmarks"])
+    plan["corrections"] = check_corrections(plan.get("corrections", []))
     return plan
+
+
+def check_landmarks(landmarks):
+    for name, value in landmarks.items():
+        if (not isinstance(value, list) or len(value) != 3
+                or not all(type(v) in (float, int) and math.isfinite(v) and 0 <= v <= 1 for v in value)):
+            raise ValueError(f"Landmark {name} needs [front x, profile x, height], each between 0 and 1 "
+                             "of the tight silhouette rectangle.")
+
+
+def check_on_silhouettes(landmarks, front, profile, tolerance=.03):
+    """Reject a landmark whose front or profile position falls outside the subject."""
+    outside = []
+    for name, (front_x, profile_x, height) in landmarks.items():
+        for label, mask, x in (("front", front, front_x), ("profile", profile, profile_x)):
+            pixels = np.asarray(mask) >= 128
+            row = min(pixels.shape[0] - 1, max(0, round((1 - height) * (pixels.shape[0] - 1))))
+            reach = max(1, round(tolerance * pixels.shape[1]))
+            column = round(x * (pixels.shape[1] - 1))
+            band = pixels[max(0, row - reach):row + reach + 1, max(0, column - reach):column + reach + 1]
+            if not band.any():
+                outside.append(f"{name} ({label})")
+    if outside:
+        raise ValueError("These landmarks fall outside the registered silhouette: " + ", ".join(outside)
+                         + ". Measure them inside the tight silhouette rectangle of each view.")
+
+
+def check_corrections(corrections):
+    """Validate matched view points, given as fractions of the 512-pixel comparison images."""
+    if not isinstance(corrections, list):
+        raise ValueError("Give corrections as a list.")
+    for number, item in enumerate(corrections, 1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Correction {number} must be an object.")
+        if item.get("region") not in REGIONS:
+            raise ValueError(f"Correction {number}: choose region from " + ", ".join(REGIONS) + ".")
+        if item.get("view") not in VIEWS:
+            raise ValueError(f"Correction {number}: choose view from front, profile or oblique.")
+        for key in ("model", "reference"):
+            point = item.get(key)
+            if (not isinstance(point, list) or len(point) != 2
+                    or not all(type(v) in (float, int) and math.isfinite(v) and 0 <= v <= 1 for v in point)):
+                raise ValueError(f"Correction {number}: {key} needs [x, y] as fractions of the matched image, "
+                                 "measured from its top left corner.")
+        radius = item.get("radius_m")
+        if radius is not None and (type(radius) not in (float, int) or not 0 < radius < 1):
+            raise ValueError(f"Correction {number}: radius_m must be a positive distance in metres.")
+        if not isinstance(item.get("symmetric", False), bool):
+            raise ValueError(f"Correction {number}: symmetric must be true or false.")
+    return corrections
+
+
+def read_revision(path):
+    revision = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(revision, dict) or not isinstance(revision.get("finding"), str) or not revision["finding"].strip():
+        raise ValueError("Record the user's finding in the revision.")
+    if not revision.get("corrections"):
+        raise ValueError("A revision needs at least one correction.")
+    check_corrections(revision["corrections"])
+    return revision
 
 
 def comparison(output):
@@ -93,6 +158,7 @@ def build_portrait(path, output, scratch):
 
     plan = read_plan(path)
     views = {name: read_view(path.parent, plan[name]) for name in VIEWS}
+    check_on_silhouettes(plan["landmarks"], views["front"][1], views["profile"][1])
     # One pixels/metre scale for all stages. Each reference spans the specified crown-to-base height.
     widest = max(mask.width / mask.height for _, mask in views.values())
     span = max(1.0, widest) * 1.08
@@ -115,6 +181,17 @@ def build_portrait(path, output, scratch):
     registered = scratch / "registered.json"
     registered.write_text(json.dumps(plan), encoding="utf-8")
     run_blender("portrait_blender.py", ["build", output, registered, blockout])
+    write_comparison(output)
+
+
+def revise_portrait(blend, revision_path, output):
+    read_revision(revision_path)
+    run_blender("portrait_blender.py", ["revise", output, revision_path], blend)
+    write_comparison(output)
+
+
+def correct_portrait(blend, output, *, full=False):
+    run_blender("portrait_blender.py", ["rebuild" if full else "rerun", output], blend)
     write_comparison(output)
 
 

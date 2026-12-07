@@ -15,7 +15,7 @@ Open the folder containing your models, photos, image sequences or recordings. W
 
 - `run_tool.py model-plan` records sources, assumptions and target dimensions, then checks the dimensions on the finished Blender model.
 - `run_tool.py model-builder` builds forms from cross sections, aligns props by their grips and checks GLB reimports.
-- `run_tool.py shape-study` builds a base form from two aligned silhouettes. `run_tool.py fit` fits an existing mesh to specified views.
+- `run_tool.py shape-study` builds a base form from two aligned silhouettes, and with `face`, `face-revise` and `face-correction` builds, corrects and reprojects an editable portrait from three reference views. `run_tool.py fit` fits an existing mesh to specified views.
 - `run_tool.py photo-camera` aligns a Blender camera using points identified in the photo and on the model. Independent control points check the alignment.
 - `run_tool.py photo-mask` and `run_tool.py photo-contour` extract the visible silhouette of selected parts and measure the distance to the corresponding photo edge.
 - `studio.py asset` measures model geometry and can export a GLB and inspection views.

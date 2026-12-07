@@ -1,4 +1,4 @@
-"""Build a figure from two aligned silhouettes, create a fitted garment or turn a prop on a lathe."""
+"""Build a figure from two aligned silhouettes, model and revise a portrait, create a fitted garment or turn a prop on a lathe."""
 from cli_help import ArgumentParser
 import itertools
 import json
@@ -91,7 +91,8 @@ def surface_net(field):
     return vertices, indices
 
 
-def figur(args, staging, tmp):
+def silhouette_mesh(args, staging=None):
+    """Intersect elliptical sections of a front and side silhouette. With staging, also record the fit."""
     if not 32 <= args.raster <= 140 or not math.isfinite(args.hoehe) or args.hoehe <= 0:
         raise ValueError("Specify a grid height of 32–140 and a positive physical height.")
     front, side = (load_mask(f, args.maske) for f in (args.front, args.seite))
@@ -134,9 +135,8 @@ def figur(args, staging, tmp):
         raise ValueError("The outlines produce ambiguous branches. Change the grid height or silhouette.")
     vertices = raw - np.array([(nx+1)/2, (ny+1)/2, raw[:,2].min()])
     vertices *= args.hoehe / vertices[:,2].max()
-    data = tmp / "figur.npz"
-    np.savez(data, vertices=vertices, faces=faces)
-    run_blender("formstudie_blender.py", ["figur", staging, data])
+    if staging is None:
+        return vertices, faces
     fit = {}
     for name, mask, axis in [("front", front, 0), ("seite", side, 1)]:
         # Supersample to avoid integer pixel bias on sloping or short edges.
@@ -152,6 +152,14 @@ def figur(args, staging, tmp):
               "front":str(args.front.resolve()),"seite":str(args.seite.resolve()),
               "querschnitt":"An ellipse for each contiguous span of width and depth"}
     (staging/"vorlagenvergleich.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return vertices, faces
+
+
+def figur(args, staging, tmp):
+    vertices, faces = silhouette_mesh(args, staging)
+    data = tmp / "figur.npz"
+    np.savez(data, vertices=vertices, faces=faces)
+    run_blender("formstudie_blender.py", ["figur", staging, data])
 
 
 def example_masks(staging):
@@ -197,6 +205,19 @@ def main():
     fig.add_argument("--mask", "--maske", dest="maske", value_aliases={"light":"hell", "dark":"dunkel"}, choices=["hell","dunkel","alpha"], default="hell")
     fig.add_argument("--height", "--hoehe", dest="hoehe", type=float, required=True, help="Model height in metres")
     fig.add_argument("--grid", "--raster", dest="raster", type=int, default=80, help="Vertical sampling resolution (32–140)")
+    face = sub.add_parser("face", aliases=["gesicht"], help="Build and refine an editable portrait from registered project references")
+    face.set_defaults(op="gesicht")
+    face.add_argument("plan", type=Path)
+    revise = sub.add_parser("face-revise", help="Correct the likeness of any facial region in a saved portrait from matched view points")
+    revise.set_defaults(op="face-revise")
+    revise.add_argument("blend", type=Path)
+    revise.add_argument("--revision", type=Path, required=True, help="JSON file with the finding and its view corrections")
+    correction = sub.add_parser("face-correction", aliases=["gesicht-korrektur"],
+                                help="Transfer the current sculpt of a saved portrait to its target again")
+    correction.set_defaults(op="gesicht-korrektur")
+    correction.add_argument("blend", type=Path)
+    correction.add_argument("--full", "--gesamt", dest="gesamt", action="store_true",
+                            help="Rebuild the complete transfer instead of the changed regions")
     dress = sub.add_parser("garment", aliases=["kleidung"], help="Derive a fitted garment from part of the body surface")
     dress.set_defaults(op="kleidung")
     dress.add_argument("blend", type=Path)
@@ -211,7 +232,7 @@ def main():
     prop.add_argument("--height", "--hoehe", dest="hoehe", type=float, default=.095, help="Height in metres")
     prop.add_argument("--bore", "--bohrung", dest="bohrung", type=float, default=.010, help="Bore radius in metres")
     prop.add_argument("--contour-error", "--konturfehler", dest="konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
-    for parser in (sheets,fig,dress,prop,outlines):
+    for parser in (sheets,fig,dress,prop,outlines,face,revise,correction):
         parser.add_argument("--output", "--ausgabe", dest="ausgabe", required=True)
     args = cli.parse_args()
     target = new_path(args.ausgabe)
@@ -230,6 +251,15 @@ def main():
             print(f"Overlap {report['iou']:.4f}, missing {report['fehlen_px']} px, extra {report['zusaetzlich_px']} px.")
         elif args.op == "figur":
             figur(args, staging, Path(tmp))
+        elif args.op == "gesicht":
+            from portrait import build_portrait
+            build_portrait(args.plan.resolve(strict=True), staging, Path(tmp))
+        elif args.op == "face-revise":
+            from portrait import revise_portrait
+            revise_portrait(args.blend.resolve(strict=True), args.revision.resolve(strict=True), staging)
+        elif args.op == "gesicht-korrektur":
+            from portrait import correct_portrait
+            correct_portrait(args.blend.resolve(strict=True), staging, full=args.gesamt)
         elif args.op == "kleidung":
             if not 0 <= args.unten < args.oben <= 1 or not 0 < args.staerke <= args.abstand:
                 raise ValueError("Choose hems with 0 <= --unten < --oben <= 1 and thickness with 0 < --staerke <= --abstand.")

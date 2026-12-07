@@ -1,4 +1,4 @@
-"""Build or reproject a portrait in a separate Blender process."""
+"""Build, refine, revise or reproject a portrait in a separate Blender process."""
 import hashlib
 import json
 import math
@@ -6,20 +6,24 @@ from pathlib import Path
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mesh_topology import preserve_deformation
 from portrait_fit import build
-from portrait_transfer import transfer, rerun, rebuild
+from portrait_refine import (VIEWS, apply_field, correction_field, frames, mask_edges, reference_mask,
+                             refine_silhouettes, mesh_edges, world_points, _outline_error)
+from portrait_transfer import _mm_per_unit, _snapshot, _coords, rebuild, retransfer, transfer
 
 
 ANGLES = {"front": 0, "profile": 90}
+LOOPS = ("Eye L - rim", "Eye R - rim", "Mouth - lip rim")
 
 
 def check_loops(target):
     counts = {}
-    for name in ("Eye L - rim", "Eye R - rim", "Mouth - lip rim"):
+    for name in LOOPS:
         group = target.vertex_groups.get(name)
         if group is None:
             raise ValueError(f"Missing portrait loop: {name}")
@@ -86,7 +90,7 @@ def render_stages(scene, stages, output):
             if obj.type != "CAMERA":
                 obj.hide_render = obj != subject
                 obj.hide_set(obj != subject)
-        for view in ("front", "profile", "oblique"):
+        for view in VIEWS:
             scene.camera = scene.objects["Portrait camera " + view]
             scene.render.filepath = str(output / f"{label}-{view}.png")
             bpy.ops.render.render(write_still=True)
@@ -103,11 +107,40 @@ def show_finished_target(scene, target):
     bpy.ops.object.select_all(action="DESELECT")
     target.select_set(True)
     bpy.context.view_layer.objects.active = target
-    for area in bpy.context.screen.areas:
+    for area in bpy.context.screen.areas if bpy.context.screen else ():
         if area.type == "VIEW_3D":
             space = area.spaces.active
             space.region_3d.view_perspective = "CAMERA"
             space.region_3d.view_camera_zoom = 10
+
+
+def saved_portrait(scene, output):
+    if bpy.context.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    if not all(scene.get("portrait_" + key) for key in ("blockout", "sculpt", "target", "markers")):
+        raise ValueError("Choose a saved project portrait built by the face command.")
+    for view in VIEWS:
+        img = bpy.data.images["Portrait reference " + view]
+        (output / f"reference-{view}.png").write_bytes(img.packed_file.data)
+    return (scene["portrait_" + key] for key in ("blockout", "sculpt", "target"))
+
+
+def apply_corrections(scene, sculpt, target, corrections, extra=()):
+    """Move the sculpt and cage together so every marked point reaches its reference point."""
+    plan = json.loads(scene["portrait_plan"])
+    markers = json.loads(scene["portrait_markers"])
+    mm = _mm_per_unit(target)
+    view_frames = frames(scene)
+    references = {view: mask_edges(reference_mask(view)) for view in VIEWS}
+    pairs = mesh_edges(sculpt)
+    before = {view: _outline_error(world_points(sculpt), pairs, view_frames[view], references[view]) for view in VIEWS}
+    field, outside, records = correction_field(scene, sculpt, corrections, plan["height_m"], markers["nose_root"][0])
+    apply_field([sculpt, target, *extra], field)
+    after = {view: _outline_error(world_points(sculpt), pairs, view_frames[view], references[view]) for view in VIEWS}
+    to_mm = view_frames["front"]["span"] / 512 * mm
+    return outside, {"corrections": records,
+                     "mean_outline_error_mm": {view: {"before": round(before[view] * to_mm, 3),
+                                                      "after": round(after[view] * to_mm, 3)} for view in VIEWS}}
 
 
 def main(args):
@@ -117,9 +150,10 @@ def main(args):
         plan = json.loads(Path(inputs[0]).read_text(encoding="utf-8"))
         bpy.ops.wm.read_factory_settings(use_empty=True)
         scene = bpy.context.scene
-        blockout, sculpt, target = build(plan, Path(inputs[1]))
+        blockout, sculpt, target, markers = build(plan, Path(inputs[1]))
         for label, obj in (("blockout", blockout), ("sculpt", sculpt), ("target", target)):
             scene["portrait_" + label] = obj
+        scene["portrait_markers"] = json.dumps(markers)
         scene["portrait_plan"] = json.dumps({key: plan[key] for key in
                                             ("height_m", "oblique_degrees", "landmarks", "evidence")},
                                            ensure_ascii=False)
@@ -129,19 +163,44 @@ def main(args):
             img.name = "Portrait reference " + view
             img.pack()
             img.use_fake_user = True
+        mm = _mm_per_unit(target)
+        refinement = {"silhouettes": None, "corrections": None}
+        if plan.get("refine", True):
+            refinement["silhouettes"] = refine_silhouettes(scene, {"sculpt": sculpt, "target": target},
+                                                           "sculpt", markers, mm)
+        if plan.get("corrections"):
+            _, refinement["corrections"] = apply_corrections(scene, sculpt, target, plan["corrections"])
         projection = transfer(sculpt, target)
+        scene["portrait_revisions"] = json.dumps([])
         show_finished_target(scene, target)
+        details = {"refinement": refinement}
+    elif operation == "revise":
+        scene = bpy.context.scene
+        blockout, sculpt, target = saved_portrait(scene, output)
+        revision = json.loads(Path(inputs[0]).read_text(encoding="utf-8"))
+        donor = target.get("portrait_donor")
+        if not donor:
+            raise ValueError("The portrait has no transfer. Rebuild it with the face command.")
+        mm = _mm_per_unit(target)
+        matrix = np.array(target.matrix_world)
+        with _snapshot(target) as level:
+            original = _coords(level)
+        outside, details = apply_corrections(scene, sculpt, target, revision["corrections"], [donor])
+        projection = retransfer(sculpt, target)
+        with _snapshot(target) as level:
+            change = np.linalg.norm(_coords(level) - original, axis=1) * mm
+        unaffected = outside(original @ matrix[:3, :3].T + matrix[:3, 3])
+        details.update(finding=revision["finding"],
+                       target_change_inside_max_mm=round(float(change[~unaffected].max(initial=0.)), 4),
+                       target_change_outside_max_mm=round(float(change[unaffected].max(initial=0.)), 6))
+        history = json.loads(scene.get("portrait_revisions", "[]"))
+        history.append({"finding": revision["finding"], "corrections": details["corrections"]})
+        scene["portrait_revisions"] = json.dumps(history, ensure_ascii=False)
     elif operation in ("rerun", "rebuild"):
         scene = bpy.context.scene
-        if bpy.context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-        if not all(scene.get("portrait_" + key) for key in ("blockout", "sculpt", "target")):
-            raise ValueError("Choose the saved project portrait containing the blockout, sculpt and target.")
-        blockout, sculpt, target = (scene["portrait_" + key] for key in ("blockout", "sculpt", "target"))
-        for view in ("front", "profile", "oblique"):
-            img = bpy.data.images["Portrait reference " + view]
-            (output / f"reference-{view}.png").write_bytes(img.packed_file.data)
-        projection = rebuild(sculpt, target) if operation == "rebuild" else rerun(sculpt, target)
+        blockout, sculpt, target = saved_portrait(scene, output)
+        projection = rebuild(sculpt, target) if operation == "rebuild" else retransfer(sculpt, target)
+        details = {}
     else:
         raise ValueError("Unknown portrait operation.")
     loops = check_loops(target)
@@ -153,8 +212,9 @@ def main(args):
     report = {"operation": operation, "blender": bpy.app.version_string,
               "plan": json.loads(scene["portrait_plan"]), "loops": loops,
               "reference_sha256": {view: hashlib.sha256((output / f"reference-{view}.png").read_bytes()).hexdigest()
-                                   for view in ("front", "profile", "oblique")},
-              "geometry": geometry, "projection": projection}
+                                   for view in VIEWS},
+              "geometry": geometry, "projection": projection, **details,
+              "revisions": json.loads(scene.get("portrait_revisions", "[]"))}
     (output / "portrait.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
