@@ -208,6 +208,7 @@ def main(args):
         for label, obj in (("blockout", blockout), ("sculpt", sculpt), ("target", target)):
             scene["portrait_" + label] = obj
         scene["portrait_markers"] = json.dumps(markers)
+        scene["portrait_cuts"] = json.dumps(pose["cuts"])
         scene["portrait_plan"] = json.dumps({key: plan[key] for key in
                                             ("height_m", "oblique_degrees", "landmarks", "evidence")},
                                            ensure_ascii=False)

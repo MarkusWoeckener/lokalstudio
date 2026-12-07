@@ -189,9 +189,15 @@ def _reshape(target, mesh, width):
         if bpy.ops.object.multires_reshape(modifier=target["portrait_multires"]) != {"FINISHED"}:
             raise ValueError("Blender could not transfer the projected coordinates to Multires.")
         with _snapshot(target) as baked:
-            error = float(np.max(np.linalg.norm(_coords(baked) - _coords(mesh), axis=1)))
-            if error > width * .0001:
-                raise ValueError("The baked Multires level differs from its projected source.")
+            misses = np.linalg.norm(_coords(baked) - _coords(mesh), axis=1)
+            error = float(misses.max())
+            # Multires reshape is exact to float precision except at creased cut
+            # borders, where single vertices can miss by a few micrometres.
+            if error > width * .001:
+                worst = _coords(mesh)[int(misses.argmax())]
+                raise ValueError("The baked Multires level differs from its projected source by up to "
+                                 f"{error * _mm_per_unit(target):.3f} mm at {int((misses > width * .001).sum())} "
+                                 f"vertices, worst at {np.round(worst, 4).tolist()}.")
     finally:
         bpy.data.objects.remove(donor, do_unlink=True)
     return error

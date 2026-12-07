@@ -486,6 +486,12 @@ def build(plan, blockout_path):
     bpy.data.meshes.remove(old)
     for template in (reference, cage):
         bpy.data.objects.remove(template)
-    pose = {"pitch_degrees": head_pitch(markers, fit),
+    cuts = []
+    if cut_neck:
+        cuts.append({"point": [0., 0., 0.], "normal": [0., 0., 1.]})
+    if rear_cut:
+        normal = np.array([0., -1., rear_cut[1]])
+        cuts.append({"point": [0., float(rear_cut[0]), 0.], "normal": (normal / np.linalg.norm(normal)).tolist()})
+    pose = {"cuts": cuts, "pitch_degrees": head_pitch(markers, fit),
             "ear_move_mm": {side: [round(float(v) * 1000, 2) for v in o] for side, o in offsets.items()}}
     return block, sculpt, target, {name: [float(v) for v in point] for name, point in markers.items()}, pose

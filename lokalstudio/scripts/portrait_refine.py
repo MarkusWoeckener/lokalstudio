@@ -5,6 +5,7 @@ matched 512-pixel render and the same feature in the registered reference of tha
 view define a displacement in the image plane. Depth along the viewing direction
 is left to the other views.
 """
+import json
 import math
 
 import bpy
@@ -303,6 +304,17 @@ def surface_point(obj, frame, pixel):
 MOVE_TO_RADIUS = 3.
 
 
+def cut_damping(cuts, height, band=.04):
+    """Fade a correction to zero at each planar cast cut, so the cut stays flat."""
+    def damping(points):
+        result = np.ones(len(points))
+        for cut in cuts:
+            t = np.clip(np.abs((points - cut["point"]) @ np.asarray(cut["normal"])) / (band * height), 0, 1)
+            result *= t * t * (3 - 2 * t)
+        return result
+    return damping
+
+
 def correction_field(scene, sculpt, corrections, height, midline):
     """Solve a compact field that moves each marked model point to its reference point.
 
@@ -378,13 +390,15 @@ def correction_field(scene, sculpt, corrections, height, midline):
     def ear_distance(tree, chunk):
         return np.array([tree.find(p)[2] for p in chunk])
 
+    damping = cut_damping(json.loads(scene.get("portrait_cuts", "[]")), height)
+
     def field(chunk):
         result = np.zeros_like(chunk)
         if len(anchors):
             result += wendland(np.linalg.norm(chunk[:, None] - anchors[None], axis=2) / radii[None]) @ weights
         for tree, translation, reach in ear_moves:
             result += wendland(ear_distance(tree, chunk) / reach)[:, None] * translation
-        return result
+        return result * damping(chunk)[:, None]
 
     def outside(chunk, margin=0.):
         result = np.ones(len(chunk), dtype=bool)
