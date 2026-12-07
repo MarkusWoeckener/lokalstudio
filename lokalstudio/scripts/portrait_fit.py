@@ -9,6 +9,7 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
+from mathutils.kdtree import KDTree
 
 
 STUDY = Path(__file__).resolve().parents[1] / "references/examples/face-study"
@@ -26,6 +27,10 @@ SOURCE = {
     "nose_root": (0, -.11171, .25065),
 }
 OPTIONAL = {"upper_lip": (0, -.11887, .19072), "lower_lip": (0, -.11834, .18223)}
+# The middle of the image-right ear in profile, at the width of its outer rim.
+EAR = (.076, -.029, .222)
+# The ear of the prior, as an ellipsoid around its middle in template metres.
+EAR_CENTRE, EAR_AXES = np.array((.066, -.029, .222)), np.array((.016, .021, .032))
 PAIRED = {"mouth_corner", "nose_wing", "cheek", "eye_inner", "eye_outer"}
 # Constants also define the registration of the two supplied study silhouettes.
 SCAN_MIN = np.array([-.17692361, -.13096030, .00076501])
@@ -151,7 +156,7 @@ def fitted_coordinates(plan):
     anchors, offsets = [], []
     mirror = np.array([-1., 1., 1.])
     for name, origin in {**SOURCE, **OPTIONAL}.items():
-        if name not in landmarks:
+        if name not in landmarks or name == "ear":
             continue
         for sign in ([np.ones(3), mirror] if name in PAIRED else [np.ones(3)]):
             a = np.asarray(origin) * sign
@@ -196,6 +201,58 @@ def fitted_coordinates(plan):
         homogeneous = np.column_stack((np.ones(len(points)),points))
         return envelope(points) + distance @ weights[:-4] + homogeneous @ weights[-4:]
     return fit, landmarks, cut_neck, rear_cut
+
+
+def ear_weights(points):
+    """Weight 1 on each ear of the prior, fading to 0 where it meets the head."""
+    weights = {}
+    for side, sign in (("L", 1.), ("R", -1.)):
+        centre = EAR_CENTRE * [sign, 1, 1]
+        distance = np.linalg.norm((points - centre) / EAR_AXES, axis=1)
+        weights[side] = np.clip((1.25 - distance) / .4, 0, 1) * (points[:, 0] * sign > .052)
+    return weights
+
+
+def ear_offsets(fit, landmarks):
+    """Displacement that carries each fitted ear to the measured ear landmark."""
+    if "ear" not in landmarks:
+        return {}
+    offsets = {}
+    for side, sign in (("L", 1.), ("R", -1.)):
+        destination = landmarks["ear"].copy()
+        if sign < 0:
+            destination[0] = 2 * landmarks["nose_root"][0] - destination[0]
+        offsets[side] = destination - fit(np.array([EAR]) * [sign, 1, 1])[0]
+    return offsets
+
+
+def move_ears(template, coords, weights, offsets, scale):
+    """Translate each ear as a whole and let the surrounding head follow smoothly.
+
+    A point field anchored on the ear would stretch its rim into a point. The ear
+    keeps its fitted shape, and the reach grows with the move.
+    """
+    for side, offset in offsets.items():
+        core = template[weights[side] > .5]
+        reach = max(.025, 3 * np.linalg.norm(offset) / scale)
+        tree = KDTree(len(core))
+        for i, point in enumerate(core):
+            tree.insert(point, i)
+        tree.balance()
+        distance = np.array([tree.find(point)[2] for point in template])
+        t = np.clip(distance / reach, 0, 1)
+        coords += ((1 - t) ** 4 * (4 * t + 1))[:, None] * offset
+    return coords
+
+
+def head_pitch(landmarks, fit):
+    """Estimate how far the reference head is tilted against the prior (positive: chin down)."""
+    if "ear" not in landmarks:
+        return None
+    measured = landmarks["ear"] - landmarks["eye_outer"]
+    prior = fit(np.array([EAR]))[0] - fit(np.array([SOURCE["eye_outer"]]))[0]
+    angle = [np.degrees(np.arctan2(v[2], v[1])) for v in (measured, prior)]
+    return float(angle[0] - angle[1])
 
 
 def edge_faces(faces):
@@ -305,7 +362,7 @@ def open_eyes(obj, points, faces, groups, sockets, markers):
     return vertices, retained + new_faces, [0]*len(retained) + material_ids
 
 
-def make_mesh(name, coords, faces, groups=None, materials=(), material_ids=None):
+def make_mesh(name, coords, faces, groups=None, materials=(), material_ids=None, weights=None):
     used = np.unique(np.concatenate(faces))
     remap = np.full(len(coords), -1)
     remap[used] = np.arange(len(used))
@@ -329,6 +386,11 @@ def make_mesh(name, coords, faces, groups=None, materials=(), material_ids=None)
     bpy.context.scene.collection.objects.link(obj)
     for label, ids in (groups or {}).items():
         obj.vertex_groups.new(name=label).add([int(remap[i]) for i in ids if remap[i]>=0],1,'REPLACE')
+    for label, values in (weights or {}).items():
+        group = obj.vertex_groups.new(name=label)
+        for i in np.flatnonzero(values > 0):
+            if remap[i] >= 0:
+                group.add([int(remap[i])], float(values[i]), 'REPLACE')
     return obj
 
 
@@ -375,6 +437,8 @@ def trim_mesh(mesh, plane_co, plane_no):
 def build(plan, blockout_path):
     """Return independent, co-registered blockout, dense sculpt, editable cage and fitted landmarks."""
     fit, markers, cut_neck, rear_cut = fitted_coordinates(plan)
+    offsets = ear_offsets(fit, markers)
+    scale = float(plan["height_m"]) / (SCAN_MAX[2] - SCAN_MIN[2])
     with np.load(blockout_path, allow_pickle=False) as figure:
         block = make_mesh("Blockout", figure["vertices"], figure["faces"])
     credit = bpy.data.texts.new("Portrait source credits")
@@ -395,13 +459,16 @@ def build(plan, blockout_path):
         materials.append(material)
     portraits = []
     for template, label in [(reference, "Sculpt"), (cage, "Target")]:
-        coords = fit(np.array([v.co[:] for v in template.data.vertices]))
+        source = np.array([v.co[:] for v in template.data.vertices])
+        ears = ear_weights(source)
+        coords = move_ears(source, fit(source), ears, offsets, scale)
         faces = [p.vertices[:] for p in template.data.polygons]
         active_groups = dict(groups) if template == cage else {}
         material_ids = None
         if "upper_lid" in markers and markers["upper_lid"][2] > markers["lower_lid"][2]:
             coords, faces, material_ids = open_eyes(template, coords, faces, active_groups, sockets, markers)
-        obj = make_mesh(label, coords, faces, active_groups, materials, material_ids)
+        obj = make_mesh(label, coords, faces, active_groups, materials, material_ids,
+                        {f"Ear {side}": weight for side, weight in ears.items()})
         if cut_neck:
             trim_mesh(obj.data, (0,0,0), (0,0,1))
         if rear_cut:
@@ -419,4 +486,6 @@ def build(plan, blockout_path):
     bpy.data.meshes.remove(old)
     for template in (reference, cage):
         bpy.data.objects.remove(template)
-    return block, sculpt, target, {name: [float(v) for v in point] for name, point in markers.items()}
+    pose = {"pitch_degrees": head_pitch(markers, fit),
+            "ear_move_mm": {side: [round(float(v) * 1000, 2) for v in o] for side, o in offsets.items()}}
+    return block, sculpt, target, {name: [float(v) for v in point] for name, point in markers.items()}, pose

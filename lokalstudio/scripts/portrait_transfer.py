@@ -461,7 +461,9 @@ def retransfer(sculpt, target, reach=None):
         stored.data.foreach_get("vector", previous)
         previous = previous.reshape(-1, 3)
         moved = np.linalg.norm(current - previous, axis=1)
-        changed = np.flatnonzero(moved > width * 1e-5)
+        # The faint tail of a smooth edit needs no new projection; reprojecting it
+        # would trade the baked surface for the projection residual.
+        changed = np.flatnonzero(moved > max(width * 1e-5, float(moved.max(initial=0.)) * .02))
         for side in sides:
             mask = donor.modifiers[side["modifier"]].target
             vertices, triangles = _patch_geometry(source, set(mask["portrait_source_faces"]))

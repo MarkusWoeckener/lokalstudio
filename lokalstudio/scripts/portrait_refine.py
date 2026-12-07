@@ -11,6 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 from portrait_regions import REGIONS, VIEWS
 
@@ -151,7 +152,30 @@ def relax(values, pairs, count, reach):
     return values
 
 
-def silhouette_pass(points, key, pairs, frame, reference, *, gain=.8, limit=.05, sigma=6., edges=None):
+def group_weights(obj, name):
+    group = obj.vertex_groups.get(name)
+    weights = np.zeros(len(obj.data.vertices))
+    if group is not None:
+        for v in obj.data.vertices:
+            for g in v.groups:
+                if g.group == group.index:
+                    weights[v.index] = g.weight
+    return weights
+
+
+def ear_weights(obj):
+    return [w for w in (group_weights(obj, "Ear L"), group_weights(obj, "Ear R")) if w.max() > .5]
+
+
+def keep_rigid(move, rigid):
+    """Give each rigid feature, such as an ear, the mean move of its core."""
+    for weight in rigid or ():
+        core = weight > .5
+        move = (1 - weight) * move + weight * move[core].mean()
+    return move
+
+
+def silhouette_pass(points, key, pairs, frame, reference, *, gain=.8, limit=.05, sigma=6., edges=None, rigid=None):
     """Move each mesh in the camera plane so the sculpt's outline approaches the reference outline.
 
     The row-by-row outline change is relaxed over each mesh, so neighbouring rows
@@ -172,6 +196,8 @@ def silhouette_pass(points, key, pairs, frame, reference, *, gain=.8, limit=.05,
         move = gain * ((1 - fraction) ** 4 * changes[0][row] + fraction ** 4 * changes[1][row])
         if edges is not None and name in edges:
             move = relax(move, edges[name], coords, frame["span"] * .03)
+        # A thin ear rim would follow the outline row by row and turn into a point.
+        move = keep_rigid(move, (rigid or {}).get(name))
         coords += move[:, None] * frame["right"] * frame["span"] / SIZE
     return float(np.abs(np.concatenate(changes)).max())
 
@@ -226,12 +252,14 @@ def refine_silhouettes(scene, meshes, sculpt_key, markers, mm, passes=3):
     references = {view: mask_edges(reference_mask(view)) for view in VIEWS}
     points = {key: world_points(obj) for key, obj in meshes.items()}
     edges = {key: mesh_edges(obj) for key, obj in meshes.items()}
+    rigid = {key: ear_weights(obj) for key, obj in meshes.items()}
     pairs = edges[sculpt_key]
     before = {view: _outline_error(points[sculpt_key], pairs, view_frames[view], references[view]) for view in VIEWS}
     moves = []
     for _ in range(passes):
         for view in VIEWS:
-            moves.append(silhouette_pass(points, sculpt_key, pairs, view_frames[view], references[view], edges=edges))
+            moves.append(silhouette_pass(points, sculpt_key, pairs, view_frames[view], references[view],
+                                         edges=edges, rigid=rigid))
     for key, obj in meshes.items():
         set_world_points(obj, points[key])
     after = {view: _outline_error(points[sculpt_key], pairs, view_frames[view], references[view]) for view in VIEWS}
@@ -276,9 +304,18 @@ MOVE_TO_RADIUS = 3.
 
 
 def correction_field(scene, sculpt, corrections, height, midline):
-    """Solve a compact radial field that moves each marked model point to its reference point."""
+    """Solve a compact field that moves each marked model point to its reference point.
+
+    Ear corrections move the whole ear: its marked points define one translation
+    per ear, and the head around it follows with a compact falloff.
+    """
     view_frames = frames(scene)
+    points = world_points(sculpt)
+    ears = {"L": group_weights(sculpt, "Ear L"), "R": group_weights(sculpt, "Ear R")}
+    whole_ears = all(w.max() > .5 for w in ears.values())
     anchors, targets, radii, records = [], [], [], []
+    ear_rows = {"L": [], "R": []}
+    mirror = np.array([-1., 1., 1.])
     for index, item in enumerate(corrections):
         frame = view_frames[item["view"]]
         model = np.asarray(item["model"], dtype=float) * SIZE
@@ -288,34 +325,74 @@ def correction_field(scene, sculpt, corrections, height, midline):
             raise ValueError(f"Correction {index + 1}: the model point does not lie on the sculpt in the "
                              f"{item['view']} render. Mark it on the sculpt.")
         move = (frame["right"] * (reference[0] - model[0]) + frame["up"] * (model[1] - reference[1])) * frame["span"] / SIZE
+        record = {"region": item["region"], "view": item["view"], "anchor_m": [round(float(v), 5) for v in anchor],
+                  "move_mm": round(float(np.linalg.norm(move)) * 1000, 3), "symmetric": bool(item.get("symmetric"))}
+        records.append(record)
+        if item["region"] == "ear" and whole_ears:
+            side = "L" if anchor[0] > midline else "R"
+            plane = np.outer(frame["right"], frame["right"]) + np.outer(frame["up"], frame["up"])
+            ear_rows[side].append((plane, move))
+            if item.get("symmetric"):
+                ear_rows["R" if side == "L" else "L"].append((plane * np.outer(mirror, mirror), move * mirror))
+            record["moves_whole_ear"] = True
+            continue
         asked = float(item.get("radius_m") or REGIONS[item["region"]] * height)
         # A compact field folds or drags the surface into points when the move
         # approaches its radius (its slope peaks near 2.1 x move / radius).
         radius = max(asked, MOVE_TO_RADIUS * float(np.linalg.norm(move)))
+        record["radius_mm"] = round(radius * 1000, 2)
+        if radius > asked:
+            record["radius_enlarged_from_mm"] = round(asked * 1000, 2)
         pairs = [(anchor, move)]
         if item.get("symmetric"):
-            mirror = np.array([-1., 1., 1.])
             pairs.append(((anchor - [midline, 0, 0]) * mirror + [midline, 0, 0], move * mirror))
         for point, vector in pairs:
             anchors.append(point)
             targets.append(vector)
             radii.append(radius)
-        records.append({"region": item["region"], "view": item["view"], "anchor_m": [round(float(v), 5) for v in anchor],
-                        "move_mm": round(float(np.linalg.norm(move)) * 1000, 3), "radius_mm": round(radius * 1000, 2),
-                        "symmetric": bool(item.get("symmetric")),
-                        **({"radius_enlarged_from_mm": round(asked * 1000, 2)} if radius > asked else {})})
-    anchors, targets, radii = map(np.array, (anchors, targets, radii))
-    matrix = wendland(np.linalg.norm(anchors[:, None] - anchors[None], axis=2) / radii[None])
-    try:
-        weights = np.linalg.solve(matrix, targets)
-    except np.linalg.LinAlgError:
-        raise ValueError("Two corrections mark the same point with different targets. Merge them.") from None
+    anchors, targets, radii = (np.array(v, dtype=float).reshape(-1, *shape)
+                               for v, shape in ((anchors, (3,)), (targets, (3,)), (radii, ())))
+    weights = np.zeros((0, 3))
+    if len(anchors):
+        matrix = wendland(np.linalg.norm(anchors[:, None] - anchors[None], axis=2) / radii[None])
+        try:
+            weights = np.linalg.solve(matrix, targets)
+        except np.linalg.LinAlgError:
+            raise ValueError("Two corrections mark the same point with different targets. Merge them.") from None
+    # Each view constrains the ear's move within its image plane. The least-squares
+    # translation combines them; a direction no view observes stays unchanged.
+    ear_moves = []
+    for side, rows in ear_rows.items():
+        if not rows:
+            continue
+        translation = np.linalg.lstsq(sum(p for p, _ in rows), sum(m for _, m in rows), rcond=None)[0]
+        reach = max(REGIONS["ear"] * height, MOVE_TO_RADIUS * float(np.linalg.norm(translation)))
+        tree = KDTree(int((ears[side] > .5).sum()))
+        for i, point in enumerate(points[ears[side] > .5]):
+            tree.insert(point, i)
+        tree.balance()
+        ear_moves.append((tree, translation, reach))
+        records.append({"region": "ear", "side": side, "whole_ear_move_mm": [round(float(v) * 1000, 3) for v in translation],
+                        "reach_mm": round(reach * 1000, 2)})
 
-    def field(points):
-        return wendland(np.linalg.norm(points[:, None] - anchors[None], axis=2) / radii[None]) @ weights
+    def ear_distance(tree, chunk):
+        return np.array([tree.find(p)[2] for p in chunk])
 
-    def outside(points):
-        return np.all(np.linalg.norm(points[:, None] - anchors[None], axis=2) >= radii[None], axis=1)
+    def field(chunk):
+        result = np.zeros_like(chunk)
+        if len(anchors):
+            result += wendland(np.linalg.norm(chunk[:, None] - anchors[None], axis=2) / radii[None]) @ weights
+        for tree, translation, reach in ear_moves:
+            result += wendland(ear_distance(tree, chunk) / reach)[:, None] * translation
+        return result
+
+    def outside(chunk, margin=0.):
+        result = np.ones(len(chunk), dtype=bool)
+        if len(anchors):
+            result &= np.all(np.linalg.norm(chunk[:, None] - anchors[None], axis=2) >= radii[None] + margin, axis=1)
+        for tree, _, reach in ear_moves:
+            result &= ear_distance(tree, chunk) >= reach + margin
+        return result
 
     return field, outside, records
 

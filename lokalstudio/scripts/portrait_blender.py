@@ -51,6 +51,19 @@ def check_loops(target):
 
 
 def add_camera(scene, name, angle, plan, blockout):
+    cam = bpy.data.cameras.new(name)
+    cam.type = "ORTHO"
+    cam.ortho_scale = plan["camera_span_m"]
+    cam.clip_start = cam.ortho_scale / 1000
+    cam.clip_end = cam.ortho_scale * 10
+    obj = bpy.data.objects.new("Portrait camera " + name, cam)
+    scene.collection.objects.link(obj)
+    aim_camera(obj, angle, plan, blockout)
+    obj.hide_set(True)
+    return obj
+
+
+def aim_camera(obj, angle, plan, blockout):
     yaw = math.radians(angle)
     backward = Vector((math.sin(yaw), -math.cos(yaw), 0))
     right = Vector((math.cos(yaw), math.sin(yaw), 0))
@@ -59,17 +72,33 @@ def add_camera(scene, name, angle, plan, blockout):
     projected = [right.dot(blockout.matrix_world @ v.co) for v in blockout.data.vertices]
     center = right * ((min(projected) + max(projected)) / 2)
     center.z = plan["height_m"] / 2
-    cam = bpy.data.cameras.new(name)
-    cam.type = "ORTHO"
-    cam.ortho_scale = plan["camera_span_m"]
-    cam.clip_start = cam.ortho_scale / 1000
-    cam.clip_end = cam.ortho_scale * 10
-    obj = bpy.data.objects.new("Portrait camera " + name, cam)
-    scene.collection.objects.link(obj)
-    obj.location = center + backward * cam.ortho_scale * 2
+    obj.location = center + backward * obj.data.ortho_scale * 2
     obj.rotation_euler = (-backward).to_track_quat("-Z", "Y").to_euler()
-    obj.hide_set(True)
-    return obj
+
+
+def fit_oblique(scene, plan, blockout, sculpt, search=15):
+    """Find the oblique camera angle whose outline of the fitted sculpt best matches the reference.
+
+    Photographs rarely record their angle. A wrong angle would make the outline
+    refinement reshape the cheeks and jaw toward a different view of the head.
+    """
+    camera = scene.objects["Portrait camera oblique"]
+    reference = mask_edges(reference_mask("oblique"))
+    points, pairs = world_points(sculpt), mesh_edges(sculpt)
+    planned = plan["oblique_degrees"]
+    sign = 1 if planned > 0 else -1
+    errors = {}
+    for angle in range(max(5, round(abs(planned)) - search), min(85, round(abs(planned)) + search) + 1):
+        aim_camera(camera, sign * angle, plan, blockout)
+        errors[sign * angle] = _outline_error(points, pairs, frames(scene)["oblique"], reference)
+    best = min(errors, key=errors.get)
+    aim_camera(camera, best, plan, blockout)
+    mm = _mm_per_unit(sculpt)
+    to_mm = plan["camera_span_m"] / 512 * mm
+    return {"planned_degrees": planned, "fitted_degrees": best,
+            "outline_error_mm_at_planned": round(errors.get(round(planned), errors[best]) * to_mm, 3),
+            "outline_error_mm_at_fitted": round(errors[best] * to_mm, 3),
+            "outline_error_mm_by_degree": {str(a): round(e * to_mm, 2) for a, e in errors.items()}}
 
 
 def comparison_settings(scene):
@@ -149,6 +178,25 @@ def apply_corrections(scene, sculpt, target, corrections, extra=()):
     return outside, {"corrections": records, "mean_outline_error_mm": errors, "warnings": warnings}
 
 
+def pose_warnings(pose, markers):
+    warnings = []
+    oblique = pose["oblique"]
+    if abs(oblique["fitted_degrees"] - oblique["planned_degrees"]) > 5:
+        warnings.append(f"The oblique view fits {oblique['fitted_degrees']}° better than the planned "
+                        f"{oblique['planned_degrees']}°. The build used {oblique['fitted_degrees']}°; "
+                        "write it into the plan if you agree.")
+    if pose["pitch_degrees"] is None:
+        warnings.append("No ear landmark: the ears follow the anatomical prior and may sit too high or too low.")
+    elif abs(pose["pitch_degrees"]) > 8:
+        higher = "higher" if pose["pitch_degrees"] > 0 else "lower"
+        direction = "down" if pose["pitch_degrees"] > 0 else "up"
+        warnings.append(f"The ear sits {abs(pose['pitch_degrees']):.0f}° {higher} on the eye-to-ear line than in the "
+                        f"anatomical prior. The ears follow the landmark. Either the reference head is tilted chin "
+                        f"{direction}, or this ear is placed unusually; check the profile before correcting eyes, "
+                        "nose or chin heights.")
+    return warnings
+
+
 def main(args):
     operation, directory, *inputs = args
     output = Path(directory)
@@ -156,7 +204,7 @@ def main(args):
         plan = json.loads(Path(inputs[0]).read_text(encoding="utf-8"))
         bpy.ops.wm.read_factory_settings(use_empty=True)
         scene = bpy.context.scene
-        blockout, sculpt, target, markers = build(plan, Path(inputs[1]))
+        blockout, sculpt, target, markers, pose = build(plan, Path(inputs[1]))
         for label, obj in (("blockout", blockout), ("sculpt", sculpt), ("target", target)):
             scene["portrait_" + label] = obj
         scene["portrait_markers"] = json.dumps(markers)
@@ -169,6 +217,8 @@ def main(args):
             img.name = "Portrait reference " + view
             img.pack()
             img.use_fake_user = True
+        pose["oblique"] = fit_oblique(scene, plan, blockout, sculpt)
+        scene["portrait_pose"] = json.dumps(pose)
         mm = _mm_per_unit(target)
         refinement = {"silhouettes": None, "corrections": None}
         if plan.get("refine", True):
@@ -179,7 +229,7 @@ def main(args):
         projection = transfer(sculpt, target)
         scene["portrait_revisions"] = json.dumps([])
         show_finished_target(scene, target)
-        details = {"refinement": refinement}
+        details = {"refinement": refinement, "pose": pose, "warnings": pose_warnings(pose, markers)}
     elif operation == "revise":
         scene = bpy.context.scene
         blockout, sculpt, target = saved_portrait(scene, output)
@@ -195,10 +245,16 @@ def main(args):
         projection = retransfer(sculpt, target)
         with _snapshot(target) as level:
             change = np.linalg.norm(_coords(level) - original, axis=1) * mm
-        unaffected = outside(original @ matrix[:3, :3].T + matrix[:3, 3])
+        # A moved cage vertex also shapes the subdivided surface about one cage
+        # edge beyond it, so the outside region starts one edge past the reach.
+        pairs = mesh_edges(target)
+        cage = world_points(target)
+        margin = float(np.median(np.linalg.norm(cage[pairs[:, 0]] - cage[pairs[:, 1]], axis=1)))
+        unaffected = outside(original @ matrix[:3, :3].T + matrix[:3, 3], margin)
         details.update(finding=revision["finding"],
                        target_change_inside_max_mm=round(float(change[~unaffected].max(initial=0.)), 4),
-                       target_change_outside_max_mm=round(float(change[unaffected].max(initial=0.)), 6))
+                       target_change_outside_max_mm=round(float(change[unaffected].max(initial=0.)), 6),
+                       outside_starts_mm_beyond_reach=round(margin * mm, 2))
         history = json.loads(scene.get("portrait_revisions", "[]"))
         history.append({"finding": revision["finding"], "corrections": details["corrections"]})
         scene["portrait_revisions"] = json.dumps(history, ensure_ascii=False)

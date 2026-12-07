@@ -83,7 +83,8 @@ def check(edited):
     delta = np.linalg.norm(after - before, axis=1)
     assert projection["changed_sculpt_vertices"] > 0, "The correction did not detect the sculpt edit."
     assert delta.max() > step * .25, "The transfer did not follow the edited sculpt."
-    assert projection["outside_max_change_mm"] < step * 1000 * .03, "The local transfer changed other regions."
+    # Multires reshape leaves sub-micrometre float32 noise; a 12 µm lip edit needs that floor.
+    assert projection["outside_max_change_mm"] < max(step * 1000 * .03, .001), "The local transfer changed other regions."
     print(f"{region}: {projection['changed_sculpt_vertices']} sculpt vertices edited, "
           f"{projection['affected_target_vertices']} target vertices reprojected. "
           f"Max movement {delta.max() * 1000:.4f} mm inside, {projection['outside_max_change_mm']:.6f} mm outside.")
