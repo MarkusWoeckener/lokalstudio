@@ -1,5 +1,6 @@
 """Register a project's portrait references, then build, revise or reproject its editable portrait."""
 import json
+import sys
 import math
 from pathlib import Path
 from types import SimpleNamespace
@@ -200,3 +201,5 @@ def write_comparison(output):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     report["silhouette_iou"] = comparison(output)
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    for warning in report.get("warnings") or (report.get("refinement", {}).get("corrections") or {}).get("warnings", []):
+        print("Warning:", warning, file=sys.stderr)

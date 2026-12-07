@@ -493,13 +493,26 @@ def retransfer(sculpt, target, reach=None):
         if _topology(level) != donor["portrait_level_topology"]:
             raise ValueError("The target topology or its Multires level changed. Rebuild the transfer with --full.")
         old = _coords(level)
-        affected = [i for i, v in enumerate(level.vertices) if tree.find(v.co)[2] <= reach]
-        for i in affected:
-            level.vertices[i].co = projected.vertices[i].co
-        level.update()
+        affected = {i for i, v in enumerate(level.vertices) if tree.find(v.co)[2] <= reach}
+        kept = set()
         with _snapshot(target) as before:
-            if _folded_vertices(before, level):
+            # As in the first transfer, a vertex whose projection would turn a
+            # triangle over keeps its current position, together with its neighbours.
+            for _ in range(12):
+                for i in range(len(old)):
+                    level.vertices[i].co = projected.vertices[i].co if i in affected else before.vertices[i].co
+                level.update()
+                folds = _folded_vertices(before, level)
+                if not folds:
+                    break
+                folds |= {i for e in before.edges if any(j in folds for j in e.vertices) for i in e.vertices}
+                if not folds & affected:
+                    raise ValueError("The local transfer folds the surface. Reduce the sculpt edit or revise the cage.")
+                kept |= folds & affected
+                affected -= folds
+            else:
                 raise ValueError("The local transfer folds the surface. Reduce the sculpt edit or revise the cage.")
+        affected = sorted(affected)
         if target.data.users > 1:
             target.data = target.data.copy()
         report["reshape_max_mm"] = _reshape(target, level, width) * mm
@@ -507,7 +520,7 @@ def retransfer(sculpt, target, reach=None):
         delta = np.linalg.norm(_coords(baked) - old, axis=1) * mm
     inside = np.zeros(len(delta), dtype=bool)
     inside[affected] = True
-    report.update(affected_target_vertices=len(affected), reach_mm=float(reach * mm),
+    report.update(affected_target_vertices=len(affected), kept_to_avoid_folds=len(kept), reach_mm=float(reach * mm),
                   inside_max_change_mm=float(delta[inside].max(initial=0.)),
                   outside_max_change_mm=float(delta[~inside].max(initial=0.)))
     _remember_sculpt(sculpt, target)

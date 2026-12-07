@@ -272,6 +272,9 @@ def surface_point(obj, frame, pixel):
     return None if hit is None else np.array(hit)
 
 
+MOVE_TO_RADIUS = 3.
+
+
 def correction_field(scene, sculpt, corrections, height, midline):
     """Solve a compact radial field that moves each marked model point to its reference point."""
     view_frames = frames(scene)
@@ -285,7 +288,10 @@ def correction_field(scene, sculpt, corrections, height, midline):
             raise ValueError(f"Correction {index + 1}: the model point does not lie on the sculpt in the "
                              f"{item['view']} render. Mark it on the sculpt.")
         move = (frame["right"] * (reference[0] - model[0]) + frame["up"] * (model[1] - reference[1])) * frame["span"] / SIZE
-        radius = float(item.get("radius_m") or REGIONS[item["region"]] * height)
+        asked = float(item.get("radius_m") or REGIONS[item["region"]] * height)
+        # A compact field folds or drags the surface into points when the move
+        # approaches its radius (its slope peaks near 2.1 x move / radius).
+        radius = max(asked, MOVE_TO_RADIUS * float(np.linalg.norm(move)))
         pairs = [(anchor, move)]
         if item.get("symmetric"):
             mirror = np.array([-1., 1., 1.])
@@ -296,7 +302,8 @@ def correction_field(scene, sculpt, corrections, height, midline):
             radii.append(radius)
         records.append({"region": item["region"], "view": item["view"], "anchor_m": [round(float(v), 5) for v in anchor],
                         "move_mm": round(float(np.linalg.norm(move)) * 1000, 3), "radius_mm": round(radius * 1000, 2),
-                        "symmetric": bool(item.get("symmetric"))})
+                        "symmetric": bool(item.get("symmetric")),
+                        **({"radius_enlarged_from_mm": round(asked * 1000, 2)} if radius > asked else {})})
     anchors, targets, radii = map(np.array, (anchors, targets, radii))
     matrix = wendland(np.linalg.norm(anchors[:, None] - anchors[None], axis=2) / radii[None])
     try:

@@ -138,9 +138,15 @@ def apply_corrections(scene, sculpt, target, corrections, extra=()):
     apply_field([sculpt, target, *extra], field)
     after = {view: _outline_error(world_points(sculpt), pairs, view_frames[view], references[view]) for view in VIEWS}
     to_mm = view_frames["front"]["span"] / 512 * mm
-    return outside, {"corrections": records,
-                     "mean_outline_error_mm": {view: {"before": round(before[view] * to_mm, 3),
-                                                      "after": round(after[view] * to_mm, 3)} for view in VIEWS}}
+    errors = {view: {"before": round(before[view] * to_mm, 3), "after": round(after[view] * to_mm, 3)}
+              for view in VIEWS}
+    warnings = [f"The {view} outline moved away from the reference ({e['before']} -> {e['after']} mm). "
+                "Check whether a marked point follows hair, a beard or a shadow instead of the face."
+                for view, e in errors.items() if e["after"] > e["before"] + .3]
+    warnings += [f"The {r['region']} move of {r['move_mm']} mm needed a reach of {r['radius_mm']} mm instead of "
+                 f"{r['radius_enlarged_from_mm']} mm, so it also moves the neighbouring regions."
+                 for r in records if "radius_enlarged_from_mm" in r]
+    return outside, {"corrections": records, "mean_outline_error_mm": errors, "warnings": warnings}
 
 
 def main(args):
