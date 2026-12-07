@@ -1,7 +1,8 @@
 """Blender stages of the game-asset handoff: prepare the bake setup, then compare.
 
-prepare: join the detailed source, reduce it to a game mesh (or take the author's),
-         measure two-way deviation and save the bake setup.
+prepare: join the detailed source, reduce it to a game mesh (or take the author's, or
+         regenerate it from the construction plan), measure two-way deviation and
+         save the bake setup.
 compare: import each baked GLB beside the source, measure it again and render
          the same views with the same light.
 Run through game_asset.py.
@@ -20,6 +21,8 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from game_asset import worst  # noqa: E402
+from plan_game_blender import regenerate  # noqa: E402
+from plan_mesh import SURFACE_ATTRIBUTE, SURFACES  # noqa: E402
 from uv_atlas import mark_unwrap_seams  # noqa: E402
 
 SOURCE_NAME = "Game source"
@@ -45,6 +48,19 @@ def triangles(obj):
     return verts, tris.reshape(-1, 3)
 
 
+def triangle_surfaces(obj):
+    """Plan surface index of each loop triangle (-1 where unknown), or None without the attribute."""
+    attribute = obj.data.attributes.get(SURFACE_ATTRIBUTE)
+    if attribute is None or attribute.domain != "FACE":
+        return None
+    values = np.empty(len(obj.data.polygons), dtype=np.int32)
+    attribute.data.foreach_get("value", values)
+    obj.data.calc_loop_triangles()
+    polygons = np.empty(len(obj.data.loop_triangles), dtype=np.int64)
+    obj.data.loop_triangles.foreach_get("polygon_index", polygons)
+    return values[polygons] - 1
+
+
 def merged_triangles(objects):
     parts = [triangles(o) for o in objects]
     verts, tris, offset = [], [], 0
@@ -58,7 +74,7 @@ def merged_triangles(objects):
 class Surface:
     """Sample points with normals on a triangle surface and a BVH for nearest queries."""
 
-    def __init__(self, verts, tris, seed):
+    def __init__(self, verts, tris, seed, surfaces=None):
         if not len(tris):
             raise ValueError("The surface has no triangles.")
         self.verts, self.tris = verts, tris
@@ -82,6 +98,14 @@ class Surface:
         used = vn > 0
         vertex_normals = vertex_normals[used] / vn[used, None]
         self.points = np.concatenate([points, verts[used]])
+        # Plan surface of each sample where the mesh records it (-1: unknown).
+        self.known = None
+        if surfaces is not None:
+            per_vertex = np.full(len(verts), -1)
+            for i in range(3):
+                per_vertex[tris[:, i]] = surfaces
+            self.known = np.concatenate([surfaces[pick], per_vertex[used]])
+        self.labels = None
         self.normals = np.concatenate([normals[pick], vertex_normals])
         self.bvh = BVHTree.FromPolygons(verts.tolist(), tris.tolist(), all_triangles=True)
         self.area = float(area.sum())
@@ -99,7 +123,36 @@ def stats(values, scale):
             "p95_m": float(np.percentile(values, 95)), "samples": int(len(values))}
 
 
-def region_mask(surface, region, scale):
+class Labels:
+    """Which plan surface (outside, inside) a sample belongs to, from the regenerated mesh.
+
+    A sample takes the label of the nearest regenerated face that faces the same way.
+    Nearness alone fails where a coarse inside surface lies farther from the drawn
+    inside than the outside skin does across a thin wall.
+    """
+
+    def __init__(self, obj):
+        verts, tris = triangles(obj)
+        values = triangle_surfaces(obj)
+        self.trees = [BVHTree.FromPolygons(verts.tolist(), tris[values == i].tolist(), all_triangles=True)
+                      if np.any(values == i) else None for i in range(len(SURFACES))]
+
+    def __call__(self, surface):
+        if surface.labels is None:
+            labels = surface.known.copy() if surface.known is not None else np.full(len(surface.points), -1)
+            for k in np.flatnonzero(labels < 0):
+                point, normal, best = Vector(surface.points[k]), Vector(surface.normals[k]), math.inf
+                for i, tree in enumerate(self.trees):
+                    hit = tree.find_nearest(point) if tree else (None,) * 4
+                    if hit[0] is not None and hit[3] < best and hit[1].dot(normal) > 0:
+                        labels[k], best = i, hit[3]
+            surface.labels = labels
+        return surface.labels
+
+
+def region_mask(surface, region, scale, labels=None):
+    if "surface" in region:
+        return labels(surface) == SURFACES.index(region["surface"])
     if "box" in region:
         low, high = (np.array(corner, dtype=np.float64) / scale for corner in region["box"])
         return np.all((surface.points >= low) & (surface.points <= high), axis=1)
@@ -108,14 +161,14 @@ def region_mask(surface, region, scale):
     return np.abs(surface.normals @ view) < SILHOUETTE_SIN
 
 
-def deviation(source, game, regions, scale):
+def deviation(source, game, regions, scale, labels=None):
     """Two-way surface deviation, overall and per region, in meters."""
     forward = source.distances_to(game)   # how far the source lies from the game mesh
     backward = game.distances_to(source)  # how far the game mesh lies from the source
     result = {"source_to_game": stats(forward, scale), "game_to_source": stats(backward, scale),
               "regions": []}
     for region in regions:
-        a, b = region_mask(source, region, scale), region_mask(game, region, scale)
+        a, b = region_mask(source, region, scale, labels), region_mask(game, region, scale, labels)
         result["regions"].append({"name": region["name"],
                                   "source_to_game": stats(forward[a], scale),
                                   "game_to_source": stats(backward[b], scale)})
@@ -283,6 +336,8 @@ def prepare(args):
     scene = bpy.context.scene
     scale = scene.unit_settings.scale_length
     author = None
+    if args.game_mesh is not None and args.plan is not None:
+        raise ValueError("Give either a game mesh or a construction plan, not both.")
     if args.game_mesh is not None:
         author = scene.objects.get(args.game_mesh)
         if author is None or author.type != "MESH":
@@ -296,7 +351,8 @@ def prepare(args):
     source = joined_source(parts)
     source.hide_render = True
     source_tris = len(source.data.loop_triangles)
-    source_surface = Surface(*triangles(source), seed=1)
+    source_surface = Surface(*triangles(source), seed=1, surfaces=triangle_surfaces(source))
+    labels = None
 
     def measure(obj):
         obj.data.calc_loop_triangles()
@@ -309,13 +365,31 @@ def prepare(args):
         count = len(mesh.loop_triangles)
         bpy.data.objects.remove(probe)
         bpy.data.meshes.remove(mesh)
-        return count, deviation(source_surface, surface, regions, scale)
+        return count, deviation(source_surface, surface, regions, scale, labels)
 
-    search, seams = [], None
+    search, seams, regeneration, found, comparison = [], None, None, [], None
     if author is not None:
         game = author
         count, measured = measure(game)
         search.append({"triangles": count, "worst_m": worst(measured)})
+    elif args.plan is not None:
+        settings = {key: getattr(args, key) / scale for key in ("outside", "inside", "sweep_path", "section")}
+        if args.lead_in is not None:
+            settings["lead_in"] = args.lead_in / scale
+        game, regeneration, found = regenerate(args.plan, settings, GAME_NAME)
+        labels = Labels(game)
+        if not game.data.materials:
+            game.data.materials.append(neutral_material())
+        seams = mark_unwrap_seams(game)
+        count, measured = measure(game)
+        # The same budget spent by reducing the detailed source, for comparison.
+        mesh, reduced_count = reduced(source, count)
+        probe = bpy.data.objects.new("Game reduction probe", mesh)
+        scene.collection.objects.link(probe)
+        _, reduced_measured = measure(probe)
+        bpy.data.objects.remove(probe)
+        bpy.data.meshes.remove(mesh)
+        comparison = {"triangles": reduced_count, "deviation": reduced_measured}
     else:
         game = bpy.data.objects.new(GAME_NAME, bpy.data.meshes.new(GAME_NAME))
         scene.collection.objects.link(game)
@@ -372,7 +446,10 @@ def prepare(args):
         "source_object": source.name,
         "source_triangles": source_tris,
         "game_object": game.name,
-        "game_generated": author is None,
+        "game_generated": author is None and args.plan is None,
+        "regeneration": regeneration,
+        "intrusions": found,
+        "reduction_at_budget": comparison,
         "game_triangles": count,
         "search": search,
         "seams": seams,
@@ -421,10 +498,11 @@ def compare(args):
     scene = bpy.context.scene
     scale = scene.unit_settings.scale_length
     source = scene.objects[info["source_object"]]
+    labels = Labels(scene.objects[info["game_object"]]) if info["regeneration"] else None
     for obj in scene.objects:
         obj.hide_render = True
     subjects = [("source", [source])]
-    source_surface = Surface(*triangles(source), seed=1)
+    source_surface = Surface(*triangles(source), seed=1, surfaces=triangle_surfaces(source))
     measured = None
     glb_triangles = {}
     for size in args.sizes:
@@ -439,7 +517,10 @@ def compare(args):
             obj.data.calc_loop_triangles()
         glb_triangles[size] = sum(len(o.data.loop_triangles) for o in meshes)
         if measured is None:
-            measured = deviation(source_surface, Surface(*merged_triangles(meshes), seed=2), regions, scale)
+            game_verts, game_tris = merged_triangles(meshes)
+            measured = deviation(source_surface, Surface(game_verts, game_tris, seed=2), regions, scale, labels)
+            dimensions = {"source_m": ((np.ptp(source_surface.verts, axis=0)) * scale).tolist(),
+                          "game_m": (np.ptp(game_verts[np.unique(game_tris)], axis=0) * scale).tolist()}
             flat = []
             for obj in meshes:
                 copy = obj.copy()
@@ -500,6 +581,7 @@ def compare(args):
     Path(args.result).write_text(json.dumps({
         "glb_triangles": {str(k): v for k, v in glb_triangles.items()},
         "deviation": measured,
+        "dimensions": dimensions,
         "views": rendered,
     }, indent=2), "utf-8")
 
@@ -517,6 +599,9 @@ def main():
     first.add_argument("--tolerance", type=float)
     first.add_argument("--regions")
     first.add_argument("--ray-distance", type=float)
+    first.add_argument("--plan")
+    for name in ("--outside", "--inside", "--sweep-path", "--section", "--lead-in"):
+        first.add_argument(name, type=float)
     second = stages.add_parser("compare")
     second.add_argument("folder")
     second.add_argument("measure")

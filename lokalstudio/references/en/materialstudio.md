@@ -118,7 +118,42 @@ The output folder holds `report.md`, `report.json`, `comparison.png`, the bake s
 4. **Textures.** The file size of each map and GLB for each size. *Difference to source* is the mean RGB difference in each view. The same mesh rendered without its normal map gives the baseline, so a lower figure with the map shows the relief it restores.
 5. **Comparison.** One row per view (front, side, oblique and a close-up of the first box region) and one column each for the source, every texture size and the game mesh without its normal map. All columns share the cameras and the light. Look at the close-up for the difference between sizes. A ragged fringe along a hard edge or a lip line means the rays found the wrong surface. Shorten `--ray-distance`, add triangles, or give the part a region with its own tolerance.
 
-On the face study, the reduction stops at 2,831 triangles from the 71,312-triangle target and keeps the head within 2.0 mm, inside the 3 mm tolerance. The normal map restores the eyelids, nostrils and ear folds that the bare game mesh loses. The check still fails: the mouth region deviates 1.74 mm against its 1 mm tolerance, and the close-up shows a jagged lip line. Allow more triangles before using this mesh for close-ups of the mouth. The jar collection reduces from 8,100 to under 1,500 triangles, and the baked map smooths the faceted handles.
+On the face study, the reduction stops at 2,831 triangles from the 71,312-triangle target and keeps the head within 2.0 mm, inside the 3 mm tolerance. The normal map restores the eyelids, nostrils and ear folds that the bare game mesh loses. The check still fails: the mouth region deviates 1.74 mm against its 1 mm tolerance, and the close-up shows a jagged lip line. Allow more triangles before using this mesh for close-ups of the mouth. The jar collection reduces from 8,676 to under 1,500 triangles, and the baked map smooths the faceted handles.
+
+### Regenerate a game mesh from the construction plan
+
+If you built the model from a plan with the skill's own builders, regenerate the game mesh from that plan rather than reducing the finished mesh. A reduction spreads triangles evenly and can break flowing shapes. The builder places points only where the shape needs them: a profile keeps points where its curvature changes, and a round section gets as many corners as its size needs. Pass the plan with `--plan`. The result goes through the same bake, export and report as above.
+
+```powershell
+python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" jar-plan-game --plan jar.json --outside 0.0015 --size 512
+python "$skill/scripts/game_asset.py" molding/modell.blend Molding molding-game --plan molding.json --outside 0.0005
+```
+
+These builders can regenerate their parts:
+
+- **Revolved vessel** (storage-jar plan): revolved body with swept handles.
+- **Profile sweep** (`profile-sweep` plan): rails, moldings, handles and other sections swept along a path. Plans with trim copies are refused; place ornaments on the game mesh separately.
+- **Profile ledge** (`profile-ledge` plan): the subdivision casing. The outside tolerance picks the coarsest subdivision level that stays within it.
+
+Sculpted or freeform sources without a plan stay on the reduction route or need manual retopology. Changes you made by hand after the build are not in the plan either. The regenerated mesh rebuilds what the plan says, and the deviation report shows where the detailed model differs.
+
+Choose the tolerances in meters:
+
+| Flag | What it limits | Default |
+| --- | --- | --- |
+| `--outside` | Visible deviation on surfaces seen in play. A revolved profile splits it between dropped profile points and ring corners. The lip of a vessel counts as outside. | `--tolerance` |
+| `--inside` | Rarely seen surfaces such as the inside of a vessel. Inside corners stay on the drawn surface, so the cavity never widens into the wall. | 4 × outside |
+| `--sweep-path` | How far a resampled sweep path may cut across its curve. | half the outside |
+| `--section` | How far section corners may leave the drawn section. Round sections of attached parts stay inside their circle. | half the outside |
+| `--lead-in` | Length kept in the planned direction at each attachment end. | the section's width |
+
+Start the outside tolerance at about 0.5 % of the object's size and tighten it for close-ups. An attachment end and its lead-in are always kept, so a part enters its host in the planned direction. Parts that the detailed model joins with a boolean simply interpenetrate in the game mesh, and the baked normal map supplies the seam. The tool checks that no attached part reaches through the surface of its host that it must stay behind, such as the inside of a jar. A failure names the part. For example, `--sweep-path 0.03 --lead-in 0.001` straightens the jar handles so that they cut into the cavity: *Part 'Right handle' reaches through the inside surface of 'Jar body'*. The handoff then stops before baking and keeps the report. Lengthen the lead-in or tighten the sweep path.
+
+The report adds a table of the regenerated parts (rings and corners, path points, section corners, subdivision level). It also adds the regions *outside surface* and *inside surface*, each with its own tolerance, a check of the overall dimensions against the outside tolerance, and the deviation of a reduction to the same budget, measured before export.
+
+On the storage jar, 1.5 mm outside and the default 6 mm inside give 1,034 triangles from 8,676, about one eighth. The outside skin stays within 1.20 mm, and the dimensions match to 1.4 mm. A reduction to the same budget deviates 1.94 mm on the outside. The default spends few triangles inside, so its overall figure is worse than the reduction's. Compare the *outside surface* row. With `--inside 0.0015` (1,378 triangles), the regenerated jar holds 1.20 mm overall against 3.04 mm for the reduction.
+
+Regenerate when a plan exists and the shape is revolved or swept with long flowing outlines, especially at low budgets. Reduce when there is no plan, when the detail is sculpted, or when the detailed model was edited by hand after the build.
 
 ### Bake an engraving from a separate mesh
 

@@ -7,6 +7,7 @@ import bpy
 from mathutils import Vector, geometry
 
 from model_surface import finish_model
+from plan_mesh import path_keep, simplify_closed
 
 
 def coordinates(rows, dimensions, minimum, unit):
@@ -45,6 +46,73 @@ def collar_mesh(master, profile, thickness):
     finish_model(master)
 
 
+def sweep_template(scene, name, outline):
+    """Link the editable sweep setup from the handle example with this closed section."""
+    template = Path(__file__).resolve().parents[1] / "references/examples/curved-handle.blend"
+    with bpy.data.libraries.load(str(template)) as (_, target):
+        target.objects = ["Handle path"]
+    path, = target.objects
+    scene.collection.objects.link(path)
+    path.name = name
+    modifier = path.modifiers[0]
+    nodes = modifier.node_group.nodes
+    section_socket = nodes["Curve to Mesh"].inputs["Profile Curve"].links[0].from_node.inputs["Object"]
+    section = section_socket.default_value
+    scene.collection.objects.link(section)
+    section.name = path.name + " - Profile"
+    section.location = (0, 0, 0)
+    section.hide_set(True)
+    section.data.splines.clear()
+    profile = section.data.splines.new("POLY")
+    profile.points.add(len(outline) - 1)
+    for point, xy in zip(profile.points, outline):
+        point.co = (*xy, 0, 1)
+    profile.use_cyclic_u = True
+    return path, modifier, nodes, section
+
+
+def game_sweep(plan, settings, dense_path):
+    """The plan's sweep regenerated within the tolerances in `settings` (scene units).
+
+    The section keeps the corners its shape needs within the section tolerance; the
+    path keeps both ends, their lead-in and the points the sweep-path tolerance needs.
+    The same Geometry Nodes sweep as the detailed part builds the surface.
+    """
+    if plan.get("zier") is not None:
+        raise ValueError("Regenerate a sweep without trim; place the ornaments on the game mesh separately.")
+    scene = bpy.context.scene
+    unit = 0.001 / scene.unit_settings.scale_length
+    centerline = coordinates(plan["pfad_mm"], 3, 2, unit)
+    outline = coordinates(plan["profil_mm"], 2, 3, unit)
+    check_outline(outline)
+    corners = [outline[i] for i in simplify_closed([tuple(v) for v in outline], settings["section"])]
+    extent = max((a - b).length for a in outline for b in outline)
+    lead_in = settings.get("lead_in", extent)
+    dense = dense_path([tuple(v) for v in centerline])
+    kept = dense[path_keep(dense, settings["sweep_path"], lead_in)]
+    path, modifier, _, section = sweep_template(scene, plan["name"] + " (game)", corners)
+    path.data.splines.clear()
+    spline = path.data.splines.new("POLY")
+    spline.points.add(len(kept) - 1)
+    for point, xyz in zip(spline.points, kept):
+        point.co = (*xyz, 1)
+    toggle = modifier.node_group.interface.items_tree["Show trim"].identifier
+    getattr(modifier.properties.inputs, toggle).value = False
+    bpy.context.view_layer.update()
+    evaluated = path.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    matrix = path.matrix_world
+    vertices = [tuple(matrix @ v.co) for v in mesh.vertices]
+    faces = [tuple(p.vertices) for p in mesh.polygons]
+    smooth = [p.use_smooth for p in mesh.polygons]
+    evaluated.to_mesh_clear()
+    for obj in (path, section):
+        bpy.data.objects.remove(obj)
+    return [{"name": plan["name"], "vertices": vertices, "faces": faces, "labels": ["outside"] * len(faces),
+             "smooth": smooth, "info": {"path_points": len(kept), "section_corners": len(corners),
+                                        "lead_in_m": lead_in * scene.unit_settings.scale_length}}]
+
+
 def build_sweep(plan, dest):
     if "szene" not in plan["eingaben"]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -68,27 +136,7 @@ def build_sweep(plan, dest):
             if project_master is None or project_master.type != "MESH":
                 raise ValueError("The ornament must name a mesh in the input scene.")
 
-    template = Path(__file__).resolve().parents[1] / "references/examples/curved-handle.blend"
-    with bpy.data.libraries.load(str(template)) as (_, target):
-        target.objects = ["Handle path"]
-    path, = target.objects
-    scene.collection.objects.link(path)
-    path.name = plan["name"]
-    modifier = path.modifiers[0]
-    nodes = modifier.node_group.nodes
-    section_socket = nodes["Curve to Mesh"].inputs["Profile Curve"].links[0].from_node.inputs["Object"]
-    section = section_socket.default_value
-    scene.collection.objects.link(section)
-    section.name = path.name + " - Profile"
-    section.location = (0, 0, 0)
-    section.hide_set(True)
-    section.data.splines.clear()
-    profile = section.data.splines.new("POLY")
-    profile.points.add(len(outline) - 1)
-    for point, xy in zip(profile.points, outline):
-        point.co = (*xy, 0, 1)
-    profile.use_cyclic_u = True
-
+    path, modifier, nodes, section = sweep_template(scene, plan["name"], outline)
     path.data.splines.clear()
     spline = path.data.splines.new("BEZIER")
     spline.resolution_u = 48
