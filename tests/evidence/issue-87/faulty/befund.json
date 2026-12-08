@@ -1,0 +1,113 @@
+{
+  "bestanden": false,
+  "dimension_tolerance_mm": 0.02,
+  "min_wall_mm": 1.2,
+  "parts": {
+    "Socket": {
+      "file": "part-1.stl",
+      "sha256": "21ba40ce61dc536bb70836d86d7d874356347675d5f4c190433d2b76c4c3a263",
+      "closed": true,
+      "requested_mm": [
+        20,
+        20,
+        10
+      ],
+      "measured_mm": [
+        20.0,
+        20.0,
+        10.0
+      ],
+      "dimensions_passed": true,
+      "measured_wall_mm": 0.5,
+      "wall_passed": false,
+      "passed": false
+    },
+    "Pin": {
+      "file": "part-2.stl",
+      "sha256": "444677c990e2e0da059cf42a0c164ae63de725dbdc6e3d44232684168132c88b",
+      "closed": true,
+      "requested_mm": [
+        15,
+        15,
+        10
+      ],
+      "measured_mm": [
+        15.0,
+        15.0,
+        9.0
+      ],
+      "dimensions_passed": false,
+      "measured_wall_mm": 9.0,
+      "wall_passed": true,
+      "passed": false
+    },
+    "Tab": {
+      "file": "part-3.stl",
+      "sha256": "c6ede0925bcab17d069857229c9bdfc4f6686d47cccd4193fabea441faef0ca8",
+      "closed": false,
+      "requested_mm": [
+        4,
+        4,
+        2
+      ],
+      "measured_mm": [
+        4.0,
+        4.0,
+        0.0
+      ],
+      "dimensions_passed": false,
+      "measured_wall_mm": null,
+      "wall_passed": false,
+      "passed": false
+    },
+    "Rotated gauge": {
+      "file": "part-4.stl",
+      "sha256": "fdd44c5fc528174e235793890a91273f59b3e8bd8894645a49f516f2f3066380",
+      "closed": true,
+      "requested_mm": [
+        3.4524139165878296,
+        2.9794965386390686,
+        3.154311180114746
+      ],
+      "measured_mm": [
+        3.45241379737854,
+        2.9794962406158447,
+        3.1543121337890625
+      ],
+      "dimensions_passed": true,
+      "measured_wall_mm": 1.9999990463256836,
+      "wall_passed": true,
+      "passed": true
+    },
+    "Thin strip": {
+      "file": "part-5.stl",
+      "sha256": "f14d32d2e02b8b30ec8f9feb71ff32a0ae93925fe36236fec90ea3d2bf63e9f8",
+      "closed": true,
+      "requested_mm": [
+        10,
+        4,
+        0.75
+      ],
+      "measured_mm": [
+        10.0,
+        4.0,
+        0.75
+      ],
+      "dimensions_passed": true,
+      "measured_wall_mm": 0.75,
+      "wall_passed": false,
+      "passed": false
+    }
+  },
+  "joints": [
+    {
+      "parts": [
+        "Socket",
+        "Pin"
+      ],
+      "min_clearance_mm": 0.4,
+      "measured_clearance_mm": 0.19999981150022206,
+      "passed": false
+    }
+  ]
+}
