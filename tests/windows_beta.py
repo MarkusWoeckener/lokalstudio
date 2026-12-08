@@ -73,6 +73,7 @@ def check_package(archive, project):
     subprocess.run([sys.executable, skill / "scripts/run_tool.py", "model-builder", "railing",
                     railing_plan, project / "railing"], cwd=project, check=True)
     for script, args in (("blender_profile_revision.py", [sys.executable, str(skill)]),
+                         ("blender_packed_material.py", [sys.executable, str(skill), str(project / "material import")]),
                          ("blender_region_views.py", [sys.executable, str(skill)]),
                          ("blender_edge_control.py", [str(skill)]),
                          ("blender_assembly_fit.py", [str(skill)]),

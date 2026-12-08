@@ -23,11 +23,13 @@ def texture_material(args):
     mapping = tree.nodes.new("ShaderNodeMapping")
     mapping.inputs["Scale"].default_value = (args.tiling, args.tiling, 1)
     tree.links.new(uv.outputs["UV"], mapping.inputs["Vector"])
-    uv.location, mapping.location, shader.location = (-870, 0), (-650, 0), (100, 0)
+    uv.location, mapping.location, shader.location = (-870, 0), (-650, 0), (280, 0)
+    tree.nodes.get("Material Output").location = (600, 0)
     entries = [
         (args.albedo, "Base Color"),
         (args.roughness_map, "Roughness"),
         (args.metal_map, "Metallic"),
+        (args.orm_map, "ORM"),
         (args.normal_map, "Normal"),
     ]
     for i, (path, slot) in enumerate(entries):
@@ -44,9 +46,25 @@ def texture_material(args):
         tex.image.pack()
         tree.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
         output = tex.outputs["Color"]
+        if slot == "ORM":
+            channels = tree.nodes.new("ShaderNodeSeparateColor")
+            channels.location = (-105, tex.location.y)
+            tree.links.new(output, channels.inputs["Color"])
+            tree.links.new(channels.outputs["Green"], shader.inputs["Roughness"])
+            tree.links.new(channels.outputs["Blue"], shader.inputs["Metallic"])
+            continue
         if slot == "Normal":
+            if args.normal_convention == "directx":
+                flip = tree.nodes.new("ShaderNodeVectorMath")
+                flip.operation = "MULTIPLY_ADD"
+                flip.label = "DirectX to OpenGL"
+                flip.location = (-105, tex.location.y)
+                flip.inputs[1].default_value = (1, -1, 1)
+                flip.inputs[2].default_value = (0, 1, 0)
+                tree.links.new(output, flip.inputs[0])
+                output = flip.outputs["Vector"]
             normal = tree.nodes.new("ShaderNodeNormalMap")
-            normal.location = (-105, -450)
+            normal.location = (85, tex.location.y)
             tree.links.new(output, normal.inputs["Color"])
             output = normal.outputs["Normal"]
         tree.links.new(output, shader.inputs[slot])
@@ -352,9 +370,10 @@ def main():
     )
     apply.add_argument("--roughness-map", type=Path)
     apply.add_argument("--metal-map", type=Path)
-    apply.add_argument(
-        "--normal-map", type=Path, help="Tangent space, positive Y axis (OpenGL)"
-    )
+    apply.add_argument("--orm-map", type=Path, help="Packed data map: green = roughness, blue = metallic")
+    apply.add_argument("--normal-map", type=Path, help="Tangent-space normal map")
+    apply.add_argument("--normal-convention", choices=("opengl", "directx"),
+                       help="Normal map Y axis: opengl (+Y, default) or directx (-Y)")
     apply.add_argument("--tiling", type=float, default=1)
     apply.add_argument("--wear", type=float, default=0.32)
     for sub in (demo, apply):
@@ -387,9 +406,13 @@ def main():
                 "Select a material, image texture, lighting or exposure. Use a layer fraction between 0 and 1."
             )
         if (
-            a.normal_map or a.metal_map or a.roughness_map or a.tiling != 1
+            a.normal_map or a.metal_map or a.roughness_map or a.orm_map or a.tiling != 1
         ) and not a.albedo:
             p.error("A texture set requires --albedo.")
+        if a.orm_map and (a.roughness_map or a.metal_map):
+            p.error("Choose --orm-map or separate --roughness-map and --metal-map inputs.")
+        if a.normal_convention and not a.normal_map:
+            p.error("--normal-convention requires --normal-map.")
         if not math.isfinite(a.tiling) or a.tiling <= 0:
             p.error("--tiling must be positive.")
     if a.exposure is not None and (
