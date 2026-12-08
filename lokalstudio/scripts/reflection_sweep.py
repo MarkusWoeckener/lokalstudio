@@ -15,9 +15,13 @@ def render(folder, name, width, target, view):
     evaluated = source.evaluated_get(depsgraph)
     mesh = bpy.data.meshes.new_from_object(evaluated, depsgraph=depsgraph)
     part = bpy.data.objects.new("Inspection surface", mesh)
-    part.matrix_world = evaluated.matrix_world.copy()
     scene = bpy.data.scenes.new("Reflection sweep")
     scene.collection.objects.link(part)
+    # A parent inverse retains shear that Blender would discard on an unparented copy.
+    anchor = bpy.data.objects.new("Inspection origin", None)
+    scene.collection.objects.link(anchor)
+    part.parent = anchor
+    part.matrix_parent_inverse = evaluated.matrix_world.copy()
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 8
     scene.cycles.use_denoising = False
