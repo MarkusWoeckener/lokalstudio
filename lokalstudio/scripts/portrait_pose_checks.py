@@ -76,10 +76,72 @@ def _gaps(points, ring):
                 max_distance=np.linalg.norm(gaps, axis=1).max(), full_rim_distance=full_rim)
 
 
-def _intersections(points, triangles, polygons):
+def _rim_touch(a, b, points, arcs, tolerance):
+    """Accept contact only if a separating plane touches opposite marked lid margins."""
+    for upper, lower in (arcs, arcs[::-1]):
+        marked_a = np.array([i in upper for i in a])
+        marked_b = np.array([i in lower for i in b])
+        if not (marked_a.any() and marked_b.any()):
+            continue
+        pa, pb = points[a], points[b]
+        ea, eb = np.roll(pa, -1, axis=0) - pa, np.roll(pb, -1, axis=0) - pb
+        na, nb = np.cross(ea[0], ea[1]), np.cross(eb[0], eb[1])
+        # Triangle separating axes, including in-plane axes for coplanar edges.
+        axes = np.vstack((na, nb, np.cross(ea[:, None], eb).reshape(-1, 3),
+                          np.cross(ea, na), np.cross(eb, nb)))
+        # Two triangles can touch along a common edge while both face normals
+        # contain an entire triangle. The angle bisector strictly separates
+        # their interiors in that case, including a contact at one edge end.
+        pair = next((p[marked] for p, marked in ((pa, marked_a), (pb, marked_b))
+                     if marked.sum() == 2), None)
+        if pair is not None and not (marked_a.all() or marked_b.all()):
+            tangent = pair[1] - pair[0]
+            tangent /= max(np.linalg.norm(tangent), 1e-30)
+            into = np.stack((pa[~marked_a].mean(0), pb[~marked_b].mean(0))) - pair[0]
+            into -= (into @ tangent)[:, None] * tangent
+            into /= np.maximum(np.linalg.norm(into, axis=1)[:, None], 1e-30)
+            axes = np.vstack((axes, into[1] - into[0]))
+        lengths = np.linalg.norm(axes, axis=1)
+        axes = axes[lengths > 0] / lengths[lengths > 0, None]
+        axes = np.vstack((axes, -axes))
+        da, db = (pa - pa[0]) @ axes.T, (pb - pa[0]) @ axes.T
+        boundary = da.max(0)
+        separate = (boundary <= db.min(0) + tolerance)
+        marked_only = ((da < boundary - tolerance) | marked_a[:, None]).all(0)
+        marked_only &= ((db > db.min(0) + tolerance) | marked_b[:, None]).all(0)
+        if (separate & marked_only).any():
+            return True
+    return False
+
+
+def _intersections(points, triangles, polygons, arcs=None, tolerance=0., joined=None):
     tree = BVHTree.FromPolygons(points, triangles, all_triangles=True)
+    connected = triangles if joined is None else joined[triangles]
     return {tuple(sorted((int(polygons[a]), int(polygons[b])))) for a, b in tree.overlap(tree)
-            if a < b and not set(triangles[a]).intersection(triangles[b])}
+            if a < b and not set(connected[a]).intersection(connected[b])
+            and not (arcs and _rim_touch(triangles[a], triangles[b], points, arcs, tolerance))}
+
+
+def _skin_folds(before, after, triangles):
+    """Compare adjacent skin triangles using the actual posed tessellation on both shapes."""
+    normals = []
+    areas = []
+    for surface in (before, after):
+        a, b, c = np.moveaxis(surface[triangles], 1, 0)
+        cross = np.cross(b - a, c - a)
+        area = np.linalg.norm(cross, axis=1)
+        normals.append(cross / np.maximum(area[:, None], 1e-30))
+        areas.append(area)
+    if not len(triangles) or np.any(areas[0] == 0):
+        raise ValueError("The region requires measurable neutral skin triangles.")
+    edges = np.sort(triangles[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1)
+    order = np.lexsort((edges[:, 1], edges[:, 0]))
+    shared = (edges[order[:-1]] == edges[order[1:]]).all(axis=1)
+    left, right = order[:-1][shared] // 3, order[1:][shared] // 3
+    rest, posed = [np.einsum("ij,ij->i", n[left], n[right]) for n in normals]
+    folded = (rest > np.cos(np.radians(60))) & (posed < np.cos(np.radians(150)))
+    return dict(min_skin_triangle_area_ratio=float((areas[1] / areas[0]).min()),
+                new_skin_foldbacks=int(folded.sum()))
 
 
 def capture_neutral(target):
@@ -159,6 +221,7 @@ def check_pose(target, neutral, deform_points, *, label):
         mesh.calc_loop_triangles()
         triangles = np.array([t.vertices[:] for t in mesh.loop_triangles])
         polygons = np.array([t.polygon_index for t in mesh.loop_triangles])
+        skin = np.array([t.material_index == 0 for t in mesh.loop_triangles])
     expected = np.asarray(deform_points(neutral["points"]))
     if expected.shape != actual.shape:
         raise ValueError(f"{label} needs one reference position per evaluated surface vertex.")
@@ -168,7 +231,8 @@ def check_pose(target, neutral, deform_points, *, label):
         raise ValueError(f"{label} deviates from the posed detailed surface by {deviations.max() * mm:.4f} mm.")
     guarded = {}
     for name, (ids, intended, side_width) in neutral["witnesses"].items():
-        miss = np.linalg.norm(actual[ids] - deform_points(intended), axis=1)
+        reference = deform_points(intended, ocular=neutral["ocular"][ids])
+        miss = np.linalg.norm(actual[ids] - reference, axis=1)
         if not np.isfinite(miss).all() or miss.max() > side_width * .001:
             raise ValueError(f"{label}: {name} lost its guarded sculpt contact ({miss.max()*mm:.4f} mm).")
         # A field can keep every witness on its assigned point while flattening
@@ -183,19 +247,32 @@ def check_pose(target, neutral, deform_points, *, label):
         guarded[name] = dict(witness_count=len(ids), max_deviation_mm=float(miss.max() * mm),
                              min_triangle_area_ratio=float(areas.min()), mean_triangle_area_ratio=float(areas.mean()))
     contacts = {}
+    joined = np.arange(len(actual))
+    for a, b in neutral["margin_twins"]:
+        if np.linalg.norm(actual[a] - actual[b]) <= width * 1e-6:
+            joined[b] = a
     for name, ring in neutral["rings"].items():
         local_polygons, existing, rest = neutral["regions"][name]
         local = np.isin(polygons, local_polygons)
-        overlaps = _intersections(actual, triangles[local], polygons[local])
+        folds = _skin_folds(neutral["points"], actual, triangles[local & skin])
+        if folds["new_skin_foldbacks"] or folds["min_skin_triangle_area_ratio"] < .05:
+            raise ValueError(f"{label}: {name} has {folds['new_skin_foldbacks']} new skin foldbacks. "
+                             f"The smallest retained skin triangle area is {folds['min_skin_triangle_area_ratio']:.2%}.")
+        closing = label == "eyes-closed" and name.startswith("Eye")
+        # Float coordinates at head scale resolve a submicrometre rim gap.
+        tolerance = rest["width"] * .00004
+        split = int(np.argmax(neutral["points"][ring, 0]))
+        arcs = (set(ring[:split+1]), set([ring[0], *ring[split:]])) if closing else None
+        overlaps = _intersections(actual, triangles[local], polygons[local], arcs, tolerance, joined)
         new = overlaps - existing
         if new:
             raise ValueError(f"{label}: {name} introduced {len(new)} intersecting surface face pairs.")
         gaps = _gaps(actual, ring)
-        if label == "eyes-closed" and name.startswith("Eye"):
+        if closing:
             if overlaps:
                 raise ValueError(f"{label}: {name} has {len(overlaps)} intersecting surface face pairs.")
             separation = max(gaps["max_distance"], gaps["full_rim_distance"])
-            if separation > rest["width"] * .004 or gaps["min_vertical"] < -rest["width"] * .0001:
+            if separation > tolerance or gaps["min_vertical"] < -tolerance:
                 raise ValueError(f"{label}: {name} has up to {separation*mm:.3f} mm separation "
                                  f"and {gaps['min_vertical']*mm:.3f} mm minimum signed gap.")
         if label == "mouth-open" and name.startswith("Mouth"):
@@ -203,7 +280,7 @@ def check_pose(target, neutral, deform_points, *, label):
                 raise ValueError(f"{label}: the mouth has {len(overlaps)} intersecting surface face pairs.")
             if gaps["min_vertical"] <= 0 or gaps["center_vertical"] < rest["center_vertical"] + rest["width"] * .05:
                 raise ValueError(f"{label}: the lips did not separate in their original order.")
-        contacts[name] = dict(dense_ring_vertices=len(ring), section_width_fraction=[.05, .95],
+        contacts[name] = dict(**folds, dense_ring_vertices=len(ring), section_width_fraction=[.05, .95],
                               center_vertical_gap_mm=float(gaps["center_vertical"] * mm),
                               min_vertical_gap_mm=float(gaps["min_vertical"] * mm),
                               max_separation_mm=float(gaps["max_distance"] * mm),

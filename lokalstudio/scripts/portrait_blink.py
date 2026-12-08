@@ -1,52 +1,101 @@
-"""Move the fitted eyelid rims onto a shared seam while retaining the depth of each lid."""
+"""Slide the exterior lid rims over the separated ocular inserts of a fitted portrait."""
 import numpy as np
+from mathutils.bvhtree import BVHTree
+
+from portrait_mouth import rim_distances, surface_neighbors
 
 
-def _smooth(weight):
-    weight = np.clip(weight, 0, 1)
-    return weight * weight * (3 - 2 * weight)
+def _rim_offsets(points, rim, insert):
+    """Match both arcs to the same contact polyline, including every bend and both corners."""
+    rightmost = int(points[rim, 0].argmax())
+    upper = rim[:rightmost + 1]
+    lower = np.concatenate((rim[:1], rim[:rightmost-1:-1]))
+    left, right = points[upper[[0, -1]], 0]
+    stations = np.linspace(left, right, 7)
+    anchors = [np.abs(points[arc, 0, None] - stations).argmin(axis=0) for arc in (upper, lower)]
+    if any((np.diff(ids) <= 0).any() for ids in anchors):
+        raise ValueError("Both lid arcs need distinct contact stations between the eye corners.")
+    contact = .35 * points[upper[anchors[0]]] + .65 * points[lower[anchors[1]]]
+    width = right - left
+    for station in contact[1:-1]:
+        distance = abs(insert[:, 0] - station[0])
+        nearby = insert[distance <= max(distance.min(), width * .035)]
+        station[1] = min(station[1], nearby[:, 1].min() - .04 * width)
+    offsets = np.zeros_like(points)
+    for arc, ids in zip((upper, lower), anchors):
+        # Arc length gives every edge room even where it turns nearly vertical at the canthus.
+        length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points[arc], axis=0), axis=1))]
+        x = np.interp(length, length[ids], contact[:, 0])
+        shared = np.column_stack([np.interp(x, contact[:, 0], coords) for coords in contact.T])
+        offsets[arc] = shared - points[arc]
+    return offsets
+
+
+def _extend_to_skin(edges, moving, fixed, offsets):
+    """Harmonically extend the rim displacement into the surrounding skin with an anchored boundary."""
+    edges = edges[moving[edges].any(axis=1)]
+    ids, local = np.unique(edges, return_inverse=True)
+    local = local.reshape(-1, 2)
+    a, b = np.concatenate((local, local[:, ::-1])).T
+    degree = np.bincount(a)
+    free = ~fixed[ids]
+    values = offsets[ids].copy()
+    for _ in range(350):
+        mean = np.column_stack([np.bincount(a, weights=component[b]) / degree for component in values.T])
+        values[free] = mean[free]
+    offsets[ids] = values
 
 
 def blink_field(neutral):
-    lids = []
-    for name in ("Eye L - rim", "Eye R - rim"):
-        ring = neutral["points"][neutral["rings"][name]]
-        split = int(ring[:, 0].argmax())
-        upper = ring[:split+1]
-        lower = np.concatenate((ring[:1], ring[:split-1:-1]))
-        left, right = ring[0], ring[split]
-        width = right[0] - left[0]
-        if width <= 0 or min(len(upper), len(lower)) < 3:
-            raise ValueError(f"{name} needs distinct upper and lower lid arcs.")
-        chord = (right - left) / width
-        residual = ring - (left + (ring[:, :1] - left[0]) * chord)
-        height = np.ptp(residual[:, 2])
-        bow = np.array([0, 1.5 * residual[:, 1].mean(), residual[:, 2].min() + .35 * height])
-        lids.append((upper[np.argsort(upper[:, 0])], lower[np.argsort(lower[:, 0])],
-                     left, right, width, chord, bow))
+    points, faces, ocular = neutral["points"], neutral["triangles"], neutral["ocular"]
+    rims = [np.array(neutral["rings"][name]) for name in ("Eye L - rim", "Eye R - rim")]
+    skin_edges, neighbors = surface_neighbors(points, faces[~ocular[faces[:, 0]]])
+    x = points[:, 0]
+    eye = abs(x[:, None] - [x[rim].mean() for rim in rims]).argmin(axis=1)
+    offsets = np.zeros_like(points)
+    for index, rim in enumerate(rims):
+        cap = ocular & (eye == index)
+        inside = cap & ~np.isin(neutral["source_ids"], neutral["source_ids"][rim])
+        if not inside.any():
+            raise ValueError("Choose a generated portrait with an open ocular surface in each lid rim.")
+        field = _rim_offsets(points, rim, points[inside])
+        left, right = x[rim].min(), x[rim].max()
+        width = right - left
+        moving = (rim_distances(neighbors, rim) < .61 * width) & (x >= left) & (x <= right)
+        fixed = ~moving
+        fixed[rim] = True
+        _extend_to_skin(skin_edges, moving, fixed, field)
+        # Recess the complete insert as one rigid surface while the skin slides over it.
+        field[cap, 1] = .06 * width
+        offsets += field
 
-    def close(points):
-        x, y, z = points.T
-        posed = points.copy()
-        for upper, lower, left, right, width, chord, bow in lids:
-            station = np.clip((x - left[0]) / width, 0, 1)
-            arc = 4 * station * (1 - station)
-            seam = left + (width * station[:, None]) * chord + arc[:, None] * bow
-            upper_z = np.interp(x, upper[:, 0], upper[:, 2])
-            lower_z = np.interp(x, lower[:, 0], lower[:, 2])
-            fraction = np.clip((z - lower_z) / np.maximum(upper_z - lower_z, width * .0001), 0, 1)
-            upper_y = np.interp(x, upper[:, 0], upper[:, 1])
-            lower_y = np.interp(x, lower[:, 0], lower[:, 1])
-            rim_depth = lower_y + fraction * (upper_y - lower_y)
-            outside = np.maximum(0, np.maximum(lower_z - z, z - upper_z))
-            weight = _smooth(1 - outside / (.34 * width)) * _smooth((.92 - abs(y - seam[:, 1]) / width) / .4)
-            # Move the skin above and below the rim with its lid. Shear the
-            # individual depths onto the seam so the corrected folds retain volume.
-            travel = np.clip(z - seam[:, 2], lower_z - seam[:, 2], upper_z - seam[:, 2])
-            posed[:, 2] -= .99 * weight * travel
-            roll = np.clip((z - upper_z - .04 * width) / (.25 * width), 0, 1)
-            bulge = width * .045 * arc * (4 * roll * (1 - roll)) ** 2
-            posed[:, 1] += weight * (seam[:, 1] - rim_depth - bulge)
-        return posed
+    def surface_mask(face_mask):
+        selected = faces[face_mask]
+        return BVHTree.FromPolygons(points, selected, all_triangles=True), selected
+
+    surfaces = {None: surface_mask(np.ones(len(faces), dtype=bool))}
+    surfaces.update({side: surface_mask(ocular[faces[:, 0]] == side) for side in (False, True)})
+
+    def close(coords, ocular=None):
+        coords = np.asarray(coords, dtype=float)
+        if np.array_equal(coords, points):
+            return coords + offsets
+        result = coords.copy()
+        for side in ((None,) if ocular is None else (False, True)):
+            ids = np.arange(len(coords)) if side is None else np.flatnonzero(np.asarray(ocular) == side)
+            if not len(ids):
+                continue
+            tree, triangles = surfaces[side]
+            hits = [tree.find_nearest(p) for p in coords[ids]]
+            vertices = triangles[[hit[2] for hit in hits]]
+            a, b, c = np.moveaxis(points[vertices], 1, 0)
+            normal = np.cross(b - a, c - a)
+            delta = np.array([hit[0][:] for hit in hits]) - a
+            norm_sq = np.einsum("ij,ij->i", normal, normal)
+            u = np.einsum("ij,ij->i", np.cross(delta, c-a), normal) / norm_sq
+            v = np.einsum("ij,ij->i", np.cross(b-a, delta), normal) / norm_sq
+            weights = np.column_stack((1 - u - v, u, v))
+            result[ids] += np.einsum("ij,ijk->ik", weights, offsets[vertices])
+        return result
 
     return close

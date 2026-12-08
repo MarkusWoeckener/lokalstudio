@@ -58,7 +58,7 @@ Start from the finished `portrait.blend` built by `shape-study face`, including 
 python "$skill/scripts/run_tool.py" shape-study face-poses portrait-build/portrait.blend --output portrait-expressions
 ```
 
-Open the new `portrait.blend` and select the target. In its **Portrait expressions** modifier, drag **Close both eyes** or **Open mouth** between 0 and 1. Both controls can be keyframed. They act on the surface after Multires. For later sculpt or projection revisions, run the correction on the original portrait and bind the revised result.
+Open the new `portrait.blend` and select the target. In its **Portrait expressions** modifier, drag **Close both eyes** or **Open mouth** between 0 and 1. Both controls can be keyframed. After Multires, the rig separates the eye surfaces at the named rims so the lids can slide over the eyes. The mouth control opens the modeled oral cavity with the jaw. For later sculpt or projection revisions, run the correction on the original portrait and bind the revised result.
 
 Show `comparison.jpg` in chat. The rows show neutral, eyes closed and mouth open. Each uses the portrait's front, profile and oblique cameras. In `poses.json`, read the rim gaps, intersecting face pairs, distances to the intended sculpt contacts and deviation from the posed detailed surface. The command checks the reopened Blender file before delivering the output.
 

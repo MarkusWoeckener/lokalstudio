@@ -9,6 +9,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from portrait_blender import render_stages
 from portrait_blink import blink_field
+from portrait_eye_surfaces import split_eyes
 from portrait_mouth import mouth_field, shade_mouth_interior
 from portrait_pose_checks import capture_neutral, check_pose
 from portrait_transfer import _evaluated, _helpers
@@ -41,6 +42,10 @@ def add_controls(target, neutral, fields):
     source = nodes.nodes.new("GeometryNodeObjectInfo")
     source.inputs["Object"].default_value = sample
     position = nodes.nodes.new("GeometryNodeInputPosition")
+    ocular = nodes.nodes.new("GeometryNodeInputNamedAttribute")
+    ocular.data_type = "BOOLEAN"
+    ocular.inputs["Name"].default_value = neutral["ocular_attribute"]
+    ocular.location = (-260, -380)
     link = nodes.links.new
     offsets = nodes.nodes.new("ShaderNodeVectorMath")
     offsets.operation = "ADD"
@@ -51,6 +56,8 @@ def add_controls(target, neutral, fields):
         nearest = nodes.nodes.new("GeometryNodeSampleNearestSurface")
         nearest.data_type = "FLOAT_VECTOR"
         link(source.outputs["Geometry"], nearest.inputs["Mesh"])
+        link(ocular.outputs["Attribute"], nearest.inputs["Group ID"])
+        link(ocular.outputs["Attribute"], nearest.inputs["Sample Group ID"])
         link(position.outputs["Position"], nearest.inputs["Sample Position"])
         link(attribute.outputs["Attribute"], nearest.inputs["Value"])
         scale = nodes.nodes.new("ShaderNodeVectorMath")
@@ -89,7 +96,14 @@ def main(output):
     multires.levels = multires.render_levels = multires.total_levels
     shade_mouth_interior(target)
     neutral = capture_neutral(target)
-    fields = {"Close both eyes": blink_field(neutral), "Open mouth": mouth_field(neutral)}
+    jaw = mouth_field(neutral)
+    jaw_points = jaw(neutral["points"])
+    split_eyes(target, neutral)
+
+    def open_mouth(points, ocular=None):
+        return jaw_points[neutral["source_ids"]] if points is neutral["points"] else jaw(points)
+
+    fields = {"Close both eyes": blink_field(neutral), "Open mouth": open_mouth}
     modifier, sockets = add_controls(target, neutral, fields)
     modifier_name = modifier.name
     # Save the neutral deliverable first, then exercise the actual serialized rig.
@@ -105,7 +119,7 @@ def main(output):
             getattr(modifier.properties.inputs, socket).value = float(name == active)
         target.update_tag()
         bpy.context.view_layer.update()
-        reports[label] = check_pose(target, neutral, fields[active] if active else lambda p: p, label=label)
+        reports[label] = check_pose(target, neutral, fields[active] if active else lambda p, **_: p, label=label)
         render_stages(scene, {label: target}, output)
     (output / "poses.json").write_text(json.dumps(reports, indent=2), encoding="utf-8")
 
