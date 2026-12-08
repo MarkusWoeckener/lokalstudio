@@ -2,6 +2,29 @@
 
 [Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
 
+## Assemble modular parts
+
+From the project folder run `python "$skill/scripts/run_tool.py" model-builder modular-joins kit.blend joins.json output`. Use a new output folder. The source scene supplies the top-level meshes, their materials, lighting and one close-up camera per connection. Frame each seam with visible texture on both sides at the project's render resolution.
+
+Give each part its absolute world position in metres and XYZ Euler rotation in degrees. The existing mesh scale is preserved. For each join, list corresponding evaluated vertex indices in matching order around the connector, including all corners that define its fit. Use the project's tolerance in millimetres.
+
+```json
+{
+  "tolerance_mm": 0.5,
+  "parts": {
+    "Straight": {"position_m": [-2, 0, 0], "rotation_deg": [0, 0, 0]},
+    "Corner": {"position_m": [0, 0, 0], "rotation_deg": [0, 0, 90]}
+  },
+  "joins": [{
+    "a": {"part": "Straight", "vertices": [1, 2, 5, 6]},
+    "b": {"part": "Corner", "vertices": [0, 5, 6, 11]},
+    "camera": "Straight joint"
+  }]
+}
+```
+
+Open `output/modell.blend` for the assembly. For each join, `befund.json` identifies the parts, the greatest distance between corresponding corners and the textured PNG. Exit code 2 retains the measurements and views when a join exceeds tolerance. Inspect the images for texture continuity independently of the geometric result.
+
 ## Edit railing length and post spacing
 
 Save the project dimensions in meters as `railing.json`. The post section is square. The handrail has the same width and sits on top of the posts.

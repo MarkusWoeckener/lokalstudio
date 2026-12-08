@@ -33,6 +33,8 @@ For a handle, rail or molding, [sweep the measured section along the project pat
 
 For a straight railing with editable length and post spacing, [generate its Geometry Nodes modifier from project dimensions](references/en/modellbau.md#edit-railing-length-and-post-spacing).
 
+For modular kits, [place the project meshes and inspect their joins](references/en/modellbau.md#assemble-modular-parts) using the project tolerance and textured close-ups.
+
 When the user asks for a game, web or lighter version of an existing model, [hand off a verified game mesh](references/en/materialstudio.md#hand-off-a-game-mesh-for-a-detailed-model). Pass the detailed source, a triangle budget, a deviation tolerance or both, and any regions that matter most. Report the checks, the deviation in both directions, the texture sizes and the comparison image. A failed check keeps the report; name the failing region or budget. If the model was built from a plan with a revolved vessel, profile sweep or profile ledge builder, [regenerate the game mesh from that plan](references/en/materialstudio.md#regenerate-a-game-mesh-from-the-construction-plan) instead of reducing it, and name any part the intrusion check reports.
 
 For a game mesh that needs engravings from a separate sculpt, [bake the project’s detail source onto its target and check the reimported GLB](references/en/materialstudio.md#bake-an-engraving-from-a-separate-mesh).

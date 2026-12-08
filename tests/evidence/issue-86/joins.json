@@ -1,0 +1,14 @@
+{
+  "tolerance_mm": 0.5,
+  "parts": {
+    "Straight": {"position_m": [-2, 0, 0], "rotation_deg": [0, 0, 0]},
+    "Corner": {"position_m": [0, 0, 0], "rotation_deg": [0, 0, 90]},
+    "Doorway": {"position_m": [1, 1, 0], "rotation_deg": [0, 0, 90]}
+  },
+  "joins": [
+    {"a": {"part": "Straight", "vertices": [1, 2, 5, 6]},
+     "b": {"part": "Corner", "vertices": [0, 5, 6, 11]}, "camera": "Straight joint"},
+    {"a": {"part": "Corner", "vertices": [2, 3, 8, 9]},
+     "b": {"part": "Doorway", "vertices": [8, 0, 15, 7]}, "camera": "Door joint"}
+  ]
+}
