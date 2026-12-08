@@ -2,6 +2,22 @@
 
 [Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
 
+## Pose a humanoid body
+
+Run the installed tool from the project folder with a new output directory:
+
+```powershell
+python "$skill/scripts/run_tool.py" model-builder body-poses standing.blend body-plan.json posed
+```
+
+The [practice sculpt](../examples/body-poses/standing.blend) and [complete example plan](../examples/body-poses/plan.json) use a standing A-pose. For your own project, set `body` to the mesh name in the active scene. The tool takes the evaluated sculpt at the saved frame, including its modifiers. Supply world coordinates in Blender units with Z up, the face toward −Y and anatomical left toward +X. Place hip, knee, ankle, toe, shoulder, elbow, wrist and hand landmarks on each side. The wrist starts the hand bone and the hand point ends it near the knuckles. Keep the limbs separated in the source pose.
+
+Open `posed/modell.blend`. The new **Body poses** scene contains the skinned mesh and armature. Frame 1 is **Standing**, frame 2 is **Seated**. Select the armature in Pose Mode to edit the keyed joints. Use Weight Paint on the body to refine a particular sculpt.
+
+The tool reopens the file and renders both poses from the same front and oblique cameras. In `befund.json`, `neutral_max_distance` measures the greatest distance between corresponding standing and sculpt vertices. It must be within `neutral_tolerance` in Blender units. The copied surface retains the source topology.
+
+Set `joint_radii` wide enough to cover the joint surface. Each region comprises the rest polygons whose centers lie within its radius. The volume check closes that surface patch to the moving joint pivot, then compares its enclosed volume with the same patch at rest. A `volume_tolerance` of 0.20 accepts a volume ratio from 0.80 to 1.20. If any evaluated pose triangle falls to or below `min_face_area_ratio` of its original area, the report lists its polygon index under the affected joint or under `other_collapsed_faces`. A failed tolerance keeps the file, views and report and returns exit code 2.
+
 ## Assemble modular parts
 
 From the project folder run `python "$skill/scripts/run_tool.py" model-builder modular-joins kit.blend joins.json output`. Use a new output folder. The source scene supplies the top-level meshes, their materials, lighting and one close-up camera per connection. Frame each seam with visible texture on both sides at the project's render resolution.

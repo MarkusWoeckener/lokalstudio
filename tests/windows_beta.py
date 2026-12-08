@@ -72,12 +72,17 @@ def check_package(archive, project):
     railing_plan = Path(__file__).with_name("evidence") / "issue-85" / "railing.json"
     subprocess.run([sys.executable, skill / "scripts/run_tool.py", "model-builder", "railing",
                     railing_plan, project / "railing"], cwd=project, check=True)
+    example = skill / "references/examples/body-poses"
+    subprocess.run([sys.executable, skill / "scripts/run_tool.py", "model-builder", "body-poses",
+                    example / "standing.blend", example / "plan.json", project / "body poses"],
+                   cwd=project, check=True)
     for script, args in (("blender_profile_revision.py", [sys.executable, str(skill)]),
                          ("blender_packed_material.py", [sys.executable, str(skill), str(project / "material import")]),
                          ("blender_region_views.py", [sys.executable, str(skill)]),
                          ("blender_edge_control.py", [str(skill)]),
                          ("blender_assembly_fit.py", [str(skill)]),
                          ("blender_cloth_drape.py", [sys.executable, str(skill)]),
+                         ("blender_body_poses.py", [str(skill), str(project / "body poses")]),
                          ("blender_guide_hair.py", [sys.executable, str(skill)]),
                          ("blender_railing.py", [str(project / "railing/modell.blend")])):
         subprocess.run([blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "2",

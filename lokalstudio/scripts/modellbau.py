@@ -54,6 +54,9 @@ def main():
     drape = sub.add_parser("drape", help="Settle a pinned garment against a posed body under gravity.")
     drape.add_argument("szene", metavar="scene", type=Path)
     drape.add_argument("plan", type=Path, help="JSON with body, garment, pin_group and bending_stiffness.")
+    poses = sub.add_parser("body-poses", help="Rig a standing sculpt and check its standing and seated poses.")
+    poses.add_argument("szene", metavar="scene", type=Path)
+    poses.add_argument("plan", type=Path, help="Project landmarks, joint radii and deformation tolerances.")
     hair = sub.add_parser("hair", aliases=["frisur"], help="Grow hair from scalp guides and optionally bake tip motion.")
     hair.set_defaults(cmd="frisur")
     hair.add_argument("szene", metavar="scene", type=Path)
@@ -72,7 +75,7 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, ledge, sweep, railing, modules, bend, hold, fold, drape, hair, check):
+    for cmd in (parts, ledge, sweep, railing, modules, bend, hold, fold, drape, poses, hair, check):
         cmd.add_argument("ausgabe", metavar="output")
     a = p.parse_args()
     target = new_path(a.ausgabe)

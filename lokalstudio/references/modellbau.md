@@ -2,6 +2,10 @@
 
 [PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
 
+## Einen Körper im Stehen und Sitzen prüfen
+
+Im Projektordner `python "$skill/scripts/run_tool.py" model-builder body-poses figur.blend plan.json posen` ausführen. Im [Beispielplan](examples/body-poses/plan.json) stehen die Gelenkpunkte in Blender-Weltkoordinaten, die Prüfradien und die Toleranzen. Die Figur steht mit Blick nach −Y und Z nach oben. In `posen/modell.blend` liegt die Stehpose auf Bild 1, die Sitzpose auf Bild 2. Beide lassen sich am Skelett im Pose-Modus bearbeiten. Die vier Ansichten und `befund.json` zeigen das Ergebnis der Prüfung. [Messverfahren und vollständiges Beispiel](en/modellbau.md#pose-a-humanoid-body).
+
 ## Einen Henkel mit editierbarem Profil und Zierringen bauen
 
 Im Projektordner `python "$skill/scripts/modellbau.py" profilpfad bauteil.json ausgabe --szene projekt.blend` ausführen. Für ein einzelnes Bauteil `--szene` weglassen. Die XYZ-Punkte der Mittellinie in Weltkoordinaten und die gemessenen lokalen XY-Ecken des Profils in Millimetern angeben. Jede Profilecke einmal gegen den Uhrzeigersinn aufführen. Blender führt eine glatte Bézierkurve durch die Pfadpunkte.

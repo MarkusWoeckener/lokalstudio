@@ -1,0 +1,3 @@
+The practice body is derived from MakeHuman HM08 base.obj, released under CC0 by Data Collection AB, Joel Palmius and Jonas Hauquier (2020).
+Source: https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/src/mpfb/data/3dobjs/base.obj
+Only the body surface is included. The practice scene is Z-up and scaled to 1.74 m. Plan landmarks are derived from the source's joint helpers.
