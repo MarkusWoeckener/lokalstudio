@@ -46,22 +46,41 @@ def normal_thickness(points, faces, tree):
     normals /= lengths[:, None]
     centres = triangles.mean(axis=1)
     radii = np.linalg.norm(triangles - centres[:, None], axis=2).max(axis=1)
+    edges = np.roll(triangles, -1, axis=1) - triangles
+    inward = np.cross(normals[:, None], edges)
+    # Quantising STL vertices can tilt two perpendicular facets towards one another.
+    # Bound that angular uncertainty using coordinate precision and triangle altitude.
+    altitude = lengths / np.linalg.norm(edges, axis=2).max(axis=1)
+    ulp = np.spacing(np.abs(triangles).max(axis=(1, 2)).astype(np.float32))
+    angle_error = 4 * ulp / altitude
     # A finite search radius for the first face. Tighten it as thinner walls are found.
     best = math.inf
     diameter = np.linalg.norm(np.ptp(points, axis=0))
     for i, (face, normal, centre, radius) in enumerate(zip(triangles, normals, centres, radii)):
-        search = radius + min(best, diameter)
-        candidates = tree.find_nearest_range(Vector(centre), search + search * 1e-6)
-        for _, _, j, _ in candidates:
-            if j == i or normal.dot(normals[j]) >= -1e-10:
-                continue
+        # Cover the normal extrusion with narrow spheres. A single sphere of
+        # diameter-scale radius visits the entire surface of a rounded part.
+        reach = min(best, diameter)
+        slabs = min(64, max(1, math.ceil(reach / (2 * radius))))
+        half = reach / (2 * slabs)
+        search = math.hypot(radius, half) * (1 + 1e-6)
+        ids = set()
+        for slab in range(slabs):
+            middle = centre - normal * ((2 * slab + 1) * half)
+            ids.update(j for _, _, j, _ in tree.find_nearest_range(Vector(middle), search))
+        indices = np.fromiter(ids, dtype=np.intp)
+        indices = indices[(normals[indices] @ normal) < -(angle_error[i] + angle_error[indices])]
+        candidates = triangles[indices]
+        depths = (face[0] - candidates) @ normal
+        nearby = (depths.max(axis=1) >= 0) & (depths.min(axis=1) < best)
+        for a, side in zip(face, inward[i]):
+            nearby &= ((candidates - a) @ side).max(axis=1) >= 0
+        for j in indices[nearby]:
             depth = lambda p: (face[0] - p).dot(normal)
             patch = clip(list(triangles[j]), depth)
-            for a, b in zip(face, np.roll(face, -1, axis=0)):
+            for a, side in zip(face, inward[i]):
                 if len(patch) < 3:
                     break
-                inward = np.cross(normal, b - a)
-                patch = clip(patch, lambda p: (p - a).dot(inward))
+                patch = clip(patch, lambda p: (p - a).dot(side))
             if len(patch) < 3:
                 continue
             # A common edge alone has no opposing surface area.
@@ -69,6 +88,8 @@ def normal_thickness(points, faces, tree):
             area = abs(np.cross(offsets[:-1], offsets[1:]).sum(axis=0).dot(normal))
             if area > lengths[i] * 1e-14:
                 best = min(best, max(0.0, min(map(depth, patch))))
+                if best == 0:
+                    return 0.0
     return float(best) if math.isfinite(best) else None
 
 

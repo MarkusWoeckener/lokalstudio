@@ -7,6 +7,10 @@ import subprocess
 import sys
 
 import bpy
+from mathutils import Euler
+
+
+GAUGE_ANGLES = (.3, .5, .75)
 
 
 def mesh(name, points, faces):
@@ -44,6 +48,17 @@ def make_scene(path, faulty):
     tab = mesh("Tab", square(30, 34, 0, 4, 2), [(0, 1, 2, 3)])
     if not faulty:
         tab.modifiers.new("Sheet thickness", "SOLIDIFY").thickness = 2
+    bpy.ops.mesh.primitive_cube_add(size=2, location=(3, 5, 17), rotation=GAUGE_ANGLES)
+    bpy.context.object.name = "Rotated gauge"
+    if not faulty:
+        # Same physical model, authored in metres; the STL must still contain millimetres.
+        parts = list(bpy.context.scene.objects)
+        parent = bpy.data.objects.new("Millimetre assembly", None)
+        bpy.context.collection.objects.link(parent)
+        for obj in parts:
+            obj.parent = parent
+        parent.scale = (.001,) * 3
+        bpy.context.scene.unit_settings.scale_length = 1
     bpy.ops.wm.save_as_mainfile(filepath=str(path))
 
 
@@ -51,7 +66,9 @@ python, skill, project = sys.argv[sys.argv.index("--") + 1:]
 project = Path(project).resolve()
 project.mkdir(parents=True, exist_ok=True)
 cli = Path(skill).resolve() / "scripts/run_tool.py"
-plan = dict(parts={"Socket": [20, 20, 10], "Pin": [15, 15, 10], "Tab": [4, 4, 2]},
+gauge_size = [2 * sum(map(abs, row)) for row in Euler(GAUGE_ANGLES).to_matrix()]
+plan = dict(parts={"Socket": [20, 20, 10], "Pin": [15, 15, 10], "Tab": [4, 4, 2],
+                   "Rotated gauge": gauge_size},
             dimension_tolerance_mm=.02, min_wall_mm=1.2,
             joints=[dict(parts=["Socket", "Pin"], min_clearance_mm=.4)])
 (project / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf8")
@@ -71,6 +88,8 @@ for faulty, case in ((False, "fitting"), (True, "faulty")):
     assert pin["closed"] and pin["wall_passed"] and pin["dimensions_passed"] == (not faulty)
     assert abs(pin["measured_mm"][2] - (9 if faulty else 10)) < .001
     assert tab["closed"] == (not faulty) and tab["passed"] == (not faulty)
+    gauge = report["parts"]["Rotated gauge"]
+    assert gauge["passed"] and abs(gauge["measured_wall_mm"] - 2) < .001, gauge
     joint, = report["joints"]
     assert joint["parts"] == ["Socket", "Pin"] and joint["passed"] == (not faulty)
     assert abs(joint["measured_clearance_mm"] - (.2 if faulty else .5)) < .001, joint
