@@ -1,11 +1,13 @@
 """Interpolate editable hair curves on a rigid scalp and bake guide-tip inertia."""
 
 from bisect import bisect_right
+from collections import defaultdict
 from itertools import accumulate, count
 import math
 import random
 
 import bpy
+from bpy_extras.mesh_utils import mesh_linked_triangles
 from mathutils import Matrix, Vector, geometry
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
@@ -40,7 +42,7 @@ def offsets(path, count):
     return [*result, path[-1] - path[0]]
 
 
-def distribute_roots(mesh, transform, paths, density):
+def distribute_roots(mesh, transform, paths, density, part_by_islands):
     vertices = [transform @ v.co for v in mesh.vertices]
     mesh.calc_loop_triangles()
     faces = [tuple(tri.vertices) for tri in mesh.loop_triangles]
@@ -48,30 +50,46 @@ def distribute_roots(mesh, transform, paths, density):
     if not areas or areas[-1] <= 0:
         raise ValueError("The scalp needs a surface with positive area.")
     surface = BVHTree.FromPolygons(vertices, faces, all_triangles=True)
-    roots = [surface.find_nearest(path[0])[0] for path in paths]
-    if len({tuple(root) for root in roots}) != len(roots):
+    islands = [0] * len(faces)
+    if part_by_islands:
+        for island, triangles in enumerate(mesh_linked_triangles(mesh)):
+            for tri in triangles:
+                islands[tri.index] = island
+    roots = []
+    for path in paths:
+        root, _, face, _ = surface.find_nearest(path[0])
+        roots.append((root, islands[face]))
+    if len({tuple(root) for root, _ in roots}) != len(roots):
         raise ValueError("Place guide roots at distinct positions on the scalp.")
+    if set(islands) - {island for _, island in roots}:
+        raise ValueError("Place at least one guide root inside each scalp island.")
     count = round(areas[-1] * density)
     if count < len(roots):
         raise ValueError("Increase density to allow at least one strand per guide.")
     rng = random.Random(13)
     for _ in range(count - len(roots)):
-        tri = faces[bisect_right(areas, rng.random() * areas[-1])]
-        a, b, c = (vertices[i] for i in tri)
+        face = bisect_right(areas, rng.random() * areas[-1])
+        a, b, c = (vertices[i] for i in faces[face])
         u, v = math.sqrt(rng.random()), rng.random()
-        roots.append((1 - u) * a + u * ((1 - v) * b + v * c))
+        roots.append(((1 - u) * a + u * ((1 - v) * b + v * c), islands[face]))
     return roots
 
 
 def grow_strands(curves, paths, roots):
-    tree = KDTree(len(paths))
-    for i in range(len(paths)):
-        tree.insert(roots[i], i)
-    tree.balance()
+    guides_by_island = defaultdict(list)
+    for i, (_, island) in enumerate(roots[:len(paths)]):
+        guides_by_island[island].append(i)
+    trees = {}
+    for island, indices in guides_by_island.items():
+        tree = KDTree(len(indices))
+        for i in indices:
+            tree.insert(roots[i][0], i)
+        tree.balance()
+        trees[island] = tree
     count = max(16, max(map(len, paths)))
     profiles = [offsets(path, count) for path in paths]
-    for root in roots:
-        nearest = tree.find_n(root, min(3, len(paths)))
+    for root, island in roots:
+        nearest = trees[island].find_n(root, min(3, len(guides_by_island[island])))
         _, owner, distance = nearest[0]
         if distance == 0:
             weights = [(owner, 1.0)]
@@ -166,10 +184,13 @@ def hairstyle(plan, dest):
         raise ValueError("Choose a scalp mesh and a curve object containing the guides.")
     density = plan["density_per_cm2"]
     simulate = plan.get("simulate", False)
+    part_by_islands = plan.get("part_by_islands", False)
     if type(density) not in (int, float) or not math.isfinite(density) or density <= 0:
         raise ValueError("density_per_cm2 must be a positive finite number.")
     if type(simulate) is not bool:
         raise ValueError("simulate must be true or false.")
+    if type(part_by_islands) is not bool:
+        raise ValueError("part_by_islands must be true or false.")
     if simulate:
         scene.frame_set(scene.frame_start)
     graph = bpy.context.evaluated_depsgraph_get()
@@ -184,7 +205,7 @@ def hairstyle(plan, dest):
     if not paths:
         raise ValueError("Add at least one guide spline.")
     roots = distribute_roots(scalp.evaluated_get(graph).data, binding.inverted(), paths,
-                             density * (100 * unit) ** 2)
+                             density * (100 * unit) ** 2, part_by_islands)
     sections = section_registry(scene, scalp, guides, len(paths))
     curves = []
     for i in range(len(paths)):
@@ -221,7 +242,7 @@ def hairstyle(plan, dest):
                 raise ValueError("Use a rigid scalp patch parented to the head object or bone.")
             matrices.append(evaluated.matrix_world @ binding)
         dt = scene.render.fps_base / scene.render.fps
-        for obj, path, root in zip(curves, paths, roots):
+        for obj, path, (root, _) in zip(curves, paths, roots):
             motion = list(tip_motion(root + path[-1] - path[0], matrices, dt))
             bake_motion(obj, motion, scene.frame_start)
         scene.frame_set(scene.frame_start)

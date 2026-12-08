@@ -248,6 +248,8 @@ Make a mesh patch for the area where hair grows. Parent it to the head object or
 
 Save this plan as `hair.json`, substituting your object names and strand count per square centimetre. For a still hairstyle, omit `simulate` or set it to `false`.
 
+For a part, split the scalp mesh along the part into disconnected islands within the same object. The borders can touch, but each side needs its own vertices. Place at least one guide root inside each island and add `"part_by_islands": true` to the plan. Each strand then blends up to three nearby guides on its own island. Omit the option to blend across the whole patch. [Same-camera comparison and measured tip offsets](../examples/guide-hair/README.md#part-the-scalp)
+
 ```json
 {"scalp": "Scalp", "guides": "Tail guides", "density_per_cm2": 48, "simulate": true}
 ```
