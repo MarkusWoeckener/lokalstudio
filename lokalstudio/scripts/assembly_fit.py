@@ -12,7 +12,7 @@ def clip(polygon, distance):
     for a, b in zip(polygon[-1:] + polygon[:-1], polygon):
         da, db = distance(a), distance(b)
         if (da < 0) != (db < 0):
-            result.append(a.lerp(b, da / (da - db)))
+            result.append(a + (b - a) * (da / (da - db)))
         if db >= 0:
             result.append(b)
     return result

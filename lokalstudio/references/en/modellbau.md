@@ -2,6 +2,29 @@
 
 [Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
 
+## Export parts for 3D printing
+
+Save the visible mesh objects in their assembled positions in the project scene. In `print.json`, give each object's requested outside size in world X, Y, Z order. Set the dimensional tolerance, minimum wall thickness and minimum gap for each mating pair from the project. All values are in millimetres. Omit `joints` for a single part.
+
+```json
+{
+  "parts": {"Socket": [20, 20, 10], "Pin": [15, 15, 10]},
+  "dimension_tolerance_mm": 0.02,
+  "min_wall_mm": 1.2,
+  "joints": [{"parts": ["Socket", "Pin"], "min_clearance_mm": 0.4}]
+}
+```
+
+Run this in your project folder with a new output directory.
+
+```powershell
+python "$skill/scripts/run_tool.py" model-builder print-export assembly.blend print.json print-output
+```
+
+Each binary STL contains one evaluated part at its saved world position. The export converts the scene's unit scale to millimetres. Select millimetres when opening the files in a slicer. The requested dimensions are acceptance limits, so a wrong-size model remains visible in the report.
+
+Open `print-output/befund.json` for the file and SHA-256 of each named part. The tool reimports each STL into an empty project before measuring outside dimensions and checking that every triangle edge has an oppositely wound neighbour. On closed parts it measures the smallest distance along a triangle's inward normal across the overlapping area of an opposing triangle. Pointed edges can taper to zero. An open part has no verified thickness. For joints the report gives the closest surface distance in assembly position, with zero clearance for interference. A failed geometry check keeps the STLs and report and returns exit code 2.
+
 ## Pose a humanoid body
 
 Run the installed tool from the project folder with a new output directory:

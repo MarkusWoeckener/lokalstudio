@@ -81,6 +81,7 @@ def check_package(archive, project):
                          ("blender_region_views.py", [sys.executable, str(skill)]),
                          ("blender_edge_control.py", [str(skill)]),
                          ("blender_assembly_fit.py", [str(skill)]),
+                         ("blender_print_export.py", [sys.executable, str(skill), str(project / "print project")]),
                          ("blender_cloth_drape.py", [sys.executable, str(skill)]),
                          ("blender_body_poses.py", [str(skill), str(project / "body poses")]),
                          ("blender_guide_hair.py", [sys.executable, str(skill)]),

@@ -2,6 +2,10 @@
 
 [PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
 
+## Bauteile für den 3D-Druck exportieren
+
+Im Projektordner `python "$skill/scripts/run_tool.py" model-builder print-export baugruppe.blend druck.json druckausgabe` ausführen. Der Projektplan enthält die Außenmaße je Bauteil in X, Y und Z, die Maßtoleranz, die Mindestwandstärke und das erforderliche Spiel je Passung, jeweils in Millimetern. Im Ausgabeordner liegen die STL-Dateien. `befund.json` nennt die Messwerte aus dem Rückimport und ordnet jede Datei ihrem Bauteil zu. [Beispielplan und Messverfahren](en/modellbau.md#export-parts-for-3d-printing).
+
 ## Einen Körper im Stehen und Sitzen prüfen
 
 Im Projektordner `python "$skill/scripts/run_tool.py" model-builder body-poses figur.blend plan.json posen` ausführen. Im [Beispielplan](examples/body-poses/plan.json) stehen die Gelenkpunkte in Blender-Weltkoordinaten, die Prüfradien und die Toleranzen. Die Figur steht mit Blick nach −Y und Z nach oben. In `posen/modell.blend` liegt die Stehpose auf Bild 1, die Sitzpose auf Bild 2. Beide lassen sich am Skelett im Pose-Modus bearbeiten. Die vier Ansichten und `befund.json` zeigen das Ergebnis der Prüfung. [Messverfahren und vollständiges Beispiel](en/modellbau.md#pose-a-humanoid-body).
