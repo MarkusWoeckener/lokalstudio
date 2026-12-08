@@ -1,0 +1,890 @@
+{
+  "operation": "build",
+  "blender": "5.3.0",
+  "plan": {
+    "height_m": 0.24,
+    "oblique_degrees": 40,
+    "landmarks": {
+      "nose_root": [
+        0.484,
+        0.119,
+        0.532
+      ],
+      "nose_tip": [
+        0.484,
+        0.008,
+        0.359
+      ],
+      "nose_wing": [
+        0.569,
+        0.149,
+        0.342
+      ],
+      "mouth_corner": [
+        0.623,
+        0.178,
+        0.223
+      ],
+      "lip_seam": [
+        0.484,
+        0.114,
+        0.225
+      ],
+      "cheek": [
+        0.737,
+        0.29,
+        0.445
+      ],
+      "eye_inner": [
+        0.574,
+        0.168,
+        0.512
+      ],
+      "eye_outer": [
+        0.715,
+        0.213,
+        0.505
+      ],
+      "chin": [
+        0.484,
+        0.085,
+        0.045
+      ],
+      "upper_lid": [
+        0.648,
+        0.187,
+        0.506
+      ],
+      "lower_lid": [
+        0.648,
+        0.187,
+        0.506
+      ],
+      "upper_lip": [
+        0.484,
+        0.104,
+        0.244
+      ],
+      "lower_lip": [
+        0.484,
+        0.114,
+        0.202
+      ],
+      "ear": [
+        0.99,
+        0.579,
+        0.474
+      ]
+    },
+    "evidence": {
+      "nose": "Long, straight nose with a prominent, rounded tip; in profile the tip is the most forward point of the face (x ~8 px), the bridge rises from a shallow nasion at the brow line. Alae are narrow in front, with a deep alar crease.",
+      "lips": "Closed mouth. In profile the upper lip projects slightly beyond the lower lip and forms a straight sloping plane from the subnasale; the seam is a slight overhang. In front the upper lip is thin and wide, the lower lip fuller and rounder.",
+      "cheeks": "Hollow cheeks below a prominent zygoma; deep nasolabial fold on both sides; in the oblique the cheek falls back sharply from the cheekbone to the jaw.",
+      "uncertain_depth": "Beard covers jaw and chin: the chin depth and jaw line under the beard are inferred. The base is a slanted cast cut (profile), not anatomy. Eyes are closed; lid depth from shading only. Inner ear depth hidden in front."
+    }
+  },
+  "loops": {
+    "Eye L - rim": 16,
+    "Eye R - rim": 16,
+    "Mouth - lip rim": 24
+  },
+  "reference_sha256": {
+    "front": "c45ebb0fcd11d3de6e031405e00aed0f9df952baf3efadd46a545b94ce434ee7",
+    "profile": "24d8ac8e4e5bad4ab2f2c9cc3022c1cf38adafb931d7411a04d094fa87a2ddc3",
+    "oblique": "5f2157cbd938a46cc3a71de252b4b9825160dc9913119d1ed17cb8414d8cde5e"
+  },
+  "geometry": {
+    "dreiecke_vor": 3764,
+    "dreiecke_nach": 3764,
+    "entscheidung": "schleifen_erhalten",
+    "posen": [
+      {
+        "frame": 1,
+        "dreiecke": 61440,
+        "grenzen_m": [
+          [
+            -0.09629908949136734,
+            0.08968120068311691
+          ],
+          [
+            -0.11010110378265381,
+            0.10920529067516327
+          ],
+          [
+            0.0016843798803165555,
+            0.2394627183675766
+          ]
+        ]
+      }
+    ],
+    "gewichtsgruppen": 8,
+    "formschluessel": 0
+  },
+  "projection": {
+    "guarded": {
+      "Upper lip": {
+        "witness_vertices": [
+          1702,
+          5718,
+          5719,
+          5721,
+          5722,
+          5723,
+          7131,
+          11211,
+          11212,
+          11213,
+          18792,
+          18793,
+          18794,
+          18795,
+          18796,
+          18797,
+          18798,
+          18799,
+          19129,
+          19130,
+          19132,
+          19133,
+          27459,
+          27460,
+          27463,
+          27466
+        ],
+        "witness_count": 26,
+        "wrong_count": 26,
+        "wrong_vertices": [
+          1702,
+          5718,
+          5719,
+          5721,
+          5722,
+          5723,
+          7131,
+          11211,
+          11212,
+          11213,
+          18792,
+          18793,
+          18794,
+          18795,
+          18796,
+          18797,
+          18798,
+          18799,
+          19129,
+          19130,
+          19132,
+          19133,
+          27459,
+          27460,
+          27463,
+          27466
+        ],
+        "wrong_min_mm": 0.15349806926678866,
+        "wrong_max_mm": 2.1442873403429985,
+        "corrected_max_mm": 3.73255915064874e-06
+      },
+      "Lower lip": {
+        "witness_vertices": [
+          1762,
+          1763,
+          3069,
+          3070,
+          3071,
+          3139,
+          3140,
+          5919,
+          5920,
+          5921,
+          8632,
+          8633,
+          8636,
+          11456,
+          11798,
+          19609,
+          19610,
+          19611,
+          19612,
+          19613,
+          19614,
+          19615,
+          19616,
+          19617,
+          19881,
+          19882,
+          19883,
+          19884,
+          19885,
+          28120
+        ],
+        "witness_count": 30,
+        "wrong_count": 30,
+        "wrong_vertices": [
+          1762,
+          1763,
+          3069,
+          3070,
+          3071,
+          3139,
+          3140,
+          5919,
+          5920,
+          5921,
+          8632,
+          8633,
+          8636,
+          11456,
+          11798,
+          19609,
+          19610,
+          19611,
+          19612,
+          19613,
+          19614,
+          19615,
+          19616,
+          19617,
+          19881,
+          19882,
+          19883,
+          19884,
+          19885,
+          28120
+        ],
+        "wrong_min_mm": 0.1954361650859937,
+        "wrong_max_mm": 2.4451252538710833,
+        "corrected_max_mm": 8.333255863135491e-06
+      },
+      "Eye L - upper lid": {
+        "witness_vertices": [
+          10374,
+          10375,
+          14218,
+          14219,
+          14220,
+          14221,
+          14222,
+          14223,
+          14225,
+          14226
+        ],
+        "witness_count": 10,
+        "wrong_count": 10,
+        "wrong_vertices": [
+          10374,
+          10375,
+          14218,
+          14219,
+          14220,
+          14221,
+          14222,
+          14223,
+          14225,
+          14226
+        ],
+        "wrong_min_mm": 0.1984841946978122,
+        "wrong_max_mm": 0.6086270441301167,
+        "corrected_max_mm": 7.450580596923828e-06
+      },
+      "Eye L - lower lid": {
+        "witness_vertices": [
+          694,
+          2001,
+          2013,
+          7546,
+          7547,
+          13824,
+          13827,
+          13916,
+          13919
+        ],
+        "witness_count": 9,
+        "wrong_count": 9,
+        "wrong_vertices": [
+          694,
+          2001,
+          2013,
+          7546,
+          7547,
+          13824,
+          13827,
+          13916,
+          13919
+        ],
+        "wrong_min_mm": 0.18169132818002254,
+        "wrong_max_mm": 0.581084459554404,
+        "corrected_max_mm": 7.450580596923828e-06
+      }
+    },
+    "unguarded": {
+      "Eye R - upper lid": "No opposing surface lies within the contact gap.",
+      "Eye R - lower lid": "No opposing surface lies within the contact gap."
+    },
+    "before_mean_mm": 0.3926718178883493,
+    "after_mean_mm": 0.004065314068057075,
+    "reshape_max_mm": 0.00018223070087408026,
+    "protected_vertices": 449,
+    "donor": "Portrait transfer - inspect all passes"
+  },
+  "refinement": {
+    "silhouettes": {
+      "passes": 3,
+      "mean_outline_error_mm": {
+        "front": {
+          "before": 5.729,
+          "after": 1.652
+        },
+        "profile": {
+          "before": 2.267,
+          "after": 1.394
+        },
+        "oblique": {
+          "before": 3.908,
+          "after": 0.826
+        }
+      },
+      "largest_step_mm": 12.96,
+      "uncertain_outline": {
+        "front": [
+          {
+            "side": "left",
+            "rows": [
+              19,
+              34
+            ],
+            "reference_outside_model": true,
+            "max_mm": 5.03,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "left",
+            "rows": [
+              204,
+              212
+            ],
+            "reference_outside_model": false,
+            "max_mm": 11.34,
+            "region_hint": "forehead, brow or ears"
+          },
+          {
+            "side": "left",
+            "rows": [
+              215,
+              226
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.64,
+            "region_hint": "forehead, brow or ears"
+          },
+          {
+            "side": "left",
+            "rows": [
+              304,
+              343
+            ],
+            "reference_outside_model": false,
+            "max_mm": 5.44,
+            "region_hint": "nose or upper lip"
+          },
+          {
+            "side": "left",
+            "rows": [
+              350,
+              476
+            ],
+            "reference_outside_model": true,
+            "max_mm": 5.86,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "left",
+            "rows": [
+              486,
+              491
+            ],
+            "reference_outside_model": true,
+            "max_mm": 7.34,
+            "region_hint": "jaw, neck or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              19,
+              28
+            ],
+            "reference_outside_model": false,
+            "max_mm": 3.27,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "right",
+            "rows": [
+              193,
+              204
+            ],
+            "reference_outside_model": false,
+            "max_mm": 9.75,
+            "region_hint": "forehead, brow or ears"
+          },
+          {
+            "side": "right",
+            "rows": [
+              303,
+              334
+            ],
+            "reference_outside_model": false,
+            "max_mm": 3.5,
+            "region_hint": "eyes, cheeks or ears"
+          },
+          {
+            "side": "right",
+            "rows": [
+              353,
+              359
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.49,
+            "region_hint": "nose or upper lip"
+          },
+          {
+            "side": "right",
+            "rows": [
+              417,
+              424
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.7,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              444,
+              450
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.64,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              461,
+              477
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.61,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              483,
+              487
+            ],
+            "reference_outside_model": false,
+            "max_mm": 3.37,
+            "region_hint": "jaw, neck or beard"
+          }
+        ],
+        "profile": [
+          {
+            "side": "left",
+            "rows": [
+              19,
+              40
+            ],
+            "reference_outside_model": true,
+            "max_mm": 3.84,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "left",
+            "rows": [
+              48,
+              53
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.04,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "left",
+            "rows": [
+              70,
+              88
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.14,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "left",
+            "rows": [
+              335,
+              341
+            ],
+            "reference_outside_model": true,
+            "max_mm": 11.25,
+            "region_hint": "nose or upper lip"
+          },
+          {
+            "side": "left",
+            "rows": [
+              349,
+              403
+            ],
+            "reference_outside_model": true,
+            "max_mm": 3.87,
+            "region_hint": "nose or upper lip"
+          },
+          {
+            "side": "left",
+            "rows": [
+              418,
+              432
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.63,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "left",
+            "rows": [
+              456,
+              460
+            ],
+            "reference_outside_model": true,
+            "max_mm": 1.77,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "left",
+            "rows": [
+              486,
+              491
+            ],
+            "reference_outside_model": true,
+            "max_mm": 4.66,
+            "region_hint": "jaw, neck or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              39,
+              43
+            ],
+            "reference_outside_model": false,
+            "max_mm": 1.99,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "right",
+            "rows": [
+              45,
+              54
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.09,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "right",
+            "rows": [
+              62,
+              74
+            ],
+            "reference_outside_model": false,
+            "max_mm": 1.77,
+            "region_hint": "cranium or hair"
+          },
+          {
+            "side": "right",
+            "rows": [
+              217,
+              236
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.35,
+            "region_hint": "forehead, brow or ears"
+          },
+          {
+            "side": "right",
+            "rows": [
+              286,
+              293
+            ],
+            "reference_outside_model": false,
+            "max_mm": 1.94,
+            "region_hint": "eyes, cheeks or ears"
+          },
+          {
+            "side": "right",
+            "rows": [
+              345,
+              363
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.04,
+            "region_hint": "nose or upper lip"
+          },
+          {
+            "side": "right",
+            "rows": [
+              365,
+              457
+            ],
+            "reference_outside_model": false,
+            "max_mm": 3.64,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              462,
+              478
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.32,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              480,
+              489
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.58,
+            "region_hint": "jaw, neck or beard"
+          }
+        ],
+        "oblique": [
+          {
+            "side": "left",
+            "rows": [
+              209,
+              216
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.07,
+            "region_hint": "forehead, brow or ears"
+          },
+          {
+            "side": "left",
+            "rows": [
+              296,
+              300
+            ],
+            "reference_outside_model": true,
+            "max_mm": 1.83,
+            "region_hint": "eyes, cheeks or ears"
+          },
+          {
+            "side": "left",
+            "rows": [
+              303,
+              306
+            ],
+            "reference_outside_model": true,
+            "max_mm": 1.89,
+            "region_hint": "eyes, cheeks or ears"
+          },
+          {
+            "side": "left",
+            "rows": [
+              318,
+              331
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.84,
+            "region_hint": "nose or upper lip"
+          },
+          {
+            "side": "left",
+            "rows": [
+              358,
+              409
+            ],
+            "reference_outside_model": false,
+            "max_mm": 5.01,
+            "region_hint": "nose or upper lip"
+          },
+          {
+            "side": "left",
+            "rows": [
+              427,
+              438
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.32,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "left",
+            "rows": [
+              486,
+              491
+            ],
+            "reference_outside_model": true,
+            "max_mm": 6.33,
+            "region_hint": "jaw, neck or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              273,
+              278
+            ],
+            "reference_outside_model": false,
+            "max_mm": 2.23,
+            "region_hint": "eyes, cheeks or ears"
+          },
+          {
+            "side": "right",
+            "rows": [
+              413,
+              433
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.9,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              443,
+              451
+            ],
+            "reference_outside_model": false,
+            "max_mm": 3.51,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              466,
+              471
+            ],
+            "reference_outside_model": true,
+            "max_mm": 2.25,
+            "region_hint": "mouth, chin or beard"
+          },
+          {
+            "side": "right",
+            "rows": [
+              481,
+              488
+            ],
+            "reference_outside_model": false,
+            "max_mm": 4.56,
+            "region_hint": "jaw, neck or beard"
+          }
+        ]
+      }
+    },
+    "corrections": null
+  },
+  "pose": {
+    "cuts": [
+      {
+        "point": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "point": [
+          0.0,
+          -0.07899974650513687,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          -0.5708608483758855,
+          0.8210468267958683
+        ]
+      }
+    ],
+    "pitch_degrees": 11.390427542979358,
+    "ear_move_mm": {
+      "L": [
+        8.36,
+        8.17,
+        14.07
+      ],
+      "R": [
+        -8.36,
+        8.17,
+        14.07
+      ]
+    },
+    "oblique": {
+      "planned_degrees": 40,
+      "fitted_degrees": 37,
+      "outline_error_mm_at_planned": 4.346,
+      "outline_error_mm_at_fitted": 3.908,
+      "outline_error_mm_by_degree": {
+        "25": 6.9,
+        "26": 6.69,
+        "27": 6.31,
+        "28": 6.0,
+        "29": 5.69,
+        "30": 5.39,
+        "31": 5.09,
+        "32": 4.79,
+        "33": 4.51,
+        "34": 4.24,
+        "35": 4.04,
+        "36": 3.93,
+        "37": 3.91,
+        "38": 3.98,
+        "39": 4.15,
+        "40": 4.35,
+        "41": 4.58,
+        "42": 4.83,
+        "43": 5.1,
+        "44": 5.37,
+        "45": 5.66,
+        "46": 5.96,
+        "47": 6.27,
+        "48": 6.57,
+        "49": 6.88,
+        "50": 7.18,
+        "51": 7.49,
+        "52": 7.8,
+        "53": 8.11,
+        "54": 8.34,
+        "55": 8.54
+      }
+    }
+  },
+  "warnings": [
+    "The ear sits 11° higher on the eye-to-ear line than in the anatomical prior. The ears follow the landmark. Either the reference head is tilted chin down, or this ear is placed unusually; check the profile before correcting eyes, nose or chin heights."
+  ],
+  "revisions": [],
+  "silhouette_iou": {
+    "front": {
+      "blockout": 0.9773,
+      "sculpt": 0.9576,
+      "target": 0.9561
+    },
+    "profile": {
+      "blockout": 0.9727,
+      "sculpt": 0.9835,
+      "target": 0.9844
+    },
+    "oblique": {
+      "blockout": 0.9091,
+      "sculpt": 0.9401,
+      "target": 0.9429
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{"finding": "Nose stands too upright: measured row by row on the matched profile pair, the tip sits ~3 px (of 512, ~1.5 mm) too far forward and ~3.5 px too high (reference tip plateau x 0.078 at y 0.625-0.645; model x 0.072 at y 0.615-0.635), the nose underside/columella sits ~4 px (~2 mm) too high (reference underside reaches y ~0.667 at x 0.12, model ~0.659), and the upper bridge sits ~3 px behind (y 0.527: reference x 0.129, model 0.135). The front view independently shows the nostril line ~0.01 too high (reference y ~0.655, model ~0.645). Three profile points on the nose itself (bridge, tip, underside) are moved onto the reference outline; the skill applies them on the facial midline. Nose-wing width in front is not corrected: the reference is asymmetric there because the head is slightly turned.",
+ "corrections": [
+  {"region": "nose", "view": "profile", "model": [0.138, 0.527], "reference": [0.132, 0.527]},
+  {"region": "nose", "view": "profile", "model": [0.075, 0.628], "reference": [0.081, 0.635]},
+  {"region": "nose", "view": "profile", "model": [0.120, 0.657], "reference": [0.120, 0.665]}
+ ]}

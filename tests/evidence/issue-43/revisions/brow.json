@@ -1,0 +1,5 @@
+{"finding": "Brow (R0 fidelity reviewer: 'weaker brow'). In the profile the forehead and brow ridge sit uniformly about 2 px (of 512, ~1 mm) behind the reference: outline x at y 0.35/0.375/0.40/0.425 is 0.186/0.178/0.170/0.170 on the model vs 0.182/0.174/0.166/0.166 on the reference. Two brow points (upper brow at y 0.40, brow ridge at y 0.425) are moved forward onto the reference outline, mirrored to both brows. Chosen instead of the stronger 'jaw too narrow' finding because that outline is the beard (listed by the build as an uncertain beard band), and the skill says not to follow a beard.",
+ "corrections": [
+  {"region": "brow", "view": "profile", "model": [0.173, 0.400], "reference": [0.169, 0.400], "symmetric": true},
+  {"region": "brow", "view": "profile", "model": [0.173, 0.425], "reference": [0.169, 0.425], "symmetric": true}
+ ]}

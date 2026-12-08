@@ -1,0 +1,474 @@
+{
+  "operation": "revise",
+  "blender": "5.3.0",
+  "plan": {
+    "height_m": 0.24,
+    "oblique_degrees": 40,
+    "landmarks": {
+      "nose_root": [
+        0.484,
+        0.119,
+        0.532
+      ],
+      "nose_tip": [
+        0.484,
+        0.008,
+        0.359
+      ],
+      "nose_wing": [
+        0.569,
+        0.149,
+        0.342
+      ],
+      "mouth_corner": [
+        0.623,
+        0.178,
+        0.223
+      ],
+      "lip_seam": [
+        0.484,
+        0.114,
+        0.225
+      ],
+      "cheek": [
+        0.737,
+        0.29,
+        0.445
+      ],
+      "eye_inner": [
+        0.574,
+        0.168,
+        0.512
+      ],
+      "eye_outer": [
+        0.715,
+        0.213,
+        0.505
+      ],
+      "chin": [
+        0.484,
+        0.085,
+        0.045
+      ],
+      "upper_lid": [
+        0.648,
+        0.187,
+        0.506
+      ],
+      "lower_lid": [
+        0.648,
+        0.187,
+        0.506
+      ],
+      "upper_lip": [
+        0.484,
+        0.104,
+        0.244
+      ],
+      "lower_lip": [
+        0.484,
+        0.114,
+        0.202
+      ],
+      "ear": [
+        0.99,
+        0.579,
+        0.474
+      ]
+    },
+    "evidence": {
+      "nose": "Long, straight nose with a prominent, rounded tip; in profile the tip is the most forward point of the face (x ~8 px), the bridge rises from a shallow nasion at the brow line. Alae are narrow in front, with a deep alar crease.",
+      "lips": "Closed mouth. In profile the upper lip projects slightly beyond the lower lip and forms a straight sloping plane from the subnasale; the seam is a slight overhang. In front the upper lip is thin and wide, the lower lip fuller and rounder.",
+      "cheeks": "Hollow cheeks below a prominent zygoma; deep nasolabial fold on both sides; in the oblique the cheek falls back sharply from the cheekbone to the jaw.",
+      "uncertain_depth": "Beard covers jaw and chin: the chin depth and jaw line under the beard are inferred. The base is a slanted cast cut (profile), not anatomy. Eyes are closed; lid depth from shading only. Inner ear depth hidden in front."
+    }
+  },
+  "loops": {
+    "Eye L - rim": 16,
+    "Eye R - rim": 16,
+    "Mouth - lip rim": 24
+  },
+  "reference_sha256": {
+    "front": "c45ebb0fcd11d3de6e031405e00aed0f9df952baf3efadd46a545b94ce434ee7",
+    "profile": "24d8ac8e4e5bad4ab2f2c9cc3022c1cf38adafb931d7411a04d094fa87a2ddc3",
+    "oblique": "5f2157cbd938a46cc3a71de252b4b9825160dc9913119d1ed17cb8414d8cde5e"
+  },
+  "geometry": {
+    "dreiecke_vor": 3764,
+    "dreiecke_nach": 3764,
+    "entscheidung": "schleifen_erhalten",
+    "posen": [
+      {
+        "frame": 1,
+        "dreiecke": 61440,
+        "grenzen_m": [
+          [
+            -0.09629908949136734,
+            0.08968120068311691
+          ],
+          [
+            -0.11010110378265381,
+            0.10920529067516327
+          ],
+          [
+            0.0016843798803165555,
+            0.2394627183675766
+          ]
+        ]
+      }
+    ],
+    "gewichtsgruppen": 8,
+    "formschluessel": 0
+  },
+  "projection": {
+    "operation": "local",
+    "changed_sculpt_vertices": 377,
+    "guarded": {
+      "Upper lip": {
+        "witness_vertices": [
+          1702,
+          5718,
+          5719,
+          5721,
+          5722,
+          5723,
+          7131,
+          11211,
+          11212,
+          11213,
+          18792,
+          18793,
+          18794,
+          18795,
+          18796,
+          18797,
+          18798,
+          18799,
+          19129,
+          19130,
+          19132,
+          19133,
+          27459,
+          27460,
+          27463,
+          27466
+        ],
+        "witness_count": 26,
+        "wrong_count": 26,
+        "wrong_vertices": [
+          1702,
+          5718,
+          5719,
+          5721,
+          5722,
+          5723,
+          7131,
+          11211,
+          11212,
+          11213,
+          18792,
+          18793,
+          18794,
+          18795,
+          18796,
+          18797,
+          18798,
+          18799,
+          19129,
+          19130,
+          19132,
+          19133,
+          27459,
+          27460,
+          27463,
+          27466
+        ],
+        "wrong_min_mm": 0.15349806926678866,
+        "wrong_max_mm": 2.1442873403429985,
+        "corrected_max_mm": 3.754281330259346e-06
+      },
+      "Lower lip": {
+        "witness_vertices": [
+          1762,
+          1763,
+          3069,
+          3070,
+          3071,
+          3139,
+          3140,
+          5919,
+          5920,
+          5921,
+          8632,
+          8633,
+          8636,
+          11456,
+          11798,
+          19609,
+          19610,
+          19611,
+          19612,
+          19613,
+          19614,
+          19615,
+          19616,
+          19617,
+          19881,
+          19882,
+          19883,
+          19884,
+          19885,
+          28120
+        ],
+        "witness_count": 30,
+        "wrong_count": 30,
+        "wrong_vertices": [
+          1762,
+          1763,
+          3069,
+          3070,
+          3071,
+          3139,
+          3140,
+          5919,
+          5920,
+          5921,
+          8632,
+          8633,
+          8636,
+          11456,
+          11798,
+          19609,
+          19610,
+          19611,
+          19612,
+          19613,
+          19614,
+          19615,
+          19616,
+          19617,
+          19881,
+          19882,
+          19883,
+          19884,
+          19885,
+          28120
+        ],
+        "wrong_min_mm": 0.191982660908252,
+        "wrong_max_mm": 2.452583983540535,
+        "corrected_max_mm": 7.46511830129748e-06
+      },
+      "Eye L - upper lid": {
+        "witness_vertices": [
+          10374,
+          10375,
+          14218,
+          14219,
+          14220,
+          14221,
+          14222,
+          14223,
+          14225,
+          14226
+        ],
+        "witness_count": 10,
+        "wrong_count": 10,
+        "wrong_vertices": [
+          10374,
+          10375,
+          14218,
+          14219,
+          14220,
+          14221,
+          14222,
+          14223,
+          14225,
+          14226
+        ],
+        "wrong_min_mm": 0.1984841946978122,
+        "wrong_max_mm": 0.6086270441301167,
+        "corrected_max_mm": 7.450580596923828e-06
+      },
+      "Eye L - lower lid": {
+        "witness_vertices": [
+          694,
+          2001,
+          2013,
+          7546,
+          7547,
+          13824,
+          13827,
+          13916,
+          13919
+        ],
+        "witness_count": 9,
+        "wrong_count": 9,
+        "wrong_vertices": [
+          694,
+          2001,
+          2013,
+          7546,
+          7547,
+          13824,
+          13827,
+          13916,
+          13919
+        ],
+        "wrong_min_mm": 0.18169132818002254,
+        "wrong_max_mm": 0.581084459554404,
+        "corrected_max_mm": 7.450580596923828e-06
+      }
+    },
+    "reshape_max_mm": 0.00013514129182113003,
+    "affected_target_vertices": 2640,
+    "kept_to_avoid_folds": 0,
+    "reach_mm": 13.526360038667917,
+    "inside_max_change_mm": 2.309882011688311,
+    "outside_max_change_mm": 0.00013514129182113003
+  },
+  "corrections": [
+    {
+      "region": "upper_lip",
+      "view": "profile",
+      "anchor_m": [
+        0.00629,
+        -0.08265,
+        0.06816
+      ],
+      "move_mm": 3.11,
+      "symmetric": false,
+      "radius_mm": 10.8
+    },
+    {
+      "region": "upper_lip",
+      "view": "profile",
+      "anchor_m": [
+        0.00444,
+        -0.0842,
+        0.06168
+      ],
+      "move_mm": 2.074,
+      "symmetric": false,
+      "radius_mm": 10.8
+    },
+    {
+      "region": "upper_lip",
+      "view": "profile",
+      "anchor_m": [
+        0.00586,
+        -0.08316,
+        0.05779
+      ],
+      "move_mm": 3.629,
+      "symmetric": false,
+      "radius_mm": 10.89,
+      "radius_enlarged_from_mm": 10.8
+    },
+    {
+      "region": "lower_lip",
+      "view": "profile",
+      "anchor_m": [
+        0.00736,
+        -0.08187,
+        0.04872
+      ],
+      "move_mm": 3.37,
+      "symmetric": false,
+      "radius_mm": 10.8
+    }
+  ],
+  "mean_outline_error_mm": {
+    "front": {
+      "before": 1.652,
+      "after": 1.652
+    },
+    "profile": {
+      "before": 1.394,
+      "after": 1.271
+    },
+    "oblique": {
+      "before": 0.826,
+      "after": 0.826
+    }
+  },
+  "warnings": [
+    "The upper_lip move of 3.629 mm needed a reach of 10.89 mm instead of 10.8 mm, so it also moves the neighbouring regions."
+  ],
+  "finding": "Upper lip: in the profile the upper lip sits about 6-7 px (of 512, ~3.5 mm) behind the reference, dips just under the subnasale and bulges at mid-lip instead of forming the reference's straight, near-vertical plane (reference edge x 0.164-0.166 from y 0.67 to 0.74). The lower lip sits about 6.5 px behind; in the reference it is set back only slightly (x ~0.168-0.170) under the upper lip. Three upper-lip points (below the subnasale, mid-lip bulge, above the seam) are moved onto the reference plane and the lower lip is moved forward to keep the small step at the seam. Points are marked just inside the sculpt outline at the measured rows. Seam height already matches (y 0.753).",
+  "target_change_inside_max_mm": 3.5115,
+  "target_change_outside_max_mm": 0.007615,
+  "outside_starts_mm_beyond_reach": 4.76,
+  "revisions": [
+    {
+      "finding": "Upper lip: in the profile the upper lip sits about 6-7 px (of 512, ~3.5 mm) behind the reference, dips just under the subnasale and bulges at mid-lip instead of forming the reference's straight, near-vertical plane (reference edge x 0.164-0.166 from y 0.67 to 0.74). The lower lip sits about 6.5 px behind; in the reference it is set back only slightly (x ~0.168-0.170) under the upper lip. Three upper-lip points (below the subnasale, mid-lip bulge, above the seam) are moved onto the reference plane and the lower lip is moved forward to keep the small step at the seam. Points are marked just inside the sculpt outline at the measured rows. Seam height already matches (y 0.753).",
+      "corrections": [
+        {
+          "region": "upper_lip",
+          "view": "profile",
+          "anchor_m": [
+            0.00629,
+            -0.08265,
+            0.06816
+          ],
+          "move_mm": 3.11,
+          "symmetric": false,
+          "radius_mm": 10.8
+        },
+        {
+          "region": "upper_lip",
+          "view": "profile",
+          "anchor_m": [
+            0.00444,
+            -0.0842,
+            0.06168
+          ],
+          "move_mm": 2.074,
+          "symmetric": false,
+          "radius_mm": 10.8
+        },
+        {
+          "region": "upper_lip",
+          "view": "profile",
+          "anchor_m": [
+            0.00586,
+            -0.08316,
+            0.05779
+          ],
+          "move_mm": 3.629,
+          "symmetric": false,
+          "radius_mm": 10.89,
+          "radius_enlarged_from_mm": 10.8
+        },
+        {
+          "region": "lower_lip",
+          "view": "profile",
+          "anchor_m": [
+            0.00736,
+            -0.08187,
+            0.04872
+          ],
+          "move_mm": 3.37,
+          "symmetric": false,
+          "radius_mm": 10.8
+        }
+      ]
+    }
+  ],
+  "silhouette_iou": {
+    "front": {
+      "blockout": 0.9773,
+      "sculpt": 0.9576,
+      "target": 0.9561
+    },
+    "profile": {
+      "blockout": 0.9727,
+      "sculpt": 0.9852,
+      "target": 0.986
+    },
+    "oblique": {
+      "blockout": 0.9091,
+      "sculpt": 0.9401,
+      "target": 0.9429
+    }
+  }
+}

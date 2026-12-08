@@ -1,0 +1,5 @@
+{"finding": "Ears: in the front view both ears sit about 8-9 px (of 512, ~4.5 mm) too close to the skull; the reference ears flare further out. Profile and oblique position match within ~4 px (height and fore-aft), so only the lateral position is corrected. The reference ear's backward tilt, thicker rim and longer lobe are shape differences a whole-ear translation cannot reach.",
+ "corrections": [
+  {"region": "ear", "view": "front", "model": [0.845, 0.461], "reference": [0.861, 0.461], "symmetric": true},
+  {"region": "ear", "view": "front", "model": [0.801, 0.399], "reference": [0.819, 0.396], "symmetric": true}
+ ]}

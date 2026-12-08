@@ -23,6 +23,8 @@ Set `$skill` to the installed skill folder printed by the installer and run the 
 
 ## Select a workflow
 
+For a face or portrait from reference photos or views, [build the subject's editable portrait](references/en/formstudie.md#model-a-face-from-project-references) as part of that multi-view review. Turn each likeness finding, for any region of the face, into a [matched-view correction](references/en/formstudie.md#correct-the-likeness-of-any-region) and run it with the skill's command. Report the guarded lip and lid contacts and the outline bands the template cannot follow, such as hair or a beard.
+
 When a revision changes the curvature of fitted parts together, [revise the existing assembly with a shared lattice](references/en/modellbau.md#revise-the-curvature-of-fitted-parts). Use the project's fixed connections and revised dimensions.
 
 When modeling or revising a part from a drawing, photo or scan, inspect its silhouette and changes of curvature. Where subdivision helps reproduce them, [choose smooth flow, support loops or edge creases locally from the reference](references/en/modellbau.md#choose-edge-controls-from-the-reference) as part of the modeling request. For a curved panel with a continuous dimensioned ledge, use the [profiled-ledge builder](references/en/modellbau.md#curved-panel-with-a-profiled-ledge).

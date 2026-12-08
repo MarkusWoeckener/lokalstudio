@@ -1,0 +1,99 @@
+{
+  "front": {
+    "image": "../front.png"
+  },
+  "profile": {
+    "image": "../profile.png"
+  },
+  "oblique": {
+    "image": "../oblique.png"
+  },
+  "height_m": 0.24,
+  "height_note": "assumed scale: the user gives the head as about 24 cm high (crown to the lowest point of the beard/cast cut)",
+  "oblique_degrees": 37,
+  "oblique_note": "user estimate about 40 degrees; the build's pose.oblique fitted 37 degrees (outline error 3.91 mm vs 4.35 mm at 40, clear minimum) and the build used 37; accepted and written here after portrait-build",
+  "projection_note": "references treated as orthographic renders (orthographic approximation); pose/pitch to be checked by the build's pose report",
+  "evidence": {
+    "nose": "Long, straight nose with a prominent, rounded tip; in profile the tip is the most forward point of the face (x ~8 px), the bridge rises from a shallow nasion at the brow line. Alae are narrow in front, with a deep alar crease.",
+    "lips": "Closed mouth. In profile the upper lip projects slightly beyond the lower lip and forms a straight sloping plane from the subnasale; the seam is a slight overhang. In front the upper lip is thin and wide, the lower lip fuller and rounder.",
+    "cheeks": "Hollow cheeks below a prominent zygoma; deep nasolabial fold on both sides; in the oblique the cheek falls back sharply from the cheekbone to the jaw.",
+    "uncertain_depth": "Beard covers jaw and chin: the chin depth and jaw line under the beard are inferred. The base is a slanted cast cut (profile), not anatomy. Eyes are closed; lid depth from shading only. Inner ear depth hidden in front."
+  },
+  "landmarks": {
+    "nose_root": [
+      0.484,
+      0.119,
+      0.532
+    ],
+    "nose_tip": [
+      0.484,
+      0.008,
+      0.359
+    ],
+    "nose_wing": [
+      0.569,
+      0.149,
+      0.342
+    ],
+    "mouth_corner": [
+      0.623,
+      0.178,
+      0.223
+    ],
+    "lip_seam": [
+      0.484,
+      0.114,
+      0.225
+    ],
+    "cheek": [
+      0.737,
+      0.29,
+      0.445
+    ],
+    "eye_inner": [
+      0.574,
+      0.168,
+      0.512
+    ],
+    "eye_outer": [
+      0.715,
+      0.213,
+      0.505
+    ],
+    "chin": [
+      0.484,
+      0.085,
+      0.045
+    ],
+    "upper_lid": [
+      0.648,
+      0.187,
+      0.506
+    ],
+    "lower_lid": [
+      0.648,
+      0.187,
+      0.506
+    ],
+    "upper_lip": [
+      0.484,
+      0.104,
+      0.244
+    ],
+    "lower_lip": [
+      0.484,
+      0.114,
+      0.202
+    ],
+    "ear": [
+      0.99,
+      0.579,
+      0.474
+    ]
+  },
+  "landmark_notes": {
+    "chin": "inferred: under the beard, depth uncertain",
+    "upper_lid/lower_lid": "equal heights: eyes closed as in the cast",
+    "measurement": "pixel positions read from gridded crops in arbeit/messung (front bbox x4-677 y4-861, profile bbox x4-783 y4-860)"
+  }
+}
