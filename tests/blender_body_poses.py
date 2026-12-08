@@ -13,12 +13,18 @@ from body_poses import check_pose, evaluated_points, points, triangles
 
 plan = json.loads((output / "auftrag.json").read_text("utf8"))
 report = json.loads((output / "befund.json").read_text("utf8"))
+bpy.ops.wm.open_mainfile(filepath=plan["inputs"]["scene"]["file"])
+source = bpy.context.scene.objects[plan["body"]]
+normal_matrix = source.matrix_world.to_3x3().inverted().transposed()
+source_normals = np.array([tuple((normal_matrix @ p.normal).normalized()) for p in source.data.polygons])
 bpy.ops.wm.open_mainfile(filepath=str(output / "modell.blend"))
 scene = bpy.context.scene
 body, rig = scene.objects[report["body"]], scene.objects[report["rig"]]
 assert body.find_armature() == rig and rig.animation_data.action
 assert report["bestanden"] and report["neutral_max_distance"] <= plan["neutral_tolerance"]
 rest = points(body.data)
+normals = np.array([tuple(p.normal) for p in body.data.polygons])
+assert np.all(np.einsum("ij,ij->i", normals, source_normals) > .99)
 topology, polygon_ids = triangles(body.data)
 floors = []
 for name in ("Standing", "Seated"):
@@ -50,4 +56,3 @@ assert all(r["volume_passed"] and not r["collapsed_faces"]
            for name, r in failed["regions"].items() if name != "knee.L")
 print(f"Crushed left knee: {len(knee['collapsed_faces'])} collapsed faces, "
       f"{knee['volume_ratio']:.2%} rest volume retained.")
-

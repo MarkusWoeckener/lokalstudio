@@ -82,26 +82,32 @@ def skeleton(scene, landmarks, top):
 
 def bind(body, rig, coords):
     bones = list(rig.data.bones)
-    distances = []
-    for bone in bones:
+    weights = np.empty((len(coords), len(bones)), dtype=np.float32)
+    for index, bone in enumerate(bones):
         start = np.array(bone.head_local)
         span = np.array(bone.tail_local) - start
         # Inset segment ends so adjacent bones blend across their shared joint.
         fraction = np.clip(((coords - start) @ span) / (span @ span), .18, .82)
         offset = coords - start - fraction[:, None] * span
-        distances.append(np.einsum("ij,ij->i", offset, offset))
-    distance = np.column_stack(distances)
-    distance = np.maximum(distance, 1e-24)
-    weights = (distance.min(axis=1, keepdims=True) / distance) ** 2.5
+        weights[:, index] = np.einsum("ij,ij->i", offset, offset)
+    np.maximum(weights, 1e-24, out=weights)
+    np.divide(weights.min(axis=1, keepdims=True), weights, out=weights)
+    weights **= 2.5
     weights /= weights.sum(axis=1, keepdims=True)
     # Smooth along the sculpt surface to avoid pinching over a single edge.
-    edges = np.array([tuple(e.vertices) for e in body.data.edges])
-    src, dst = np.concatenate((edges, edges[:, ::-1])).T
-    degree = np.maximum(1, np.bincount(dst, minlength=len(coords)))[:, None]
+    edges = np.empty(len(body.data.edges) * 2, dtype=np.int32)
+    body.data.edges.foreach_get("vertices", edges)
+    degree = np.maximum(1, np.bincount(edges, minlength=len(coords)))[:, None]
+    edges = edges.reshape(-1, 2)
     for _ in range(4):
         adjacent = np.zeros_like(weights)
-        np.add.at(adjacent, dst, weights[src])
-        weights = (weights + adjacent / degree) / 2
+        for start in range(0, len(edges), 32768):
+            a, b = edges[start:start + 32768].T
+            np.add.at(adjacent, a, weights[b])
+            np.add.at(adjacent, b, weights[a])
+        adjacent /= degree
+        weights += adjacent
+        weights *= .5
     weights[weights < .001] = 0
     weights /= weights.sum(axis=1, keepdims=True)
     groups = [body.vertex_groups.new(name=b.name) for b in bones]
@@ -222,6 +228,8 @@ def body_poses(plan, dest):
     mesh = bpy.data.meshes.new_from_object(source_eval, preserve_all_data_layers=True, depsgraph=graph)
     rest = points(mesh) @ np.array(source_eval.matrix_world.to_3x3()).T + np.array(source_eval.matrix_world.translation)
     mesh.transform(source_eval.matrix_world)
+    if source_eval.matrix_world.to_3x3().determinant() < 0:
+        mesh.flip_normals()
     if not len(rest) or not len(mesh.polygons):
         raise ValueError("The evaluated body surface is empty.")
     scene = bpy.data.scenes.new("Body poses")
@@ -262,4 +270,3 @@ def body_poses(plan, dest):
                 body=body_name, rig=rig_name, neutral_max_distance=deviation, poses=results,
                 neutral_tolerance=plan["neutral_tolerance"], volume_tolerance=plan["volume_tolerance"],
                 min_face_area_ratio=plan["min_face_area_ratio"])
-
