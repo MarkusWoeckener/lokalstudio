@@ -46,13 +46,9 @@ def normal_thickness(points, faces, tree):
     normals /= lengths[:, None]
     centres = triangles.mean(axis=1)
     radii = np.linalg.norm(triangles - centres[:, None], axis=2).max(axis=1)
-    edges = np.roll(triangles, -1, axis=1) - triangles
-    inward = np.cross(normals[:, None], edges)
-    # Quantising STL vertices can tilt two perpendicular facets towards one another.
-    # Bound that angular uncertainty using coordinate precision and triangle altitude.
-    altitude = lengths / np.linalg.norm(edges, axis=2).max(axis=1)
-    ulp = np.spacing(np.abs(triangles).max(axis=(1, 2)).astype(np.float32))
-    angle_error = 4 * ulp / altitude
+    inward = np.cross(normals[:, None], np.roll(triangles, -1, axis=1) - triangles)
+    # Float32 STL rounding can turn a right angle into a spurious tapered wall.
+    perpendicular_tolerance = math.sqrt(np.finfo(np.float32).eps)
     # A finite search radius for the first face. Tighten it as thinner walls are found.
     best = math.inf
     diameter = np.linalg.norm(np.ptp(points, axis=0))
@@ -68,7 +64,7 @@ def normal_thickness(points, faces, tree):
             middle = centre - normal * ((2 * slab + 1) * half)
             ids.update(j for _, _, j, _ in tree.find_nearest_range(Vector(middle), search))
         indices = np.fromiter(ids, dtype=np.intp)
-        indices = indices[(normals[indices] @ normal) < -(angle_error[i] + angle_error[indices])]
+        indices = indices[(normals[indices] @ normal) < -perpendicular_tolerance]
         candidates = triangles[indices]
         depths = (face[0] - candidates) @ normal
         nearby = (depths.max(axis=1) >= 0) & (depths.min(axis=1) < best)

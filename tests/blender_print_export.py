@@ -26,6 +26,18 @@ def square(left, right, bottom, top, z):
     return [(left, bottom, z), (right, bottom, z), (right, top, z), (left, top, z)]
 
 
+def thin_strip():
+    # Long assembly coordinates must not hide a thin wall between narrow facets.
+    points = [(1_000_000 + x, y / 4, z) for y in range(17)
+              for x, z in ((0, 0), (10, 0), (10, .75), (0, .75))]
+    faces = [(0, 1, 2, 3), (67, 66, 65, 64)]
+    for start in range(0, 64, 4):
+        for i in range(4):
+            a, b = start + i, start + (i + 1) % 4
+            faces.append((a, a + 4, b + 4, b))
+    mesh("Thin strip", points, faces)
+
+
 def make_scene(path, faulty):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "METRIC"
@@ -50,7 +62,9 @@ def make_scene(path, faulty):
         tab.modifiers.new("Sheet thickness", "SOLIDIFY").thickness = 2
     bpy.ops.mesh.primitive_cube_add(size=2, location=(3, 5, 17), rotation=GAUGE_ANGLES)
     bpy.context.object.name = "Rotated gauge"
-    if not faulty:
+    if faulty:
+        thin_strip()
+    else:
         # Same physical model, authored in metres; the STL must still contain millimetres.
         parts = list(bpy.context.scene.objects)
         parent = bpy.data.objects.new("Millimetre assembly", None)
@@ -71,12 +85,15 @@ plan = dict(parts={"Socket": [20, 20, 10], "Pin": [15, 15, 10], "Tab": [4, 4, 2]
                    "Rotated gauge": gauge_size},
             dimension_tolerance_mm=.02, min_wall_mm=1.2,
             joints=[dict(parts=["Socket", "Pin"], min_clearance_mm=.4)])
-(project / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf8")
 for faulty, case in ((False, "fitting"), (True, "faulty")):
+    if faulty:
+        plan["parts"]["Thin strip"] = [10, 4, .75]
+    plan_path = project / (case + ".json")
+    plan_path.write_text(json.dumps(plan, indent=2), encoding="utf8")
     scene = project / (case + ".blend")
     make_scene(scene, faulty)
     result = subprocess.run([python, cli, "model-builder", "print-export", scene.name,
-                             "plan.json", case], cwd=project)
+                             plan_path.name, case], cwd=project)
     assert result.returncode == (2 if faulty else 0), result.returncode
     output = project / case
     report = json.loads((output / "befund.json").read_text("utf8"))
@@ -90,6 +107,9 @@ for faulty, case in ((False, "fitting"), (True, "faulty")):
     assert tab["closed"] == (not faulty) and tab["passed"] == (not faulty)
     gauge = report["parts"]["Rotated gauge"]
     assert gauge["passed"] and abs(gauge["measured_wall_mm"] - 2) < .001, gauge
+    if faulty:
+        strip = report["parts"]["Thin strip"]
+        assert strip["closed"] and not strip["wall_passed"] and abs(strip["measured_wall_mm"] - .75) < .001, strip
     joint, = report["joints"]
     assert joint["parts"] == ["Socket", "Pin"] and joint["passed"] == (not faulty)
     assert abs(joint["measured_clearance_mm"] - (.2 if faulty else .5)) < .001, joint
