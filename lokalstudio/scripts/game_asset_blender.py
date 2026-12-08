@@ -492,6 +492,59 @@ def views(center, size, regions, scale):
     return result
 
 
+def project_masks(project, subjects, folder):
+    """Render isolated opaque geometry through the saved camera at delivery resolution."""
+    if project.camera is None:
+        return {"unavailable": "The project scene has no active camera."}
+    graph = bpy.context.evaluated_depsgraph_get()
+    camera = project.camera.evaluated_get(graph)
+    scene = bpy.data.scenes.new("Project silhouette")
+    data = camera.data.copy()
+    data.animation_data_clear()
+    data.dof.use_dof = False
+    view = bpy.data.objects.new("Silhouette camera", data)
+    scene.collection.objects.link(view)
+    view.matrix_world = camera.matrix_world.copy()
+    scene.camera = view
+    render = scene.render
+    for key in ("resolution_x", "resolution_y", "resolution_percentage", "pixel_aspect_x", "pixel_aspect_y",
+                "use_border", "use_crop_to_border", "border_min_x", "border_min_y", "border_max_x", "border_max_y"):
+        setattr(render, key, getattr(project.render, key))
+    render.engine = "CYCLES"
+    scene.cycles.samples = 8
+    scene.cycles.use_denoising = False
+    render.film_transparent = True
+    render.image_settings.file_format = "PNG"
+    render.image_settings.color_mode = "RGBA"
+    scene.view_layers[0].material_override = bpy.data.materials.new("Opaque silhouette")
+    info = {"camera": camera.name, "frame": project.frame_current, "projection": data.type,
+            "world_matrix": [list(row) for row in view.matrix_world], "lens_mm": data.lens,
+            "ortho_scale": data.ortho_scale, "shift": [data.shift_x, data.shift_y],
+            "sensor_fit": data.sensor_fit, "sensor_mm": [data.sensor_width, data.sensor_height],
+            "clip": [data.clip_start, data.clip_end], "pixel_aspect": [render.pixel_aspect_x, render.pixel_aspect_y],
+            "resolution_percentage": render.resolution_percentage,
+            "project_resolution": [render.resolution_x, render.resolution_y],
+            "border": ([render.border_min_x, render.border_min_y, render.border_max_x, render.border_max_y]
+                       if render.use_border else None), "crop_to_border": render.use_crop_to_border, "masks": {}}
+    for label, objects in subjects:
+        copies = []
+        for obj in objects:
+            mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
+            copy = bpy.data.objects.new("Silhouette mesh", mesh)
+            scene.collection.objects.link(copy)
+            copy.matrix_world = obj.matrix_world.copy()
+            copies.append(copy)
+        path = f"silhouette-{label.split()[0]}.png"
+        render.filepath = str(folder / path)
+        bpy.ops.render.render(scene=scene.name, write_still=True)
+        info["masks"][label] = path
+        for copy in copies:
+            mesh = copy.data
+            bpy.data.objects.remove(copy, do_unlink=True)
+            bpy.data.meshes.remove(mesh)
+    return info
+
+
 def compare(args):
     info = json.loads(Path(args.measure).read_text("utf-8"))
     regions = json.loads(Path(args.regions).read_text("utf-8"))["regions"] if args.regions else []
@@ -534,6 +587,7 @@ def compare(args):
                     slot.material = material
                 flat.append(copy)
         subjects.append((f"{size} px", meshes))
+    screen = project_masks(scene, subjects, Path(args.folder))
     subjects.append(("no normal map", flat))
     for obj in [o for _, objs in subjects for o in objs]:
         obj.hide_render = True
@@ -545,6 +599,10 @@ def compare(args):
     scene.render.film_transparent = True
     scene.render.resolution_x = scene.render.resolution_y = args.resolution
     scene.render.resolution_percentage = 100
+    scene.render.pixel_aspect_x = scene.render.pixel_aspect_y = 1
+    scene.render.use_border = False
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
     scene.render.use_compositing = scene.render.use_sequencer = False
     scene.view_settings.view_transform = "Standard"
     world = bpy.data.worlds.new("Game compare")
@@ -582,6 +640,7 @@ def compare(args):
         "glb_triangles": {str(k): v for k, v in glb_triangles.items()},
         "deviation": measured,
         "dimensions": dimensions,
+        "screen_space": screen,
         "views": rendered,
     }, indent=2), "utf-8")
 
