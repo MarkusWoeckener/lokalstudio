@@ -18,3 +18,11 @@ Settling requires eight consecutive frames in which every vertex moves at most 0
 - **Firm, stiffness 8.** Settled at frame 77. The hem dropped 129.2 mm on average and had 7 radial peaks.
 
 Each radial peak is a hem vertex farther from the vertical axis than both neighbours. Both meshes had zero measured pin drift and zero observed penetration. Both reopened with editable vertices and retained their shape when the frame changed.
+
+## Paint a softer waistband
+
+Use the same [cut](cut.blend) with the [hard waistband plan](hard-waist.json) and the [graded waistband plan](graded-waist.json). Both select the same skirt and body at bending stiffness 8. Each of the four upper rings has 64 vertices. The hard waistband pins all four rings at weight 1. The graded waistband uses weights 1, 0.6, 0.3 and 0.1 from the waist down. The next ring has explicit weight 0 and the rest of the skirt is unassigned.
+
+![The settled skirt from the same camera. On the left, the hard waistband holds a smooth band below the waist. On the right, folds rise closer to the waist and the hem hangs slightly lower.](waistbands.jpg)
+
+In Blender 5.3 the hard waistband settled at frame 82 and the graded waistband at frame 77. Both had 0.0 mm full-weight anchor drift and 0.0 mm observed body penetration. On the graded skirt the three partially weighted rings dropped an average of 1.8, 7.2 and 13.4 mm respectively. The zero-weight ring dropped 19.9 mm and the unassigned hem dropped 128.8 mm. On the hard skirt the first four rings held, the zero-weight ring dropped 5.7 mm and the hem dropped 124.5 mm.

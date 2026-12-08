@@ -156,7 +156,7 @@ Enter the mesh name in `object` and the vertex group in `group`. Wave travel (`t
 
 ## Drape a garment under gravity
 
-Position a single-layer garment around a closed body with outward-facing normals. Save the scene at the desired pose. Use the scene's real-world scale (one Blender unit is one metre in a unitless scene). Pin the waist, shoulders or another attachment in a vertex group. Every positive group weight fixes that vertex completely. Leave the rest of the cloth free.
+Position a single-layer garment around a closed body with outward-facing normals. Save the scene at the desired pose. Use the scene's real-world scale (one Blender unit is one metre in a unitless scene). Paint the pin group at the waist, shoulders or another attachment. Weight 1 holds a vertex in place. Intermediate weights let the cloth yield under gravity. Vertices with zero weight or no group assignment hang freely.
 
 ~~~json
 {"body":"Dress form","garment":"Skirt","pin_group":"Waist","bending_stiffness":0.1}
@@ -164,7 +164,7 @@ Position a single-layer garment around a closed body with outward-facing normals
 
 Run `python "$skill/scripts/run_tool.py" model-builder drape cut.blend soft.json result` with a new output folder. The names select objects in the active view layer. Choose a local garment object. Blender simulates its evaluated mesh against the body's current pose. Increasing angular bending stiffness makes the fabric resist folding. The [skirt example](../examples/skirt-drape/README.md) includes the cut, two stiffness settings and both editable results.
 
-Open `result/modell.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `befund.json` reports the frame count, residual motion, maximum pin drift and body penetration. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
+Open `result/modell.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `befund.json` reports the frame count, residual motion and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
 
 ## Verify a GLB by importing it again
 

@@ -1,6 +1,7 @@
 """Drape the evaluated garment at the project's current pose in a metre-scale solver scene."""
 
 import math
+from collections import defaultdict
 
 import bpy
 import numpy as np
@@ -19,11 +20,12 @@ def proxy(scene, name, points, faces):
     return obj
 
 
-def settle(scene, cloth, collider, pins, stiffness):
+def settle(scene, cloth, collider, pins_by_weight, stiffness):
     collider.modifiers.new("Body contact", "COLLISION")
     collider.collision.thickness_outer = 0.003
     group = cloth.vertex_groups.new(name="Pins")
-    group.add(pins, 1.0, "REPLACE")
+    for weight, indices in pins_by_weight.items():
+        group.add(indices, weight, "REPLACE")
     mod = cloth.modifiers.new("Fabric", "CLOTH")
     mod.settings.vertex_group_mass = group.name
     mod.settings.quality = 8
@@ -83,9 +85,14 @@ def drape(plan, dest):
     if not polygons:
         raise ValueError("The garment needs faces.")
     group = cut.vertex_groups[plan["pin_group"]].index
-    pins = [v.index for v in cut.data.vertices if any(g.group == group and g.weight > 0 for g in v.groups)]
-    if not 0 < len(pins) < len(start):
-        raise ValueError("The garment needs both pinned and free vertices.")
+    pins_by_weight = defaultdict(list)
+    for vertex in cut.data.vertices:
+        for membership in vertex.groups:
+            if membership.group == group and membership.weight > 0:
+                pins_by_weight[membership.weight].append(vertex.index)
+    anchors = pins_by_weight.get(1.0, [])
+    if not pins_by_weight or len(anchors) == len(start):
+        raise ValueError("The garment needs some pin influence and some freedom to move.")
     mesh = bpy.data.meshes.new_from_object(cut, preserve_all_data_layers=True, depsgraph=graph)
     transform = cut.matrix_world.copy()
     inverse = transform.inverted()
@@ -95,7 +102,7 @@ def drape(plan, dest):
     collider = proxy(solver, "Collider", body_points, body_faces)
     cloth = proxy(solver, "Cut", start, polygons)
     bpy.context.window.scene = solver
-    settled, frames, quiet, motion = settle(solver, cloth, collider, pins, stiffness)
+    settled, frames, quiet, motion = settle(solver, cloth, collider, pins_by_weight, stiffness)
     bpy.context.window.scene = scene
     bpy.context.window.view_layer = view_layer
     bpy.data.scenes.remove(solver)
@@ -121,9 +128,9 @@ def drape(plan, dest):
     depth, clear = intrusion_check(
         [[Vector(final[i]) for i in tri] for tri in faces], body_tree,
         [[Vector(body_points[i]) for i in tri] for tri in body_faces], cloth_tree.overlap(body_tree), 0.001)
-    drift = float(np.linalg.norm(final[pins] - start[pins], axis=1).max())
+    drift_mm = float(np.linalg.norm(final[anchors] - start[anchors], axis=1).max()) * 1000 if anchors else None
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
-    return dict(bestanden=quiet and clear and drift <= 0.0001, settled=quiet, frames=frames,
-                vertices=len(start), pins=len(pins), bending_stiffness=stiffness,
-                last_step_mm=motion * 1000, max_pin_drift_mm=drift * 1000,
+    return dict(bestanden=quiet and clear and (drift_mm is None or drift_mm <= 0.1), settled=quiet, frames=frames,
+                vertices=len(start), pins=sum(map(len, pins_by_weight.values())), full_weight_pins=len(anchors),
+                bending_stiffness=stiffness, last_step_mm=motion * 1000, max_pin_drift_mm=drift_mm,
                 observed_penetration_mm=depth * 1000, penetration_within_1mm=clear)
