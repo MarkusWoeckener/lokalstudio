@@ -1,0 +1,28 @@
+{
+  "groove-source": {
+    "min_band_contrast": 0.6884531378746033,
+    "max_band_contrast": 0.6908496618270874
+  },
+  "groove-uniform": {
+    "min_band_contrast": 0.0015250444412231445,
+    "max_band_contrast": 0.0023964643478393555
+  },
+  "groove-cage": {
+    "min_band_contrast": 0.6745098233222961,
+    "max_band_contrast": 0.6779956817626953,
+    "min_profile_correlation": 0.9998467448421253,
+    "min_contrast_ratio": 0.9794952273368835
+  },
+  "neighbor-source": {
+    "min_band_contrast": 0.0013072490692138672,
+    "max_band_contrast": 0.0023965835571289062
+  },
+  "neighbor-uniform": {
+    "min_band_contrast": 0.6736384034156799,
+    "max_band_contrast": 0.6764706373214722
+  },
+  "neighbor-cage": {
+    "min_band_contrast": 0.0015250444412231445,
+    "max_band_contrast": 0.002614319324493408
+  }
+}
