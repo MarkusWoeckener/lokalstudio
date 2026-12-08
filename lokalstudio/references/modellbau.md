@@ -202,6 +202,8 @@ Speichere die Objektnamen und die gewünschte Anzahl Haare pro Quadratzentimeter
 python "$skill/scripts/modellbau.py" frisur kopf.blend haar.json ergebnis
 ```
 
+Für einen Scheitel die Kopfhaut entlang der Scheitellinie in getrennte Mesh-Inseln desselben Objekts teilen. Die Kanten dürfen sich berühren, jede Seite braucht aber eigene Eckpunkte. Mindestens eine Leitsträhne im Inneren jeder Insel platzieren und `"part_by_islands": true` in den Plan aufnehmen. Jede Strähne mischt dann bis zu drei benachbarte Leitsträhnen ihrer Insel. Ohne diese Option wird über die gesamte Kopfhaut gemischt. [Vergleichsansicht und Messwerte](examples/guide-hair/README.md#part-the-scalp)
+
 Öffne `ergebnis/modell.blend`. Jede Leitsträhne erhält einen Ansatz auf der Kopfhaut. Die weiteren Ansätze verteilen sich nach Fläche, ihre Form folgt den benachbarten Leitsträhnen. Das Standmodell verwendet den aktuellen Frame. Für Bewegung den Bildbereich auf die Kopfanimation einstellen und mit der Ruhepose beginnen. Ein gedämpftes Federmodell lässt die freien Spitzen nachschwingen. Die Bewegung ist als Shape Keys in der Datei gespeichert. Körper- und Haarkollisionen sind dabei unberücksichtigt.
 
 Zum Überarbeiten das Leitkurvenobjekt über das Augensymbol im Outliner einblenden. Eine Leitsträhne in der gespeicherten Szene bearbeiten und speichern. Den Befehl mit dieser Datei und einem neuen Ausgabeordner wiederholen. Die Haarpartien dieses Kopfhaut-Kurven-Paars werden neu erzeugt. Nach Änderungen an Kopfbewegung oder Bildrate die Bewegung ebenfalls neu berechnen. [Beispielszene mit Pferdeschwanz](examples/guide-hair/ponytail.blend)
