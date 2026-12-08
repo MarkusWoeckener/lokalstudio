@@ -1,0 +1,11 @@
+{
+  "boxes": [
+    {"name": "LeftPillar", "center": [-1.455, 0.675, 0], "size": [0.41, 1.35, 0.84]},
+    {"name": "RightPillar", "center": [1.455, 0.675, 0], "size": [0.41, 1.35, 0.84]}
+  ],
+  "probes": [
+    {"name": "Doorway", "start": [0, 0.7, 2], "end": [0, 0.7, -2], "radius": 0.25, "hit": null},
+    {"name": "Left approach", "start": [-1.455, 0.7, 2], "end": [-1.455, 0.7, -2], "radius": 0.25, "hit": "LeftPillar"},
+    {"name": "Right approach", "start": [1.455, 0.7, 2], "end": [1.455, 0.7, -2], "radius": 0.25, "hit": "RightPillar"}
+  ]
+}

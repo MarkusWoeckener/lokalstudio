@@ -26,6 +26,22 @@ In `score.json`, shared positions are in metres, with coordinates ordered right,
 
 The contact sound is synthesized locally and supplied as a WAV and as an audio track in the finished film. Unity loads it as an AudioClip and Unreal as a SoundWave on a Sequencer audio track. FFmpeg combines the timed WAV with the engine frames in the MP4. The acceptance check measures sound onset from the decoded AAC track without using speakers.
 
+## Check collision shapes and passages
+
+Start from the game's visible model and a list of the surfaces that should block movement. Export the model as one static, self-contained GLB mesh with its transforms applied at the project origin. Define the collision intent in a separate JSON file. The [arch plan](../examples/collision/arch.json) and [visible arch](../examples/collision/arch.glb) are a working pair.
+
+Use the model's glTF axes (X right, Y up, Z toward the viewer) and metres. For each axis-aligned box, set a unique `name`, `center` and full `size`. Name each sphere sweep and set its `start`, `end`, `radius` and expected first `hit`. Use a box name for a blocking surface or `null` for a clear passage. The example requests collision on the two pillars.
+
+```powershell
+$example = Join-Path $skill 'references/examples/collision'
+$tool = Join-Path $skill 'scripts/collision_shapes.py'
+python $tool godot "$example/arch.glb" "$example/arch.json" ArchGodot
+$editor = (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source
+python $tool unreal "$example/arch.glb" "$example/arch.json" ArchUnreal --editor $editor
+```
+
+Choose a new output directory for each run. Godot 4 can open the generated `project.godot` and its editable `collision.tscn`. If Unreal is outside your PATH, set `$editor` to the full path of your installed `UnrealEditor-Cmd.exe`. The Unreal command saves the visible mesh and simple collision in a map, then reopens it in a separate game process on a non-displayed Windows desktop. Inspect `probes.json` for the expected and actual first hit of each sweep. Exit code 2 means at least one path failed. For a negative control, add a box across the opening, keep the same probes and run again.
+
 ## Replace an asset in a saved scene
 
 1. Before replacement, capture the feature in the assembled scene. Keep the scene revision, camera pose and lens, framing, resolution, lights and exposure with the image. For an animated shot also record the frame or time.
