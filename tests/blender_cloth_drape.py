@@ -11,7 +11,7 @@ import bpy
 from mathutils import Vector
 
 
-def exercise(project, python, skill):
+def exercise(project, python, skill, graded=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     bpy.context.window.view_layer = scene.view_layers.new("Tailoring")
@@ -26,7 +26,13 @@ def exercise(project, python, skill):
     cloth.name = "Cloth"
     cloth.scale.x = 1.1
     pins = [v.index for v in cloth.data.vertices if v.co.x < -1.49]
-    cloth.vertex_groups.new(name="Edge").add(pins, 1.0, "REPLACE")
+    edge = cloth.vertex_groups.new(name="Edge")
+    edge.add(pins, 1.0, "REPLACE")
+    transition = [v.index for v in cloth.data.vertices if -1.49 <= v.co.x < -1.3]
+    free = [v.index for v in cloth.data.vertices if v.co.x > 1.49]
+    if graded:
+        edge.add(transition, 0.25, "REPLACE")
+        edge.add(free, 0.0, "REPLACE")
     # A linked instance must keep the cut when the selected garment is frozen.
     other = cloth.copy()
     scene.collection.objects.link(other)
@@ -42,7 +48,8 @@ def exercise(project, python, skill):
     subprocess.run([python, str(skill / "scripts/modellbau.py"), "drape", str(source), str(plan), str(dest)],
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}, check=True)
     report = json.loads((dest / "befund.json").read_text("utf8"))
-    assert report["bestanden"] and report["pins"] == len(pins), report
+    assert report["bestanden"] and report["full_weight_pins"] == len(pins), report
+    assert report["max_pin_drift_mm"] <= 0.1, report
     bpy.ops.wm.open_mainfile(filepath=str(dest / "modell.blend"))
     assert bpy.context.scene.frame_current == 37
     assert bpy.context.view_layer.name == "Tailoring"
@@ -50,6 +57,11 @@ def exercise(project, python, skill):
     assert not cloth.modifiers and cloth.data.shape_keys is None
     assert [v.co for v in bpy.context.scene.objects["Cloth.001"].data.vertices] == original
     assert all((cloth.data.vertices[i].co - original[i]).length < .001 for i in pins)
+    if graded:
+        # At 0.1 m per scene unit the soft edge and the free edge each drop over 0.1 mm.
+        for indices in (transition, free):
+            assert max(original[i].z - cloth.data.vertices[i].co.z for i in indices) > .001
+    assert report["pins"] == len(pins) + (len(transition) if graded else 0), report
     centre = min(cloth.data.vertices, key=lambda v: original[v.index].length)
     position = cloth.matrix_world @ centre.co
     assert abs(position.x - 2) < 1 and abs(position.y) < 1 and -.01 <= position.z < .2, position
@@ -59,9 +71,12 @@ def exercise(project, python, skill):
     assert centre.co == rest
     centre.co += Vector((0, 0, .1))
     assert centre.co.z > rest.z + .09
+    return sum(original[i].z - cloth.data.vertices[i].co.z for i in transition) / len(transition)
 
 
 if __name__ == "__main__":
     python, skill = sys.argv[sys.argv.index("--") + 1:]
-    with TemporaryDirectory() as folder:
-        exercise(Path(folder), python, Path(skill).resolve())
+    with TemporaryDirectory() as hard, TemporaryDirectory() as graded:
+        free_drop = exercise(Path(hard), python, Path(skill).resolve())
+        weighted_drop = exercise(Path(graded), python, Path(skill).resolve(), graded=True)
+        assert weighted_drop < free_drop, (weighted_drop, free_drop)

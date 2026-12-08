@@ -134,7 +134,7 @@ Verlauf und Hub sind senkrechte Weltrichtungen. Amplitude und Wellenlänge gelte
 
 ## Stoff unter Schwerkraft drapieren
 
-Lege ein einlagiges Kleidungsmesh um einen geschlossenen Körper mit nach außen gerichteten Flächen. Speichere die Szene in der gewünschten Pose und im tatsächlichen Maßstab. Ohne Einheitensystem entspricht eine Blender-Einheit einem Meter. Weise Bund oder Schulterpartie einer Vertex-Gruppe zu. Jedes positive Gewicht fixiert den Punkt vollständig.
+Lege ein einlagiges Kleidungsmesh um einen geschlossenen Körper mit nach außen gerichteten Flächen. Speichere die Szene in der gewünschten Pose und im tatsächlichen Maßstab. Ohne Einheitensystem entspricht eine Blender-Einheit einem Meter. Male die Gewichte der Vertex-Gruppe am Bund oder an der Schulter auf. Gewicht 1 hält den Punkt fest. Zwischengewichte lassen den Stoff unter Schwerkraft nachgeben. Punkte mit Gewicht 0 oder ohne Gruppenzuordnung bleiben frei.
 
 ~~~json
 {"body":"Dress form","garment":"Skirt","pin_group":"Waist","bending_stiffness":0.1}
@@ -142,7 +142,7 @@ Lege ein einlagiges Kleidungsmesh um einen geschlossenen Körper mit nach außen
 
 Speichere den Plan als `soft.json` und starte `python "$skill/scripts/modellbau.py" drape cut.blend soft.json ergebnis`. Der Ausgabeordner muss neu sein. Die Objektnamen beziehen sich auf die aktive Ansichtsebene. Das Kleidungsobjekt muss lokal bearbeitbar sein. Höhere Biegesteifigkeit ergibt beim [Beispielrock](examples/skirt-drape/README.md) breitere Falten.
 
-Öffne `ergebnis/modell.blend` und bearbeite das Kleidungsstück im Edit Mode. Die Szenenkopie enthält die ausgewertete Form samt Modifikatoren als festes Mesh. `befund.json` nennt Restbewegung, Versatz an den Fixpunkten und Eindringtiefe. Bei Überschreitung der Toleranz bleibt das Ergebnis zur Prüfung erhalten, der Befehl endet mit Code 2.
+Öffne `ergebnis/modell.blend` und bearbeite das Kleidungsstück im Edit Mode. Die Szenenkopie enthält die ausgewertete Form samt Modifikatoren als festes Mesh. `befund.json` nennt Restbewegung und Eindringtiefe. Die Toleranz von 0,1 mm für den Versatz gilt für Punkte mit Gewicht 1. Fehlen solche Punkte, steht in `max_pin_drift_mm` der Wert `null`. Bei Überschreitung der Toleranz bleibt das Ergebnis zur Prüfung erhalten, der Befehl endet mit Code 2.
 
 ## GLB durch Rückimport prüfen
 
