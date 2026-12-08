@@ -17,13 +17,8 @@ def points(mesh):
     return coords.reshape(-1, 3).astype(float)
 
 
-def evaluated_points(body):
-    evaluated = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    mesh = evaluated.to_mesh()
-    try:
-        return points(mesh)
-    finally:
-        evaluated.to_mesh_clear()
+def evaluated_mesh(body):
+    return body.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
 
 
 def joint_plan(plan):
@@ -134,7 +129,7 @@ def pose_frames(scene, rig, body, floor):
                     bone.rotation_quaternion @= Quaternion(inward, math.radians(28 if side == "L" else -28))
                 bone.keyframe_insert(data_path="rotation_quaternion", frame=frame, group=bone.name)
         bpy.context.view_layer.update()
-        dz = floor - evaluated_points(body)[:, 2].min()
+        dz = floor - points(evaluated_mesh(body))[:, 2].min()
         root.location = root.bone.matrix_local.to_quaternion().inverted() @ Vector((0, 0, dz))
         root.keyframe_insert(data_path="location", frame=frame, group=root.name)
         scene.timeline_markers.new(label, frame=frame)
@@ -144,8 +139,11 @@ def pose_frames(scene, rig, body, floor):
 
 def triangles(mesh):
     mesh.calc_loop_triangles()
-    return np.array([tuple(t.vertices) for t in mesh.loop_triangles]), np.array(
-        [t.polygon_index for t in mesh.loop_triangles])
+    indices = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
+    polygons = np.empty(len(mesh.loop_triangles), dtype=np.int32)
+    mesh.loop_triangles.foreach_get("vertices", indices)
+    mesh.loop_triangles.foreach_get("polygon_index", polygons)
+    return indices.reshape(-1, 3), polygons
 
 
 def triangle_areas(vertices):
@@ -159,28 +157,35 @@ def sector_volume(vertices, pivot):
     return float(abs(np.einsum("ij,ij->", a, np.cross(b, c))) / 6)
 
 
-def check_pose(rest, current, topology, polygons, regions, rig, plan):
-    base, posed = rest[topology], current[topology]
-    areas = triangle_areas(base)
-    collapsed = triangle_areas(posed) <= areas * plan["min_face_area_ratio"]
-    centers = base.mean(axis=1)
-    claimed = np.zeros(len(base), dtype=bool)
+def check_pose(rest, body, regions, rig, plan):
+    mesh = evaluated_mesh(body)
+    current = points(mesh)
+    topology, polygons = triangles(mesh)
+    rest_topology, rest_polygons = triangles(body.data)
+    centers = np.empty(len(body.data.polygons) * 3, dtype=np.float32)
+    body.data.polygons.foreach_get("center", centers)
+    centers = centers.reshape(-1, 3)
+    # A nonplanar quad can switch diagonals when bent. Measure the triangles
+    # present in this pose against the same three vertices on the sculpt.
+    area_floor = triangle_areas(rest[topology]) * plan["min_face_area_ratio"]
+    collapsed = np.unique(polygons[triangle_areas(current[topology]) <= area_floor])
+    claimed = np.zeros(len(centers), dtype=bool)
     report = {}
     for key, radius in regions.items():
         joint = rig.pose.bones[key]
         pivot = np.array(joint.bone.head_local)
         mask = np.linalg.norm(centers - pivot, axis=1) <= radius
-        volume = sector_volume(base[mask], pivot)
+        volume = sector_volume(rest[rest_topology[mask[rest_polygons]]], pivot)
         if volume <= radius ** 3 * 1e-8:
             raise ValueError(f"{key}: no measurable rest volume; check the landmark and radius.")
-        posed_volume = sector_volume(posed[mask], np.array(joint.head))
+        posed_volume = sector_volume(current[topology[mask[polygons]]], np.array(joint.head))
         retained = posed_volume / volume
         claimed |= mask
-        report[key] = dict(faces=len(np.unique(polygons[mask])), rest_volume=volume,
+        report[key] = dict(faces=int(mask.sum()), rest_volume=volume,
                            posed_volume=posed_volume, volume_ratio=retained,
-                           collapsed_faces=np.unique(polygons[mask & collapsed]).tolist(),
+                           collapsed_faces=collapsed[mask[collapsed]].tolist(),
                            volume_passed=abs(1 - retained) <= plan["volume_tolerance"])
-    other = np.unique(polygons[~claimed & collapsed]).tolist()
+    other = collapsed[~claimed[collapsed]].tolist()
     return dict(regions=report, other_collapsed_faces=other, passed=not other and all(
         r["volume_passed"] and not r["collapsed_faces"] for r in report.values()))
 
@@ -258,12 +263,11 @@ def body_poses(plan, dest):
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
     body, rig = scene.objects[body_name], scene.objects[rig_name]
-    topology, polygons = triangles(body.data)
     poses, results = {}, {}
     for label, frame in POSES.items():
         scene.frame_set(frame)
-        poses[label] = evaluated_points(body)
-        results[label] = check_pose(rest, poses[label], topology, polygons, radii, rig, plan)
+        poses[label] = points(evaluated_mesh(body))
+        results[label] = check_pose(rest, body, radii, rig, plan)
     deviation = float(np.linalg.norm(poses["Standing"] - rest, axis=1).max())
     render_views(scene, body, poses, dest)
     return dict(bestanden=deviation <= plan["neutral_tolerance"] and all(r["passed"] for r in results.values()),

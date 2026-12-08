@@ -9,7 +9,7 @@ import numpy as np
 
 skill, output = map(Path, sys.argv[sys.argv.index("--") + 1:])
 sys.path.insert(0, str(skill / "scripts"))
-from body_poses import check_pose, evaluated_points, points, triangles
+from body_poses import check_pose, evaluated_mesh, points
 
 plan = json.loads((output / "auftrag.json").read_text("utf8"))
 report = json.loads((output / "befund.json").read_text("utf8"))
@@ -25,11 +25,10 @@ assert report["bestanden"] and report["neutral_max_distance"] <= plan["neutral_t
 rest = points(body.data)
 normals = np.array([tuple(p.normal) for p in body.data.polygons])
 assert np.all(np.einsum("ij,ij->i", normals, source_normals) > .99)
-topology, polygon_ids = triangles(body.data)
 floors = []
 for name in ("Standing", "Seated"):
     scene.frame_set(scene.timeline_markers[name].frame)
-    coords = evaluated_points(body)
+    coords = points(evaluated_mesh(body))
     floors.append(coords[:, 2].min())
     for side in ("L", "R"):
         thigh = rig.pose.bones[f"hip.{side}"].vector.normalized()
@@ -49,7 +48,7 @@ for i in inside:
     damage.data[int(i)].co = pivot + .01 * (rest[i] - pivot)
 damage.value = 1
 bpy.context.view_layer.update()
-failed = check_pose(rest, evaluated_points(body), topology, polygon_ids, plan["joint_radii"], rig, plan)
+failed = check_pose(rest, body, plan["joint_radii"], rig, plan)
 knee = failed["regions"]["knee.L"]
 assert not failed["passed"] and knee["collapsed_faces"] and not knee["volume_passed"], knee
 assert all(r["volume_passed"] and not r["collapsed_faces"]

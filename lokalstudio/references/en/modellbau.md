@@ -16,7 +16,7 @@ Open `posed/modell.blend`. The new **Body poses** scene contains the skinned mes
 
 The tool reopens the file and renders both poses from the same front and oblique cameras. In `befund.json`, `neutral_max_distance` measures the greatest distance between corresponding standing and sculpt vertices. It must be within `neutral_tolerance` in Blender units. The copied surface retains the source topology.
 
-Set `joint_radii` wide enough to cover the joint surface. Each region comprises the rest triangles whose centers lie within its radius. The volume check closes that surface patch to the moving joint pivot, then compares its enclosed volume with the same patch at rest. A `volume_tolerance` of 0.20 accepts a volume ratio from 0.80 to 1.20. If any triangle falls to or below `min_face_area_ratio` of its original area, the report lists its polygon index under the affected joint or under `other_collapsed_faces`. A failed tolerance keeps the file, views and report and returns exit code 2.
+Set `joint_radii` wide enough to cover the joint surface. Each region comprises the rest polygons whose centers lie within its radius. The volume check closes that surface patch to the moving joint pivot, then compares its enclosed volume with the same patch at rest. A `volume_tolerance` of 0.20 accepts a volume ratio from 0.80 to 1.20. If any evaluated pose triangle falls to or below `min_face_area_ratio` of its original area, the report lists its polygon index under the affected joint or under `other_collapsed_faces`. A failed tolerance keeps the file, views and report and returns exit code 2.
 
 ## Assemble modular parts
 
