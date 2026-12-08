@@ -1,0 +1,119 @@
+{
+  "bestanden": true,
+  "body": "Deformable body",
+  "rig": "Body rig",
+  "neutral_max_distance": 1.2457462107543622e-07,
+  "poses": {
+    "Standing": {
+      "regions": {
+        "hip.L": {
+          "faces": 199,
+          "rest_volume": 0.003523511099438338,
+          "posed_volume": 0.0035235112400155313,
+          "volume_ratio": 1.0000000398969067,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "knee.L": {
+          "faces": 144,
+          "rest_volume": 0.0008527840501171496,
+          "posed_volume": 0.0008527842625386459,
+          "volume_ratio": 1.0000002490917792,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "shoulder.L": {
+          "faces": 218,
+          "rest_volume": 0.0010377007903283988,
+          "posed_volume": 0.0010377020225197805,
+          "volume_ratio": 1.0000011874245383,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "hip.R": {
+          "faces": 199,
+          "rest_volume": 0.00352443810234416,
+          "posed_volume": 0.003524438239279648,
+          "volume_ratio": 1.0000000388531403,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "knee.R": {
+          "faces": 144,
+          "rest_volume": 0.0008527840501171496,
+          "posed_volume": 0.000852784262538646,
+          "volume_ratio": 1.0000002490917792,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "shoulder.R": {
+          "faces": 218,
+          "rest_volume": 0.0010377007903283988,
+          "posed_volume": 0.0010377020225197805,
+          "volume_ratio": 1.0000011874245383,
+          "collapsed_faces": [],
+          "volume_passed": true
+        }
+      },
+      "other_collapsed_faces": [],
+      "passed": true
+    },
+    "Seated": {
+      "regions": {
+        "hip.L": {
+          "faces": 199,
+          "rest_volume": 0.003523511099438338,
+          "posed_volume": 0.0035168983961383522,
+          "volume_ratio": 0.998123263099401,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "knee.L": {
+          "faces": 144,
+          "rest_volume": 0.0008527840501171496,
+          "posed_volume": 0.000733236562282926,
+          "volume_ratio": 0.8598150518671158,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "shoulder.L": {
+          "faces": 218,
+          "rest_volume": 0.0010377007903283988,
+          "posed_volume": 0.0010019988063330188,
+          "volume_ratio": 0.9655951076378371,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "hip.R": {
+          "faces": 199,
+          "rest_volume": 0.00352443810234416,
+          "posed_volume": 0.003516851717329192,
+          "volume_ratio": 0.9978474909206314,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "knee.R": {
+          "faces": 144,
+          "rest_volume": 0.0008527840501171496,
+          "posed_volume": 0.0007332365658676618,
+          "volume_ratio": 0.8598150560706839,
+          "collapsed_faces": [],
+          "volume_passed": true
+        },
+        "shoulder.R": {
+          "faces": 218,
+          "rest_volume": 0.0010377007903283988,
+          "posed_volume": 0.0010019987390088487,
+          "volume_ratio": 0.9655950427596268,
+          "collapsed_faces": [],
+          "volume_passed": true
+        }
+      },
+      "other_collapsed_faces": [],
+      "passed": true
+    }
+  },
+  "neutral_tolerance": 0.0001,
+  "volume_tolerance": 0.2,
+  "min_face_area_ratio": 0.1
+}
