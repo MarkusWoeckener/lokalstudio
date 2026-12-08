@@ -60,7 +60,10 @@ def overlay(path, source, game, result):
     pixels[source & game] = (140, 140, 140)
     pixels[source & ~game] = (66, 190, 255)
     pixels[game & ~source] = (255, 154, 58)
-    font = ImageFont.load_default(size=17)
+    try:
+        font = ImageFont.load_default(size=17)
+    except TypeError:  # Pillow before 10.1 has a fixed-size default font.
+        font = ImageFont.load_default()
     lines = ["Blue: source only    Orange: GLB only    Grey: both"]
     for opening in result["openings"]:
         lines.append(f"Opening {opening['id']}: {opening['status']}")

@@ -129,6 +129,21 @@ def mm(meters):
 
 # ---------------------------------------------------------------- images
 
+def measure_silhouette(folder, screen):
+    if "masks" in screen:
+        try:
+            from game_silhouette import compare_masks
+        except ModuleNotFoundError as error:
+            if error.name not in ("numpy", "scipy"):
+                raise
+            screen["unavailable"] = (
+                "The project-camera masks are saved. Install NumPy and SciPy in the command-line "
+                "Python to measure them on the next handoff.")
+        else:
+            compare_masks(folder, screen)
+    return screen
+
+
 def contact_sheet(folder, views):
     """One row per view and one column per subject, labelled, on a neutral background."""
     from PIL import Image, ImageChops, ImageDraw, ImageStat
@@ -401,10 +416,7 @@ def main():
         }
         if baked:
             contact_sheet(stage, report["views"])
-            report["screen_space"] = result["screen_space"]
-            if "masks" in report["screen_space"]:
-                from game_silhouette import compare_masks
-                compare_masks(stage, report["screen_space"])
+            report["screen_space"] = measure_silhouette(stage, result["screen_space"])
         rows, failures = checks(report)
         report.update(checks=rows, failures=failures, passed=not failures)
         (stage / "report.json").write_text(json.dumps(report, indent=2), "utf-8")

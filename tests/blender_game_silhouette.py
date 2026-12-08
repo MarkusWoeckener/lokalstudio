@@ -14,16 +14,23 @@ def check(folder, script):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     bpy.ops.mesh.primitive_torus_add(major_segments=48, minor_segments=12, major_radius=0.75, minor_radius=0.25)
-    source = bpy.context.object
-    source.name = "Ring"
-    intact = source.copy()
+    intact = bpy.context.object
     intact.name = "Intact ring"
-    scene.collection.objects.link(intact)
     bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1, depth=0.3)
     filled = bpy.context.object
     filled.name = "Filled ring"
+    source = filled.copy()
+    source.name = "Ring"
+    scene.collection.objects.link(source)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.5, depth=1)
+    cutter = bpy.context.object
+    cutter.hide_render = True
+    opening = source.modifiers.new("Opening at render time", "BOOLEAN")
+    opening.operation = "DIFFERENCE"
+    opening.object = cutter
+    opening.show_viewport = False
     material = bpy.data.materials.new("Ceramic")
-    source.data.materials.append(material)
+    intact.data.materials.append(material)
     filled.data.materials.append(material)
     bpy.ops.object.camera_add(location=(0, 0, 4))
     camera = bpy.context.object

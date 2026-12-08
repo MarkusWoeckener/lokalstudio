@@ -499,6 +499,7 @@ def project_masks(project, subjects, folder):
     graph = bpy.context.evaluated_depsgraph_get()
     camera = project.camera.evaluated_get(graph)
     scene = bpy.data.scenes.new("Project silhouette")
+    scene.frame_set(project.frame_current, subframe=project.frame_subframe)
     data = camera.data.copy()
     data.animation_data_clear()
     data.dof.use_dof = False
@@ -527,21 +528,19 @@ def project_masks(project, subjects, folder):
             "border": ([render.border_min_x, render.border_min_y, render.border_max_x, render.border_max_y]
                        if render.use_border else None), "crop_to_border": render.use_crop_to_border, "masks": {}}
     for label, objects in subjects:
-        copies = []
+        # Link the source parts themselves so Blender evaluates render-only modifiers,
+        # curves, and their dependencies in the render graph.
+        hidden = [obj.hide_render for obj in objects]
         for obj in objects:
-            mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), depsgraph=graph)
-            copy = bpy.data.objects.new("Silhouette mesh", mesh)
-            scene.collection.objects.link(copy)
-            copy.matrix_world = obj.matrix_world.copy()
-            copies.append(copy)
+            scene.collection.objects.link(obj)
+            obj.hide_render = False
         path = f"silhouette-{label.split()[0]}.png"
         render.filepath = str(folder / path)
         bpy.ops.render.render(scene=scene.name, write_still=True)
         info["masks"][label] = path
-        for copy in copies:
-            mesh = copy.data
-            bpy.data.objects.remove(copy, do_unlink=True)
-            bpy.data.meshes.remove(mesh)
+        for obj, was_hidden in zip(objects, hidden):
+            scene.collection.objects.unlink(obj)
+            obj.hide_render = was_hidden
     return info
 
 
@@ -587,7 +586,8 @@ def compare(args):
                     slot.material = material
                 flat.append(copy)
         subjects.append((f"{size} px", meshes))
-    screen = project_masks(scene, subjects, Path(args.folder))
+    parts = [scene.objects[name] for name in info["source_parts"]]
+    screen = project_masks(scene, [("source", parts), *subjects[1:]], Path(args.folder))
     subjects.append(("no normal map", flat))
     for obj in [o for _, objs in subjects for o in objs]:
         obj.hide_render = True
