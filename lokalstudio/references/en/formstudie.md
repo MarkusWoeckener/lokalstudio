@@ -50,6 +50,18 @@ python "$skill/scripts/run_tool.py" shape-study face-revise portrait-build/portr
 
 The command moves the sculpt, cage and transfer helpers together with a smooth falloff that ends at the region's reach, so each marked point arrives at its reference point. It then transfers only the changed part of the sculpt to the target again. `portrait.json` lists each correction with its displacement and reach, the outline error of every view before and after, the largest target change inside the region and the largest change outside it. The outside value starts one cage edge beyond the reach (`outside_starts_mm_beyond_reach`) and should stay near zero on the face. A correction fades out within 4% of the head height of a planar cast cut, so the cut stays flat. A move larger than a third of the region's reach widens the reach to three times the move. `warnings` names each widened reach and every view whose outline error rose by more than 0.3 mm; the command also prints them. A rising outline error usually means a marked point follows hair, a beard or a shadow. Discard that revision and mark the point on the face itself. `projection.kept_to_avoid_folds` counts target vertices that kept their position because the reprojection would have turned a triangle over. Keep every revision folder, including rejected ones, with its revision file, so the review history stays traceable. Put several corrections from one round into the same file. Show the new comparison and repeat the review until the critics accept the same revision. The same `corrections` list can also go into the build plan.
 
+### Make a portrait blink and open its mouth
+
+Start from the finished `portrait.blend` built by `shape-study face`, including any accepted likeness corrections. The neutral needs visibly open eyes. For a closed-eye source, use an open-eye reference to establish the neutral lid landmarks first.
+
+```powershell
+python "$skill/scripts/run_tool.py" shape-study face-poses portrait-build/portrait.blend --output portrait-expressions
+```
+
+Open the new `portrait.blend` and select the target. In its **Portrait expressions** modifier, drag **Close both eyes** or **Open mouth** between 0 and 1. Both controls can be keyframed. They act on the surface after Multires. For later sculpt or projection revisions, run the correction on the original portrait and bind the revised result.
+
+Show `comparison.jpg` in chat. The rows show neutral, eyes closed and mouth open. Each uses the portrait's front, profile and oblique cameras. In `poses.json`, read the rim gaps, intersecting face pairs, distances to the intended sculpt contacts and deviation from the posed detailed surface. The command checks the reopened Blender file before delivering the output.
+
 ### Guard the narrow contacts
 
 Wherever two sculpt surfaces nearly touch, a nearest-surface projection can land on the wrong one. The transfer locates these contacts from the named loops on the cage: upper and lower lip at `Mouth - lip rim`, and the upper and lower lid of each eye at `Eye L - rim` and `Eye R - rim`. Each guarded side gets its own source patch (`Portrait source - … only`), a witness group on the transfer mesh and a second Shrinkwrap pass. `projection.guarded` in `portrait.json` reports for every side how many witness vertices the unrestricted pass sent to the opposing surface, how far they missed, and their distance to the intended surface after the restriction. `projection.unguarded` names each side without a resolvable contact and the reason, for example an open eye whose lids do not meet.

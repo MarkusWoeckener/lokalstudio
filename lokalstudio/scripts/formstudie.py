@@ -208,6 +208,9 @@ def main():
     face = sub.add_parser("face", aliases=["gesicht"], help="Build and refine an editable portrait from registered project references")
     face.set_defaults(op="gesicht")
     face.add_argument("plan", type=Path)
+    poses = sub.add_parser("face-poses", help="Add editable blink and mouth controls to a saved portrait")
+    poses.set_defaults(op="face-poses")
+    poses.add_argument("blend", type=Path)
     revise = sub.add_parser("face-revise", help="Correct the likeness of any facial region in a saved portrait from matched view points")
     revise.set_defaults(op="face-revise")
     revise.add_argument("blend", type=Path)
@@ -232,7 +235,7 @@ def main():
     prop.add_argument("--height", "--hoehe", dest="hoehe", type=float, default=.095, help="Height in metres")
     prop.add_argument("--bore", "--bohrung", dest="bohrung", type=float, default=.010, help="Bore radius in metres")
     prop.add_argument("--contour-error", "--konturfehler", dest="konturfehler", type=float, default=.0001, help="Maximum radial contour error in metres")
-    for parser in (sheets,fig,dress,prop,outlines,face,revise,correction):
+    for parser in (sheets,fig,dress,prop,outlines,face,poses,revise,correction):
         parser.add_argument("--output", "--ausgabe", dest="ausgabe", required=True)
     args = cli.parse_args()
     target = new_path(args.ausgabe)
@@ -257,6 +260,10 @@ def main():
         elif args.op == "face-revise":
             from portrait import revise_portrait
             revise_portrait(args.blend.resolve(strict=True), args.revision.resolve(strict=True), staging)
+        elif args.op == "face-poses":
+            from portrait import comparison
+            run_blender("portrait_poses.py", [staging], args.blend.resolve(strict=True))
+            comparison(staging, stages=("neutral", "eyes-closed", "mouth-open"))
         elif args.op == "gesicht-korrektur":
             from portrait import correct_portrait
             correct_portrait(args.blend.resolve(strict=True), staging, full=args.gesamt)

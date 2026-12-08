@@ -125,19 +125,24 @@ def read_revision(path):
     return revision
 
 
-def comparison(output):
-    sheet = Image.new("RGB", (SIZE * len(VIEWS), (SIZE + 42) * len(STAGES)), "#20242b")
+def comparison(output, stages=STAGES):
+    sheet = Image.new("RGB", (SIZE * len(VIEWS), (SIZE + 42) * len(stages)), "#20242b")
     draw = ImageDraw.Draw(sheet)
     try:
         font = ImageFont.truetype("DejaVuSans.ttf", 23)
     except OSError:
-        font = ImageFont.load_default()
+        try:
+            font = ImageFont.truetype("arial.ttf", 23)
+        except OSError:
+            font = ImageFont.load_default()
     overlap = {}
     for col, view in enumerate(VIEWS):
-        with Image.open(output / f"reference-{view}.png") as reference:
-            mask = np.asarray(reference.getchannel("A")) >= 128
+        mask = None
+        if "reference" in stages:
+            with Image.open(output / f"reference-{view}.png") as reference:
+                mask = np.asarray(reference.getchannel("A")) >= 128
         overlap[view] = {}
-        for row, stage in enumerate(STAGES):
+        for row, stage in enumerate(stages):
             x, y = col * SIZE, row * (SIZE + 42)
             with Image.open(output / f"{stage}-{view}.png") as image:
                 rgba = image.convert("RGBA")
@@ -145,11 +150,12 @@ def comparison(output):
                     actual = np.asarray(rgba.getchannel("A")) >= 128
                     if not actual.any():
                         raise ValueError(f"The {stage} is invisible in the {view} render. Check its collection and camera.")
-                    overlap[view][stage] = round(float((mask & actual).sum() / (mask | actual).sum()), 4)
+                    if mask is not None:
+                        overlap[view][stage] = round(float((mask & actual).sum() / (mask | actual).sum()), 4)
                 background = Image.new("RGB", rgba.size, "#777777")
                 background.paste(rgba, mask=rgba.getchannel("A"))
                 sheet.paste(background, (x, y + 42))
-            draw.text((x + 12, y + 7), f"{stage.title()} / {view.title()}", font=font, fill="white")
+            draw.text((x + 12, y + 7), f"{stage.replace('-', ' ').title()} / {view.title()}", font=font, fill="white")
     sheet.save(output / "comparison.jpg", quality=93)
     return overlap
 
