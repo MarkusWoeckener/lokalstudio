@@ -1,0 +1,31 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/CollisionStudy/Model.Model",
+  "profile": "Pawn",
+  "map_sha256": "555d1bda34da62c9917747e87c1a0d8cc028c85ef562b6b386652c7568ebd123",
+  "model_sha256": "1763574bf89f085e18faddc0577bac948fede28015f3b9e7cf407b4e189eee5f",
+  "intent_sha256": "6258fcc65e61551eac3c8d9501ab7c80e09f3bde9ec37356d3bd62ab26adad48",
+  "probes": [
+    {
+      "name": "Doorway",
+      "expected": null,
+      "actual": null,
+      "distance_cm": null,
+      "passed": true
+    },
+    {
+      "name": "Left approach",
+      "expected": "LeftPillar",
+      "actual": "LeftPillar",
+      "distance_cm": 133.0,
+      "passed": true
+    },
+    {
+      "name": "Right approach",
+      "expected": "RightPillar",
+      "actual": "RightPillar",
+      "distance_cm": 133.0,
+      "passed": true
+    }
+  ]
+}

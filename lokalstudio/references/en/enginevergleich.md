@@ -40,7 +40,7 @@ $editor = (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source
 python $tool unreal "$example/arch.glb" "$example/arch.json" ArchUnreal --editor $editor
 ```
 
-Choose a new output directory for each run. Godot 4 can open the generated `project.godot` and its editable `collision.tscn`. The Unreal command saves the visible mesh and simple collision in a map, then reopens it in a separate game process on a non-displayed Windows desktop. Inspect `probes.json` for the expected and actual first hit of each sweep. Exit code 2 means at least one path failed. For a negative control, add a box across the opening, keep the same probes and run again.
+Choose a new output directory for each run. Godot 4 can open the generated `project.godot` and its editable `collision.tscn`. If Unreal is outside your PATH, set `$editor` to the full path of your installed `UnrealEditor-Cmd.exe`. The Unreal command saves the visible mesh and simple collision in a map, then reopens it in a separate game process on a non-displayed Windows desktop. Inspect `probes.json` for the expected and actual first hit of each sweep. Exit code 2 means at least one path failed. For a negative control, add a box across the opening, keep the same probes and run again.
 
 ## Replace an asset in a saved scene
 

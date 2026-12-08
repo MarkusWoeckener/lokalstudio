@@ -7,6 +7,19 @@ import subprocess
 import sys
 
 
+def check_godot(project, model):
+    scene = (project / "collision.tscn").read_text()
+    assert (project / "model.glb").read_bytes() == model.read_bytes()
+    assert 'path="res://model.glb"' in scene and 'type="StaticBody3D"' in scene
+    assert scene.count('type="CollisionShape3D" parent="Boxes"') == 2
+    sections = scene.strip().split("\n\n")
+    for pillar, x in (("LeftPillar", "-1.455"), ("RightPillar", "1.455")):
+        assert (f'[sub_resource type="BoxShape3D" id="{pillar}"]\n'
+                'size = Vector3(0.41, 1.35, 0.84)') in sections
+        assert (f'[node name="{pillar}" type="CollisionShape3D" parent="Boxes"]\n'
+                f'position = Vector3({x}, 0.675, 0)\nshape = SubResource("{pillar}")') in sections
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("skill", type=Path)
@@ -24,10 +37,7 @@ def main():
     tool = skill / "scripts/collision_shapes.py"
     command = [sys.executable, str(tool)]
     subprocess.run([*command, "godot", model, plan, "godot"], cwd=root, check=True)
-    scene = (root / "godot/collision.tscn").read_text()
-    assert (root / "godot/model.glb").read_bytes() == model.read_bytes()
-    assert 'path="res://model.glb"' in scene and 'type="StaticBody3D"' in scene
-    assert scene.count('type="CollisionShape3D" parent="Boxes"') == 2
+    check_godot(root / "godot", model)
 
     intent = json.loads(plan.read_text())
     for name in ("open", "obstructed"):
