@@ -167,6 +167,12 @@ python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engravi
 
 Cycles nutzt *Selected to Active* für die Tangentenraum-Normalmap. Albedo, Rauheit und Metallanteil stammen weiterhin vom Ziel. Wende die Objektskalierung des Ziels an, damit die Abstände vorhersehbar sind. Die Strahlen starten eine halbe Strahllänge vor der Oberfläche und laufen entlang der Normalen nach innen. Die Länge gilt in Blender-Einheiten. Bei dieser Platte erfasst 0,04 einen Bereich von je 0,02 vor und hinter der Oberfläche. Das reicht für die 0,011 tiefe Ringnut. Die Rückseite liegt 0,092 entfernt. Wähle die Länge bei anderen Modellen so, dass sie die tiefste Nut und die höchste Erhebung erfasst und die Gegenseite außerhalb des Strahlsegments liegt. Durchbrüche und Änderungen am Umriss gehören ins Zielmesh.
 
+Erfasst diese Reichweite eine Nachbarwand, dupliziere das Ziel an Ort und Stelle als Projektionskäfig. Verschiebe seine Punkte nach außen über die Erhebungen, im engen Spalt aber nur bis vor die Nachbarwand. Punktindizes, Flächen und Flächenreihenfolge müssen nach Auswertung der Modifier mit dem Ziel übereinstimmen. Die Strahlen starten am Käfig und laufen zur entsprechenden Zieloberfläche. Wähle ihre Länge so, dass sie von dort den Nutgrund erreichen. Beispiel für die Objekte `Walls`, `Sculpt` und `Projection cage` in einer Projektdatei:
+
+```powershell
+python "$skill/scripts/bake_asset.py" channel.blend Walls arbeit/kanal-export --detail-source Sculpt --cage "Projection cage" --ray-distance 0.16
+```
+
 Importiere `modell.glb` erneut und vergleiche beide Seiten bei gleichem Streiflicht. Auf der Ringseite liegt die abgeschrägte Ecke oben rechts, auf der Winkelseite oben links. Folge jeder Nut über die mittige UV-Naht und prüfe dann das glatte Feld hinter dem Motiv der Gegenseite. Das Bild zeigt die Quelle links und das [exportierte Spielmesh](examples/relief/engraving.glb) rechts.
 
 ![Zwei Reihen im selben Streiflicht. Quelle links und GLB-Reimport rechts zeigen vorn je eine Ringnut und hinten je zwei Winkel. Der quadratische Durchbruch ist in allen vier Ansichten offen.](examples/relief/engraving-comparison.jpg)
