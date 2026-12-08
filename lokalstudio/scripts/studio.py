@@ -73,6 +73,21 @@ def render(args):
         staged.rename(dest)
 
 
+def reflection_sweep(args):
+    if not all(math.isfinite(v) for v in [args.width, *args.target, *args.view]):
+        raise ValueError("Supply finite inspection coordinates and width.")
+    if args.width <= 0 or not any(args.view):
+        raise ValueError("Supply a positive view width and a nonzero view direction.")
+    dest = new_path(args.output)
+    with tempfile.TemporaryDirectory(prefix="studio-", dir=dest.parent) as tmp:
+        staged = Path(tmp) / "sweep"
+        for label, blend in (("before", args.before), ("after", args.after)):
+            folder = staged / label
+            folder.mkdir(parents=True)
+            run_blender("reflection_sweep.py", [folder, args.object, args.width, *args.target, *args.view], blend)
+        staged.rename(dest)
+
+
 def review(args):
     dest = new_path(args.output)
     with Image.open(args.a) as first, Image.open(args.b) as second:
@@ -304,6 +319,16 @@ def main():
     asset.add_argument("--prefix", action="append", default=[])
     asset.add_argument("--glb", action="store_true")
     asset.add_argument("--views", action="store_true")
+    sweep = sub.add_parser("reflection-sweep", help="Inspect two mesh revisions under the same moving strip light")
+    sweep.add_argument("before", help="Original project .blend")
+    sweep.add_argument("after", help="Corrected project .blend")
+    sweep.add_argument("object", help="Mesh name in both scenes")
+    sweep.add_argument("output")
+    sweep.add_argument("--target", nargs=3, type=float, required=True, metavar=("X", "Y", "Z"),
+                       help="World-space point at the center of the inspected surface")
+    sweep.add_argument("--view", nargs=3, type=float, required=True, metavar=("X", "Y", "Z"),
+                       help="Direction from the target toward the camera")
+    sweep.add_argument("--width", type=float, required=True, help="View width in Blender units")
     compare = sub.add_parser("compare", help="Compare two images with identical dimensions")
     compare.add_argument("a")
     compare.add_argument("b")
@@ -334,6 +359,8 @@ def main():
                 opts.append("--views")
             run_blender("asset.py", [staged, *opts], args.blend)
             staged.rename(dest)
+    elif args.command == "reflection-sweep":
+        reflection_sweep(args)
     elif args.command == "compare":
         review(args)
     else:
