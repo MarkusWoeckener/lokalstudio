@@ -1,6 +1,6 @@
 # Einen Film direkt in Unreal rendern
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 Für eine bestehende Unreal-Szene liefert die Movie Render Queue (MRQ) Einzelbilder in der Bildgröße und Bildrate des Presets bzw. der Level Sequence. Die hier geprüfte Installation ist Unreal Engine 5.8.4 für Windows. Die Engine läuft lokal und unterliegt der Epic-Lizenz.
 

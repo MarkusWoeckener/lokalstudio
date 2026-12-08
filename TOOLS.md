@@ -1,7 +1,5 @@
 # Choose a Lokalstudio tool
 
-[Deutsch](WERKZEUGE.md)
-
 Open the folder containing your models, photos, image sequences or recordings. When using an agent, name the skill, the input files and the result you need. The command names below are for terminal use.
 
 ## Example requests

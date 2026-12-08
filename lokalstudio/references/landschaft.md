@@ -1,6 +1,6 @@
 # Atmosphäre und Umgebungsbau in Blender
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 Das lokale Beispiel erzeugt eine editierbare Küste mit vier Felsen, Wasser, Tageshimmel, einer rot-hellen Messlatte und animiertem Bodennebel. Die sichtbare Bewegung kommt aus den Nebelbänken. Das Beispiel benötigt Blender und verwendet ausschließlich prozedurale Geometrie und Shader.
 

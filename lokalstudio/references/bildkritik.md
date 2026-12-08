@@ -1,6 +1,6 @@
 # Bildkritik mit einer Referenz
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 ## Form mit einer Foto- oder Rendermaske vergleichen
 
@@ -28,7 +28,7 @@ Ohne weitere Angaben entsteht ein Raster aus neun Feldern. Der Bericht nennt zu 
 python "$skill/scripts/critique.py" arbeit/referenz.png arbeit/variante.png --region Bogen:70,26,180,114 --region Kontrollfeld:0,0,30,25 --report arbeit/bildkritik.txt --json arbeit/bildkritik.json
 ```
 
-Die Koordinaten bedeuten links, oben, Breite und Höhe in ganzen Pixeln ab links oben. Links plus Breite und oben plus Höhe ergeben die ausgeschlossenen rechten und unteren Kanten. Im Beispiel brauchen die Eingabebilder mindestens 250 × 140 Pixel. Die Ausgabeordner müssen existieren. Explizite Regionen ersetzen das Raster. Der Exitcode ist 0 innerhalb aller Toleranzen, 1 bei Messabweichungen und 2 bei Eingabefehlern. Ein dokumentierter Lichtwechsel kann also absichtlich Exitcode 1 ergeben. [Ausschnitt für Auftrag und Panel umrechnen](produktionsrunde.md)
+Die Koordinaten bedeuten links, oben, Breite und Höhe in ganzen Pixeln ab links oben. Links plus Breite und oben plus Höhe ergeben die ausgeschlossenen rechten und unteren Kanten. Im Beispiel brauchen die Eingabebilder mindestens 250 × 140 Pixel. Die Ausgabeordner müssen existieren. Explizite Regionen ersetzen das Raster. Der Exitcode ist 0 innerhalb aller Toleranzen, 1 bei Messabweichungen und 2 bei Eingabefehlern. Ein dokumentierter Lichtwechsel kann also absichtlich Exitcode 1 ergeben. [Ausschnitt für Auftrag und Panel umrechnen](en/produktionsrunde.md)
 
 Die Koordinaten beziehen sich auf die sichtbare EXIF-Ausrichtung. Der JSON-Bericht enthält die SHA-256-Prüfsummen der beiden geprüften Dateien. Bei einer Wiederholung lassen sich deren erwartete Werte mit `--referenz-sha256` und `--kandidat-sha256` festhalten. Ein ausgetauschtes Bild wird dann vor dem Vergleich erkannt.
 

@@ -1,6 +1,6 @@
 # Material- und Lichtstudio
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 Die aufgerufenen Werkzeuge starten Blender im Hintergrund. Jede Variante erhält eine eigene Datei.
 

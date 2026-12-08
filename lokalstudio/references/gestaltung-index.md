@@ -1,6 +1,6 @@
 # Look wählen, Motivoptik planen und Bildwirkung prüfen
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 ## Vor der Shotliste
 

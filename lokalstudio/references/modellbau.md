@@ -1,6 +1,6 @@
 # Technische Modelle, Griffmontage und GLB-Rückprüfung
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 ## Bauteile für den 3D-Druck exportieren
 
@@ -173,7 +173,7 @@ Der erste Treffer muss innerhalb von `--tolerance` am Ziel liegen und dessen Vor
 
 ## Quellenvorrang im Modellplan
 
-Im [Modellplan](modellplanung.md) kann jede Messstrecke mehrere `belege_cm` erhalten. `quellenvorrang` nennt alle beteiligten Schrittquellen in ihrer projektspezifischen Reihenfolge. Der erste Beleg bestimmt das Sollmaß. Für Formmerkmale funktioniert das gleiche Prinzip über `befunde` an einem Schritt.
+Im [Modellplan](en/modellplanung.md) kann jede Messstrecke mehrere `belege_cm` erhalten. `quellenvorrang` nennt alle beteiligten Schrittquellen in ihrer projektspezifischen Reihenfolge. Der erste Beleg bestimmt das Sollmaß. Für Formmerkmale funktioniert das gleiche Prinzip über `befunde` an einem Schritt.
 
 ~~~json
 {"befunde":{"Ohrkontur":{
@@ -187,7 +187,7 @@ Die Quellen müssen am Schritt und im Quellenverzeichnis genannt sein. Abweichen
 
 Die vorhandene Baugruppe in einer Projektkopie verwenden. Spannrichtung und Versatz in der Spannmitte aus der geänderten Zeichnung ablesen. An jedem Teil die Anschlüsse als Vertexgruppen markieren. Gewicht 1 fixiert den Anschluss, Zwischenwerte bilden den Übergang. Auf der Leiste alle Eckpunkte der Anlageflächen in einer eigenen Gruppe mit Gewicht 1 markieren. Für vorzeichenbehaftete Abstände muss der Grundkörper geschlossen sein und nach außen gerichtete Normalen haben.
 
-Das [JSON-Beispiel](en/modellbau.md#revise-the-curvature-of-fitted-parts) zeigt die Felder. Objektnamen, Gruppen, Anschluss- und Passtoleranzen aus dem Projekt übernehmen. Koordinaten, Mittelversatz und Toleranzen in physischen Welt-Millimetern angeben. Einen unabhängigen Oberflächenpunkt für die Kontrolle zurückhalten. Einen [Modellplan](modellplanung.md) mit einem Sollmaß der neuen Vorlage bereitstellen.
+Das [JSON-Beispiel](en/modellbau.md#revise-the-curvature-of-fitted-parts) zeigt die Felder. Objektnamen, Gruppen, Anschluss- und Passtoleranzen aus dem Projekt übernehmen. Koordinaten, Mittelversatz und Toleranzen in physischen Welt-Millimetern angeben. Einen unabhängigen Oberflächenpunkt für die Kontrolle zurückhalten. Einen [Modellplan](en/modellplanung.md) mit einem Sollmaß der neuen Vorlage bereitstellen.
 
 ```powershell
 python "$skill/scripts/modellbau.py" baugruppe original.blend revision.json ueberarbeitet --modellplan masse.json

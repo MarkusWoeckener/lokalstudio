@@ -1,6 +1,6 @@
 # Bild, Raum und Modell
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 ## Bildgestaltung
 

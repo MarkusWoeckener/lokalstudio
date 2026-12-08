@@ -1,6 +1,6 @@
 # Lesezimmer, Fokus und Web-Viewer
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten). Kopiere hierfür `"$skill/web"` als `web/` in dein Projekt und bleibe im Projektordner. Verwende eine vorhandene Web-Arbeitskopie weiter.
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples). Kopiere hierfür `"$skill/web"` als `web/` in dein Projekt und bleibe im Projektordner. Verwende eine vorhandene Web-Arbeitskopie weiter.
 
 Im Projektordner startet `python -m http.server 8771 --bind 127.0.0.1 --directory web` den lokalen Viewer. Die mitgelieferten Browserdateien und Lichtkarten genügen für den Betrieb ohne Internet. Die Hauptansicht des eingerichteten Lesezimmers liegt unter `http://127.0.0.1:8771/?scene=interior`.
 

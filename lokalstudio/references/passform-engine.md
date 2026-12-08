@@ -1,6 +1,6 @@
 # Passform und eigene Engine-Abnahmeregeln
 
-[PowerShell im Projektordner vorbereiten](../SKILL.de.md#fachbeispiele-vorbereiten).
+[PowerShell im Projektordner vorbereiten](../SKILL.md#set-up-the-specialist-examples).
 
 ## Figur an registrierte Vorlagen anpassen
 

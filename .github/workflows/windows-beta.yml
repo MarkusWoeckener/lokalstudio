@@ -29,7 +29,6 @@ on:
       - 'INSTALL*.md'
       - 'INSTALL*PROMPT.txt'
       - 'USER-GUIDE.md'
-      - 'ANLEITUNG.md'
       - 'lokalstudio/SKILL*.md'
       - 'lokalstudio/scripts/studio.py'
       - 'lokalstudio/scripts/build_arch.py'
