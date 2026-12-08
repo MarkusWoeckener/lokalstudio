@@ -25,6 +25,8 @@ Set `$skill` to the installed skill folder printed by the installer and run the 
 
 For a standing humanoid sculpt, [bind the body and check its standing and seated poses](references/en/modellbau.md#pose-a-humanoid-body).
 
+When a generated portrait needs to blink or open its mouth, [add and verify its expression controls](references/en/formstudie.md#make-a-portrait-blink-and-open-its-mouth). Show the three poses from the saved portrait cameras.
+
 For a face or portrait from reference photos or views, [build the subject's editable portrait](references/en/formstudie.md#model-a-face-from-project-references) as part of that multi-view review. Turn each likeness finding, for any region of the face, into a [matched-view correction](references/en/formstudie.md#correct-the-likeness-of-any-region) and run it with the skill's command. Report the guarded lip and lid contacts and the outline bands the template cannot follow, such as hair or a beard.
 
 When a revision changes the curvature of fitted parts together, [revise the existing assembly with a shared lattice](references/en/modellbau.md#revise-the-curvature-of-fitted-parts). Use the project's fixed connections and revised dimensions.

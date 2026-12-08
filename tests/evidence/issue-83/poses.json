@@ -1,0 +1,302 @@
+{
+  "neutral": {
+    "multires_level": 2,
+    "evaluated_vertices": 30746,
+    "evaluated_triangles": 61184,
+    "mean_distance_to_posed_sculpt_mm": 0.10839445733568076,
+    "max_distance_to_posed_sculpt_mm": 16.795741394162178,
+    "mean_surface_deviation_mm": 0.0,
+    "max_surface_deviation_mm": 0.0,
+    "guarded": {
+      "Upper lip": {
+        "witness_count": 27,
+        "max_deviation_mm": 9.313225746154785e-07,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Lower lip": {
+        "witness_count": 22,
+        "max_deviation_mm": 1.666000468656264e-05,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye L - upper lid": {
+        "witness_count": 5,
+        "max_deviation_mm": 8.33000234328132e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye L - lower lid": {
+        "witness_count": 4,
+        "max_deviation_mm": 1.4901161193847656e-05,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye R - upper lid": {
+        "witness_count": 2,
+        "max_deviation_mm": 0.0,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye R - lower lid": {
+        "witness_count": 1,
+        "max_deviation_mm": 1.862645149230957e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      }
+    },
+    "loops": {
+      "Eye L - rim": {
+        "min_skin_triangle_area_ratio": 1.0,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 76,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 7.501324609732768,
+        "min_vertical_gap_mm": 1.693185163356703,
+        "max_separation_mm": 8.24086552831166,
+        "full_rim_sampled_distance_mm": 8.237759889402925,
+        "local_triangles": 3410,
+        "neutral_intersections": 0,
+        "remaining_intersections": 0,
+        "new_intersections": 0
+      },
+      "Eye R - rim": {
+        "min_skin_triangle_area_ratio": 1.0,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 76,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 7.9166031855532895,
+        "min_vertical_gap_mm": 1.8067640754126368,
+        "max_separation_mm": 8.296510148931056,
+        "full_rim_sampled_distance_mm": 8.224529910866048,
+        "local_triangles": 3430,
+        "neutral_intersections": 0,
+        "remaining_intersections": 0,
+        "new_intersections": 0
+      },
+      "Mouth - lip rim": {
+        "min_skin_triangle_area_ratio": 1.0,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 96,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 2.6510516037260015,
+        "min_vertical_gap_mm": 0.19364516345773963,
+        "max_separation_mm": 3.9689935259726505,
+        "full_rim_sampled_distance_mm": 3.94187421507725,
+        "local_triangles": 3720,
+        "neutral_intersections": 52,
+        "remaining_intersections": 52,
+        "new_intersections": 0
+      }
+    }
+  },
+  "eyes-closed": {
+    "multires_level": 2,
+    "evaluated_vertices": 30746,
+    "evaluated_triangles": 61184,
+    "mean_distance_to_posed_sculpt_mm": 0.1122640338728463,
+    "max_distance_to_posed_sculpt_mm": 16.795741394162178,
+    "mean_surface_deviation_mm": 3.303450618103599e-07,
+    "max_surface_deviation_mm": 8.338318087391386e-06,
+    "guarded": {
+      "Upper lip": {
+        "witness_count": 27,
+        "max_deviation_mm": 9.313225746154785e-07,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Lower lip": {
+        "witness_count": 22,
+        "max_deviation_mm": 1.666000468656264e-05,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye L - upper lid": {
+        "witness_count": 5,
+        "max_deviation_mm": 7.379554673493454e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye L - lower lid": {
+        "witness_count": 4,
+        "max_deviation_mm": 1.4940271981208108e-05,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye R - upper lid": {
+        "witness_count": 2,
+        "max_deviation_mm": 2.3469328841452253e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye R - lower lid": {
+        "witness_count": 1,
+        "max_deviation_mm": 2.996254480953819e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      }
+    },
+    "loops": {
+      "Eye L - rim": {
+        "min_skin_triangle_area_ratio": 0.3806863644507852,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 76,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 5.526326618543465e-07,
+        "min_vertical_gap_mm": -9.12220995963331e-06,
+        "max_separation_mm": 1.0354472441265094e-05,
+        "full_rim_sampled_distance_mm": 9.625788200044499e-06,
+        "local_triangles": 3410,
+        "neutral_intersections": 0,
+        "remaining_intersections": 0,
+        "new_intersections": 0
+      },
+      "Eye R - rim": {
+        "min_skin_triangle_area_ratio": 0.34335310972622,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 76,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": -5.360565324963318e-07,
+        "min_vertical_gap_mm": -9.141488788166896e-06,
+        "max_separation_mm": 1.0082775944409728e-05,
+        "full_rim_sampled_distance_mm": 1.02128548965212e-05,
+        "local_triangles": 3430,
+        "neutral_intersections": 0,
+        "remaining_intersections": 0,
+        "new_intersections": 0
+      },
+      "Mouth - lip rim": {
+        "min_skin_triangle_area_ratio": 1.0,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 96,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 2.6510516037260015,
+        "min_vertical_gap_mm": 0.19364516345773963,
+        "max_separation_mm": 3.9689935259726505,
+        "full_rim_sampled_distance_mm": 3.94187421507725,
+        "local_triangles": 3720,
+        "neutral_intersections": 52,
+        "remaining_intersections": 52,
+        "new_intersections": 0
+      }
+    }
+  },
+  "mouth-open": {
+    "multires_level": 2,
+    "evaluated_vertices": 30746,
+    "evaluated_triangles": 61184,
+    "mean_distance_to_posed_sculpt_mm": 0.11118491979098505,
+    "max_distance_to_posed_sculpt_mm": 16.795741394162178,
+    "mean_surface_deviation_mm": 1.7542000941596469e-06,
+    "max_surface_deviation_mm": 8.263952976823658e-06,
+    "guarded": {
+      "Upper lip": {
+        "witness_count": 27,
+        "max_deviation_mm": 8.15055951743617e-06,
+        "min_triangle_area_ratio": 1.0285178720830537,
+        "mean_triangle_area_ratio": 1.1392434629511747
+      },
+      "Lower lip": {
+        "witness_count": 22,
+        "max_deviation_mm": 1.817752697698215e-05,
+        "min_triangle_area_ratio": 0.49434600099091874,
+        "mean_triangle_area_ratio": 0.7610310189148363
+      },
+      "Eye L - upper lid": {
+        "witness_count": 5,
+        "max_deviation_mm": 7.370678268497045e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye L - lower lid": {
+        "witness_count": 4,
+        "max_deviation_mm": 1.754630428082504e-05,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye R - upper lid": {
+        "witness_count": 2,
+        "max_deviation_mm": 2.138805521243621e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      },
+      "Eye R - lower lid": {
+        "witness_count": 1,
+        "max_deviation_mm": 2.8614362945018475e-06,
+        "min_triangle_area_ratio": 1.0,
+        "mean_triangle_area_ratio": 1.0
+      }
+    },
+    "loops": {
+      "Eye L - rim": {
+        "min_skin_triangle_area_ratio": 0.9999418917269861,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 76,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 7.501399115538737,
+        "min_vertical_gap_mm": 1.6932000645178968,
+        "max_separation_mm": 8.240911040708765,
+        "full_rim_sampled_distance_mm": 8.237800096618392,
+        "local_triangles": 3410,
+        "neutral_intersections": 0,
+        "remaining_intersections": 0,
+        "new_intersections": 0
+      },
+      "Eye R - rim": {
+        "min_skin_triangle_area_ratio": 0.9972961733434892,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 76,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 7.916647889036871,
+        "min_vertical_gap_mm": 1.8067640754126368,
+        "max_separation_mm": 8.296540667987344,
+        "full_rim_sampled_distance_mm": 8.224559022643922,
+        "local_triangles": 3430,
+        "neutral_intersections": 0,
+        "remaining_intersections": 0,
+        "new_intersections": 0
+      },
+      "Mouth - lip rim": {
+        "min_skin_triangle_area_ratio": 0.3039338805992946,
+        "new_skin_foldbacks": 0,
+        "dense_ring_vertices": 96,
+        "section_width_fraction": [
+          0.05,
+          0.95
+        ],
+        "center_vertical_gap_mm": 14.997742863508579,
+        "min_vertical_gap_mm": 9.006447974437684,
+        "max_separation_mm": 17.991116080925547,
+        "full_rim_sampled_distance_mm": 17.984790605528637,
+        "local_triangles": 3720,
+        "neutral_intersections": 52,
+        "remaining_intersections": 0,
+        "new_intersections": 0
+      }
+    }
+  }
+}
