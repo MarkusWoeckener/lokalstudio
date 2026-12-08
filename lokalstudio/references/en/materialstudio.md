@@ -44,7 +44,13 @@ Use the catalog keys with `look.py apply` or `run_tool.py material-families assi
 python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
 ```
 
-The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and treats roughness, the optional metallic map (`--metal-map`) and normals as data. Supply tangent-space normals with positive Y. `--tiling` sets repeats per UV unit. The tool embeds the selected images in the new Blender file. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.
+Run from the project folder. The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and embeds all images in the new Blender file. For separate grayscale maps use `--roughness-map` and/or `--metal-map`. For a packed ORM texture use the following command. Green supplies roughness, blue supplies metallic, and red (ambient occlusion) is unused. Both workflows read material data and normals as Non-Color.
+
+```powershell
+python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein-orm.blend --object "Keil*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
+```
+
+Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` for −Y maps with either packing. `--tiling` sets repeats per UV unit. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.
 
 ## Compare lighting
 

@@ -44,7 +44,13 @@ Die neuen Werkstoffe sind über `look.py apply` und `materialfamilien.py zuweise
 python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
 ```
 
-Für diese Route braucht das Mesh UV-Koordinaten. `--albedo` wird als sRGB gelesen; Rauheit, optionaler Metallanteil (`--metal-map`) und Normalen als Daten. Die Normalenkarte erwartet Tangentenraum mit positiver Y-Achse. `--tiling` gibt Wiederholungen pro UV-Einheit an. Die gewählten Bilder werden in die neue Blender-Datei eingebettet. Für metrisch korrekte Texturgröße UV-Abwicklung und Aufnahmemaßstab abgleichen. Ein beleuchtetes Foto kann Schatten enthalten, die sich unter einer anderen Lichtquelle optisch verdoppeln.
+Den Befehl im Projektordner ausführen. Das Mesh braucht UV-Koordinaten. Das Werkzeug liest `--albedo` als sRGB und bettet alle Bilder in die neue Blender-Datei ein. Einzelne Graustufenkarten lassen sich mit `--roughness-map` und/oder `--metal-map` angeben. Für eine gepackte ORM-Textur gilt der folgende Aufruf. Grün liefert die Rauheit, Blau den Metallanteil. Rot (Umgebungsverdeckung) bleibt ungenutzt. Beide Varianten lesen Materialdaten und Normalen als Non-Color.
+
+```powershell
+python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein-orm.blend --object "Keil*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
+```
+
+Für Normalenkarten im Tangentenraum gilt standardmäßig OpenGL (+Y). Bei einer DirectX-Karte (−Y) in beiden Varianten `--normal-convention directx` ergänzen. `--tiling` gibt Wiederholungen pro UV-Einheit an. Für metrisch korrekte Texturgröße UV-Abwicklung und Aufnahmemaßstab abgleichen. Ein beleuchtetes Foto kann Schatten enthalten, die sich unter einer anderen Lichtquelle optisch verdoppeln.
 
 ## Licht vergleichen
 
