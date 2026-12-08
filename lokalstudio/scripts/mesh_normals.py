@@ -148,9 +148,10 @@ def orient_faces(mesh, front=None):
     return dict(corrected_faces=len(changed), shells=report)
 
 
-def triangulate_for_tangents(mesh):
-    """Replace N-gons on a private export mesh with Blender's actual loop triangles."""
-    ngons = {face.index for face in mesh.polygons if len(face.vertices) > 4}
+def triangulate_for_tangents(mesh, *, include_quads=False):
+    """Use the actual loop triangles for N-gons, or all faces for a matched cage."""
+    max_corners = 3 if include_quads else 4
+    ngons = {face.index for face in mesh.polygons if len(face.vertices) > max_corners}
     if not ngons:
         return
     mesh.calc_loop_triangles()

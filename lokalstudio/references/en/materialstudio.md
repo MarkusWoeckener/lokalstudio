@@ -167,6 +167,12 @@ python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engravi
 
 Cycles uses *Selected to Active* for the tangent-space normal map. Albedo, roughness and metallic still come from the target. Apply the target’s object scale for predictable distances. Rays start half the specified length outside the target and travel inward along its normal. The length is in Blender units. On this plate, 0.04 spans 0.02 on either side of the surface, enough for the 0.011-deep ring groove. The back is 0.092 away. For another asset, cover the deepest groove and highest ridge while keeping the opposite face outside the ray segment. Keep cutouts and silhouette changes in the target geometry.
 
+If that reach picks up a neighboring wall, duplicate the target in place as a projection cage. Move its vertices outward past raised details but keep them inside the gap to the next wall. Keep the evaluated vertex indices, faces and face order identical to the target. Rays start on the cage and point toward the corresponding target surface. Set the distance to reach the groove floor from there. For example, with objects named `Walls`, `Sculpt` and `Projection cage` in your project:
+
+```powershell
+python "$skill/scripts/bake_asset.py" channel.blend Walls arbeit/channel-export --detail-source Sculpt --cage "Projection cage" --ray-distance 0.16
+```
+
 Reimport `modell.glb` and compare both faces under the same raking light. The clipped corner is upper right on the ring side and upper left on the chevron side. Follow each groove across the central UV seam, then check the flat field behind the other face’s motif. The source and the [exported game mesh](../examples/relief/engraving.glb) are shown side by side below.
 
 ![Two rows in matching raking light. The source is on the left and the reimported GLB on the right. Both show one engraved ring on the front and two chevrons on the back, with the square hole open.](../examples/relief/engraving-comparison.jpg)

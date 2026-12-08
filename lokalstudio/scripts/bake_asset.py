@@ -32,7 +32,26 @@ def bind_source_uv(tree, name, groups):
             tree.links.new(uv_node.outputs["UV"], input_socket)
 
 
-def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, ray_distance=None):
+def cage_geometry(scene, name, target, detail, graph):
+    import numpy as np
+
+    cage = scene.objects.get(name)
+    if cage is None or cage.type != "MESH" or cage in (target.original, detail):
+        raise ValueError("--cage must name a separate mesh copied from the target.")
+    cage = cage.evaluated_get(graph)
+    mesh = cage.data
+    if (len(mesh.vertices) != len(target.data.vertices)
+            or len(mesh.polygons) != len(target.data.polygons)
+            or any(a.vertices[:] != b.vertices[:]
+                   for a, b in zip(mesh.polygons, target.data.polygons))):
+        raise ValueError("Cage and target must have matching evaluated topology and face order.")
+    positions = np.empty(3 * len(mesh.vertices), dtype=np.float32)
+    mesh.vertices.foreach_get("co", positions)
+    return positions, cage.matrix_world.copy()
+
+
+def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, ray_distance=None,
+         cage_name=None):
     import bpy
     import numpy as np
     from mathutils import Matrix
@@ -53,8 +72,11 @@ def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, r
             raise ValueError("Set --ray-distance to a finite positive projection distance.")
     elif ray_distance is not None:
         raise ValueError("--ray-distance requires --detail-source.")
+    elif cage_name is not None:
+        raise ValueError("--cage requires --detail-source.")
     graph = bpy.context.evaluated_depsgraph_get()
     evaluated = original.evaluated_get(graph)
+    cage_data = cage_geometry(scene, cage_name, evaluated, detail, graph) if cage_name is not None else None
     mesh = bpy.data.meshes.new_from_object(
         evaluated, preserve_all_data_layers=True, depsgraph=graph
     )
@@ -108,7 +130,8 @@ def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, r
         for tree, out, shader in slots:
             bind_source_uv(tree, source_uv.name, groups)
     uv_report = build_atlas(obj, size, pixels_per_meter)
-    triangulate_for_tangents(mesh)
+    # An edited cage quad may tessellate on the opposite diagonal.
+    triangulate_for_tangents(mesh, include_quads=cage_data is not None)
     atlas = mesh.uv_layers[uv_report["layer"]]
     shading = validate_shading(mesh, atlas.name)
     scene.render.engine = "CYCLES"
@@ -157,6 +180,16 @@ def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, r
             projection = dict(use_selected_to_active=True, use_cage=False, cage_object="",
                               max_ray_distance=ray_distance, cage_extrusion=ray_distance / 2,
                               normal_r="POS_X", normal_g="POS_Y", normal_b="POS_Z")
+            if cage_data is not None:
+                # Match ray endpoints after winding correction and triangulation.
+                cage_mesh = mesh.copy()
+                positions, transform = cage_data
+                cage_mesh.vertices.foreach_set("co", positions)
+                cage_mesh.update()
+                cage = bpy.data.objects.new("Bake cage", cage_mesh)
+                scene.collection.objects.link(cage)
+                cage.matrix_world = transform
+                projection.update(use_cage=True, cage_object=cage.name, cage_extrusion=0)
         result = bpy.ops.object.bake(
             type="EMIT" if socket else "NORMAL",
             uv_layer=atlas.name,
@@ -166,6 +199,9 @@ def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, r
         )
         if projection:
             bpy.data.objects.remove(sculpt, do_unlink=True)
+            if cage_data is not None:
+                bpy.data.objects.remove(cage, do_unlink=True)
+                bpy.data.meshes.remove(cage_mesh)
         if "FINISHED" not in result:
             raise RuntimeError(f"Bake failed: {label}")
         for (tree, out, shader), (target, emit) in zip(slots, temp_nodes):
@@ -235,7 +271,8 @@ def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, r
             {
                 "source": source_name,
                 **({"detail_source": detail_source, "ray_distance": ray_distance,
-                    "ray_offset": ray_distance / 2} if detail_source is not None else {}),
+                    **({"cage": cage_name} if cage_name is not None else {"ray_offset": ray_distance / 2})}
+                   if detail_source is not None else {}),
                 "size": size,
                 "triangles": len(mesh.loop_triangles),
                 "atlas": atlas_name,
@@ -264,11 +301,12 @@ def main():
     )
     parser.add_argument("--pixels-per-meter", type=float, help="Required atlas texel density in world space.")
     parser.add_argument("--detail-source", help="Separate mesh supplying relief for the tangent normal map.")
-    parser.add_argument("--ray-distance", type=float, help="Projection length; starts half this distance outside a unit-scale target.")
+    parser.add_argument("--ray-distance", type=float, help="Projection length in Blender units. Default origin: half this distance outside a unit-scale target.")
+    parser.add_argument("--cage", help="Aligned copy of the target with locally edited ray origins.")
     inside = "--" in sys.argv and "bpy" in sys.modules
     a = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if inside else None)
     if inside:
-        bake(a.object, a.output, a.size, a.pixels_per_meter, a.detail_source, a.ray_distance)
+        bake(a.object, a.output, a.size, a.pixels_per_meter, a.detail_source, a.ray_distance, a.cage)
         return
     from studio import new_path, run_blender
 
@@ -283,6 +321,8 @@ def main():
             args.extend(["--detail-source", a.detail_source])
         if a.ray_distance is not None:
             args.extend(["--ray-distance", a.ray_distance])
+        if a.cage is not None:
+            args.extend(["--cage", a.cage])
         run_blender("bake_asset.py", args, a.blend)
         staged.rename(dest)
 
