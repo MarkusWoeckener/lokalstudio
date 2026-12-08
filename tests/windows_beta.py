@@ -14,6 +14,7 @@ from zipfile import ZipFile
 from PIL import Image
 from playwright.sync_api import sync_playwright
 from modeling_pipeline import check_model
+from modular_joins import check_modular_joins
 
 
 def check_viewer(web):
@@ -65,6 +66,7 @@ def check_package(archive, project):
     check_model(skill / "scripts")
     sys.path.insert(0, str(skill / "scripts"))
     from studio import blender
+    check_modular_joins(skill, project / "modular", blender())
     railing_plan = Path(__file__).with_name("evidence") / "issue-85" / "railing.json"
     subprocess.run([sys.executable, skill / "scripts/run_tool.py", "model-builder", "railing",
                     railing_plan, project / "railing"], cwd=project, check=True)

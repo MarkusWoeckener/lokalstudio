@@ -1,0 +1,29 @@
+{
+  "bestanden": false,
+  "tolerance_mm": 0.5,
+  "model_sha256": "d3edc12d33546789928c5c3208a960e14b972a6393521437089881af5bd7d091",
+  "joins": [
+    {
+      "parts": [
+        "Straight",
+        "Corner"
+      ],
+      "max_deviation_mm": 9.059747669563352e-06,
+      "passed": true,
+      "camera": "Straight joint",
+      "image": "join-01.png",
+      "image_sha256": "f233a2539d69cc20858cb403a4f0417a4ee1e554356cdf70ddb8a4f8666038cb"
+    },
+    {
+      "parts": [
+        "Corner",
+        "Doorway"
+      ],
+      "max_deviation_mm": 6.000101666677159,
+      "passed": false,
+      "camera": "Door joint",
+      "image": "join-02.png",
+      "image_sha256": "935f89af37467bf99f99b7ae96c60ce2598b5bf6f747f6b62206f0b64f87c613"
+    }
+  ]
+}

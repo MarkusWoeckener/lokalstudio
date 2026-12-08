@@ -21,6 +21,7 @@ from profile_ledge import profile_ledge
 from profilpfad import build_sweep
 from railing import build_railing
 from assembly_lattice import revise_assembly
+from assembly_joins import assemble_modules
 from cloth_drape import drape
 from guide_hair import hairstyle
 
@@ -650,7 +651,7 @@ dest = Path(directory)
 record = json.loads((dest / "auftrag.json").read_text("utf8"))
 plan = plan_fields(plan_fields(record, "build_record"), cmd)
 report = {"querschnitte": build, "profilkante": profile_ledge, "profilpfad": build_sweep, "baugruppe": revise_assembly,
-          "railing": build_railing, "griff": grip, "falten": folds, "drape": drape, "frisur": hairstyle,
+          "railing": build_railing, "modular-joins": assemble_modules, "griff": grip, "falten": folds, "drape": drape, "frisur": hairstyle,
           "rueckimport": check_glb}[cmd](plan, dest)
 (dest / "befund.json").write_text(
     json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf8"
