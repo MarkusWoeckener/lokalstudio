@@ -89,6 +89,18 @@ The second call cuts the quads between two corresponding rows and returns the ne
 
 Re-evaluate from the same view after each correction. Compare the section, silhouette or highlight width at the treated feature **and at an adjacent smooth feature**. Use oblique light to look for dents or an abrupt end to a highlight. Record which reference feature justified each edit and what changed on the evaluated surface. For an unscaled photograph use aligned image distances or proportions.
 
+### Inspect a moving reflection
+
+Choose a patch that includes the suspect surface and a smooth neighbor. Keep both model revisions in the same world-space position. Aim the view approximately along the outward normal of the patch. For example, run this from the project folder:
+
+```powershell
+python "$skill/scripts/studio.py" reflection-sweep dented.blend corrected.blend Backrest sweep --target 0 0.047 0.075 --view 0 1 0 --width 0.62
+```
+
+Use the mesh name from both files. Set `--target` to the world-space center of the patch, `--view` to the direction from there toward the camera, and `--width` to the desired image width in Blender units. Each scene supplies its frame-1 mesh with the active view layer's viewport modifiers. A separate inspection scene renders a copy in silver under a moving white reflection card. The source files retain their material assignments.
+
+Step through `before/01.png` to `05.png` and their counterparts in `after/`. At each step the camera, material and card position match. Follow the same boundary of the bright stripe through the suspect area and its neighbor. If it misses the patch, adjust the view direction for both revisions.
+
 ## Curved panel with a profiled ledge
 
 Trace the project's outer silhouette in local XY. Take at least eight approximately evenly spaced stations going counterclockwise around a smooth, strictly convex outline. Orient a furniture back in this plane before placing it in the scene. Between stations the reference is a periodic interpolating cubic spline. Measure the overall thickness along Z, the height up to the horizontal ledge, and its width normal to the outline between the skirt and raised body walls.
