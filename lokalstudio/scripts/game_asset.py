@@ -9,7 +9,8 @@ attached part reaches through its host's inside surface and compares a reduction
 the same budget. It bakes the source relief into a
 normal map for each requested texture size, reimports each GLB and reports
 triangles, two-way deviation overall and per region, texture file sizes and a
-same-camera comparison. A failed check exits with status 1 and keeps the report.
+same-camera comparison. A project camera adds pixel deviations and visible openings
+at the scene's output resolution. A failed check exits with status 1 and keeps the report.
 """
 
 import json
@@ -128,6 +129,21 @@ def mm(meters):
 
 # ---------------------------------------------------------------- images
 
+def measure_silhouette(folder, screen):
+    if "masks" in screen:
+        try:
+            from game_silhouette import compare_masks
+        except ModuleNotFoundError as error:
+            if error.name not in ("numpy", "scipy"):
+                raise
+            screen["unavailable"] = (
+                "The project-camera masks are saved. Install NumPy and SciPy in the command-line "
+                "Python to measure them on the next handoff.")
+        else:
+            compare_masks(folder, screen)
+    return screen
+
+
 def contact_sheet(folder, views):
     """One row per view and one column per subject, labelled, on a neutral background."""
     from PIL import Image, ImageChops, ImageDraw, ImageStat
@@ -196,6 +212,27 @@ def markdown(report, rows, failures):
     if not baked:
         lines += ["", "Not baked or exported: fix the intrusion first.", ""]
         return "\n".join(lines)
+    screen = report["screen_space"]
+    lines += ["", "## Project-camera silhouette", ""]
+    if "unavailable" in screen:
+        lines.append(screen["unavailable"])
+    else:
+        w, h = screen["resolution_px"]
+        lines += [f"Camera **{screen['camera']}**, frame {screen['frame']}, {screen['projection']}, "
+                  f"{w} × {h} output pixels.", "",
+                  "Maximum nearest-contour distances include the edges around openings. "
+                  "An opening is preserved where an enclosed GLB opening overlaps it.", ""]
+        for subject, comparison in screen["comparisons"].items():
+            distances = [comparison[k] for k in ("source_to_game_max_px", "game_to_source_max_px")]
+            text = (f"source → GLB {distances[0]:g} px, GLB → source {distances[1]:g} px"
+                    if None not in distances else "distance unavailable (missing visible contour)")
+            lines += [f"**{subject} GLB** — {text}.", ""]
+            for opening in comparison["openings"]:
+                lines.append(f"- Opening {opening['id']} ({opening['source_area_px']} source pixels): "
+                             f"**{opening['status']}** at its source position.")
+            if not comparison["openings"]:
+                lines.append("No enclosed opening in the source view.")
+            lines += ["", f"![Project silhouette comparison for {subject}]({comparison['image']})", ""]
     lines += ["", "## Textures", "", "| Size | albedo | normal | metal-roughness | GLB | Difference to source |",
               "| --- | --- | --- | --- | --- | --- |"]
     for size, files in report["textures"].items():
@@ -379,6 +416,7 @@ def main():
         }
         if baked:
             contact_sheet(stage, report["views"])
+            report["screen_space"] = measure_silhouette(stage, result["screen_space"])
         rows, failures = checks(report)
         report.update(checks=rows, failures=failures, passed=not failures)
         (stage / "report.json").write_text(json.dumps(report, indent=2), "utf-8")

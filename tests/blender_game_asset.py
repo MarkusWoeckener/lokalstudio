@@ -30,11 +30,13 @@ def grooved_ball(name, segments, rings, grooves):
     return obj
 
 
-def run(blend, folder, *args):
+def run(blend, folder, *args, script=SCRIPT):
     # The tool runs with the project's Python (Pillow), not Blender's bundled one.
-    result = subprocess.run(["python", str(SCRIPT), str(blend), *args[:1], str(folder), *args[1:]],
+    result = subprocess.run(["python", str(script), str(blend), *args[:1], str(folder), *args[1:]],
                             capture_output=True, text=True, env=dict(os.environ,
                                                                      LOKALSTUDIO_BLENDER=bpy.app.binary_path))
+    if not (folder / "report.json").is_file():
+        raise AssertionError(result.stdout[-2000:] + result.stderr[-2000:])
     report = json.loads((folder / "report.json").read_text("utf-8"))
     return result, report
 

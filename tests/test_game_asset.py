@@ -4,10 +4,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lokalstudio/scripts"))
 
-from game_asset import checks, read_regions  # noqa: E402
+from game_asset import checks, measure_silhouette, read_regions  # noqa: E402
 
 
 def measured(maximum):
@@ -50,6 +51,14 @@ class RegionFileTest(unittest.TestCase):
 
 
 class CheckTest(unittest.TestCase):
+    def test_missing_optional_scipy_keeps_handoff_and_masks(self):
+        masks = {"source": "silhouette-source.png"}
+        with patch.dict(sys.modules, scipy=None):
+            sys.modules.pop("game_silhouette", None)
+            screen = measure_silhouette(Path("."), {"masks": masks})
+        self.assertEqual(screen["masks"], masks)
+        self.assertIn("Install NumPy and SciPy", screen["unavailable"])
+
     def test_region_over_tolerance_fails_by_name_while_overall_passes(self):
         lips = {"name": "lips", "box": [[0, 0, 0], [1, 1, 1]], "tolerance": 0.0005}
         rows, failures = checks(report(tolerance=0.002, regions=[(lips, measured(0.0008))]))
