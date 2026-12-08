@@ -23,6 +23,8 @@ Set `$skill` to the installed skill folder printed by the installer and run the 
 
 ## Select a workflow
 
+For a 3D print, [export the named parts as millimetre STLs and check their geometry](references/en/modellbau.md#export-parts-for-3d-printing) against the project's final dimensions, wall thickness and mating clearance.
+
 For a standing humanoid sculpt, [bind the body and check its standing and seated poses](references/en/modellbau.md#pose-a-humanoid-body).
 
 When a generated portrait needs to blink or open its mouth, [add and verify its expression controls](references/en/formstudie.md#make-a-portrait-blink-and-open-its-mouth). Show the three poses from the saved portrait cameras.

@@ -1,0 +1,94 @@
+{
+  "bestanden": true,
+  "dimension_tolerance_mm": 0.02,
+  "min_wall_mm": 1.2,
+  "parts": {
+    "Socket": {
+      "file": "part-1.stl",
+      "sha256": "ae6aac87a72248cf6d5bc0c1a6df625cd28422d17b361bf43d8c9887c1eee2fb",
+      "closed": true,
+      "requested_mm": [
+        20,
+        20,
+        10
+      ],
+      "measured_mm": [
+        20.000001907348633,
+        20.000001907348633,
+        10.000000953674316
+      ],
+      "dimensions_passed": true,
+      "measured_wall_mm": 2.0000009536743164,
+      "wall_passed": true,
+      "passed": true
+    },
+    "Pin": {
+      "file": "part-2.stl",
+      "sha256": "5cbdda5373f6f6914fe4e1b3ee0b6f5de651059606405816c5ca1cd89f3aa426",
+      "closed": true,
+      "requested_mm": [
+        15,
+        15,
+        10
+      ],
+      "measured_mm": [
+        15.000000953674316,
+        15.000000953674316,
+        10.000000953674316
+      ],
+      "dimensions_passed": true,
+      "measured_wall_mm": 10.000000953674316,
+      "wall_passed": true,
+      "passed": true
+    },
+    "Tab": {
+      "file": "part-3.stl",
+      "sha256": "bce1692664dbf2d90ae9766a5bee511c570b199520743f65596ba298bc0945c3",
+      "closed": true,
+      "requested_mm": [
+        4,
+        4,
+        2
+      ],
+      "measured_mm": [
+        3.999998092651367,
+        4.0,
+        2.0
+      ],
+      "dimensions_passed": true,
+      "measured_wall_mm": 2.0,
+      "wall_passed": true,
+      "passed": true
+    },
+    "Rotated gauge": {
+      "file": "part-4.stl",
+      "sha256": "ac6c7f91ecf4d9392db5b40c01603ab3b18d6735cefd193577b5c3734924a09b",
+      "closed": true,
+      "requested_mm": [
+        3.4524139165878296,
+        2.9794965386390686,
+        3.154311180114746
+      ],
+      "measured_mm": [
+        3.45241379737854,
+        2.979496479034424,
+        3.154311180114746
+      ],
+      "dimensions_passed": true,
+      "measured_wall_mm": 1.9999991655349731,
+      "wall_passed": true,
+      "passed": true
+    }
+  },
+  "joints": [
+    {
+      "parts": [
+        "Socket",
+        "Pin"
+      ],
+      "min_clearance_mm": 0.4,
+      "measured_clearance_mm": 0.4999995231626144,
+      "passed": true
+    }
+  ]
+}

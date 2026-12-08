@@ -29,6 +29,9 @@ def main():
     modules = sub.add_parser("modular-joins", help="Place project meshes and inspect corresponding connector vertices.")
     modules.add_argument("szene", metavar="scene", type=Path)
     modules.add_argument("plan", type=Path)
+    printing = sub.add_parser("print-export", help="Export millimetre STLs and measure the reimported parts.")
+    printing.add_argument("szene", metavar="scene", type=Path)
+    printing.add_argument("plan", type=Path)
     bend = sub.add_parser("assembly", aliases=["baugruppe"], help="Revise the curvature of fitted parts with one editable lattice.")
     bend.set_defaults(cmd="baugruppe")
     bend.add_argument("szene", metavar="scene", type=Path)
@@ -75,7 +78,7 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, ledge, sweep, railing, modules, bend, hold, fold, drape, poses, hair, check):
+    for cmd in (parts, ledge, sweep, railing, modules, printing, bend, hold, fold, drape, poses, hair, check):
         cmd.add_argument("ausgabe", metavar="output")
     a = p.parse_args()
     target = new_path(a.ausgabe)
