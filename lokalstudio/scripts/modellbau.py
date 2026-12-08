@@ -24,6 +24,8 @@ def main():
     sweep.set_defaults(cmd="profilpfad")
     sweep.add_argument("plan", type=Path)
     sweep.add_argument("--scene", "--szene", dest="szene", type=Path, help="Add the part to a copy of this project scene.")
+    railing = sub.add_parser("railing", help="Build a straight railing with editable length and post spacing.")
+    railing.add_argument("plan", type=Path)
     bend = sub.add_parser("assembly", aliases=["baugruppe"], help="Revise the curvature of fitted parts with one editable lattice.")
     bend.set_defaults(cmd="baugruppe")
     bend.add_argument("szene", metavar="scene", type=Path)
@@ -67,7 +69,7 @@ def main():
         default=0.00001,
         help="Geometry and origin tolerance in Blender units.",
     )
-    for cmd in (parts, ledge, sweep, bend, hold, fold, drape, hair, check):
+    for cmd in (parts, ledge, sweep, railing, bend, hold, fold, drape, hair, check):
         cmd.add_argument("ausgabe", metavar="output")
     a = p.parse_args()
     target = new_path(a.ausgabe)

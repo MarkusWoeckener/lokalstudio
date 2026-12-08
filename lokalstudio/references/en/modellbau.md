@@ -2,6 +2,19 @@
 
 [Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
 
+## Edit railing length and post spacing
+
+Save the project dimensions in meters as `railing.json`. The post section is square. The handrail has the same width and sits on top of the posts.
+
+```json
+{"name": "Gallery railing", "length_m": 2.45, "post_spacing_m": 0.6,
+ "post_width_m": 0.05, "post_height_m": 0.95, "rail_depth_m": 0.05}
+```
+
+Run `python "$skill/scripts/run_tool.py" model-builder railing railing.json output` from the project. Open `output/modell.blend`, select the railing and edit **Length** or **Post Spacing** in its modifier. Length is the outside-to-outside span along X. Posts repeat at the requested center spacing from the first post. The far post always sits flush with the rail end. It replaces any regular post that would overlap it, so the last bay absorbs the remainder.
+
+To check an edit, measure the full handrail and successive post centers on the evaluated mesh. At both ends, the outside post face should line up with the rail end and the top should touch the underside.
+
 ## Sweep a handle and repeat trim along its path
 
 Run `python "$skill/scripts/run_tool.py" model-builder profile-sweep part.json output --scene project.blend` from the project folder. Omit `--scene` for a standalone part. Supply the project's XYZ centerline stations in world coordinates and its measured local XY outline in millimeters. List the outline corners counterclockwise, once each. Blender fits a smooth Bézier through the stations.

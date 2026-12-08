@@ -1,0 +1,8 @@
+{
+  "name": "Gallery railing",
+  "length_m": 2.45,
+  "post_spacing_m": 0.6,
+  "post_width_m": 0.05,
+  "post_height_m": 0.95,
+  "rail_depth_m": 0.05
+}
