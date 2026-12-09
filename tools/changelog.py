@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "MarkusWoeckener/lokalstudio")
-MERGE = re.compile(r"^Merge pull request #(\d+) from ")
+MERGE = re.compile(r"^Merge pull request #(\d+)(?: from \S+|: (.+))$")
 SQUASH = re.compile(r"\(#(\d+)\)$")
 # Paragraphs that carry no summary: closing keywords, attribution and HTML comments.
 LIST = re.compile(r"^([-*+]|\d+[.)])\s")
@@ -76,8 +76,11 @@ def entry(commit):
     subject, _, rest = message.partition("\n")
     merged = MERGE.match(subject) or SQUASH.search(subject.strip())
     if merged:
-        fallback = rest.strip().splitlines()[0] if MERGE.match(subject) and rest.strip() \
-            else SQUASH.sub("", subject).strip()
+        merge = MERGE.match(subject)
+        if merge:
+            fallback = merge.group(2) or (rest.strip().splitlines() or [""])[0]
+        else:
+            fallback = SQUASH.sub("", subject).strip()
         return pull_request_entry(int(merged.group(1)), fallback)
     notes = git("show", "-s", "--format=%(trailers:key=Changelog-en,valueonly,unfold)", commit)
     summaries = [line.strip() for line in notes.splitlines() if line.strip()]

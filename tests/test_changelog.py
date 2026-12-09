@@ -52,6 +52,10 @@ class ChangelogTest(unittest.TestCase):
         self.git("merge", "-q", "--no-ff", "feature", "-m",
                  "Merge pull request #7 from owner/feature\n\nAdd the feature")
         self.commit("e.txt", "Squashed change (#8)")
+        self.git("checkout", "-q", "-b", "older")
+        self.commit("f.txt", "Older branch work")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "older", "-m", "Merge pull request #9: Older style")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -80,9 +84,11 @@ class ChangelogTest(unittest.TestCase):
         self.assertEqual(entries[1], "- **Add the feature** "
                          "([#7](https://github.com/owner/repo/pull/7)): Adds a feature.")
         self.assertEqual(entries[2], "- **Squashed change** ([#8](https://github.com/owner/repo/pull/8))")
-        self.assertEqual(len(entries), 3)
+        self.assertEqual(entries[3], "- **Older style** ([#9](https://github.com/owner/repo/pull/9))")
+        self.assertEqual(len(entries), 4)
         self.assertNotIn("Branch work", notes)
         self.assertNotIn("c.txt", notes)
+        self.assertNotIn("f.txt", notes)
 
     def test_without_github_uses_merge_title(self):
         notes = self.notes({})
