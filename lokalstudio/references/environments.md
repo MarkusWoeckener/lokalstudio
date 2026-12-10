@@ -32,7 +32,7 @@ The script uses Blender units. The demo uses metric units with a scale factor of
 
 A 30 × 28 × 3.2 unit box bounds the fog. Its relative local height `h` runs from 0 at the ground to 1 at the top. The shader multiplies the maximum density by `(1 − h)²` and a spatial noise pattern. At equal pattern strength, the density halfway up is one quarter of the ground density and it reaches zero at the top. Peaks and taller buildings remain visible as the outlines near the ground change.
 
-`--density` sets the maximum density (default 0.18). From frames 1 to 96, `--drift` shifts the noise pattern along its X coordinate by 1.6 texture units by default. A negative value reverses direction. Use `--drift 0` for stationary fog. Adjust the fog box’s size and position on the object. Its **Küste · Höhennebel** (coast · height fog) material nodes remain editable.
+`--density` sets the maximum density (default 0.18). From frames 1 to 96, `--drift` shifts the noise pattern along its X coordinate by 1.6 texture units by default. A negative value reverses direction. Use `--drift 0` for stationary fog. Adjust the fog box’s size and position on the object. Its **Coast · height fog** material nodes (**Küste · Höhennebel** in older files) remain editable.
 
 ## Water, rock and sky
 

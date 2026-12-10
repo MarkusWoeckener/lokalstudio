@@ -189,7 +189,7 @@ def build(plan, dest):
         for face in base.data.polygons:
             face.use_smooth = True
         base.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
-    mat = bpy.data.materials.new(plan.get("material", "Gehäusematerial"))
+    mat = bpy.data.materials.new(plan.get("material", "Housing material"))
     mat.use_nodes = True
     mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = (0.14, 0.24, 0.32, 1)
     base.data.materials.clear()

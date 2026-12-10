@@ -31,7 +31,7 @@ def surface(name, color, roughness):
 
 
 def rock_group(group):
-    mat, shader = surface("Küste · Fels", (0.115, 0.105, 0.081), 0.82)
+    mat, shader = surface("Coast · rock", (0.115, 0.105, 0.081), 0.82)
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     grain = nodes.new("ShaderNodeTexNoise")
     grain.inputs["Scale"].default_value = 18
@@ -98,7 +98,7 @@ def water(group):
     group.objects.link(obj)
     for face in mesh.polygons:
         face.use_smooth = True
-    mat, shader = surface("Küste · Wasser", (0.035, 0.16, 0.18), 0.17)
+    mat, shader = surface("Coast · water", (0.035, 0.16, 0.18), 0.17)
     shader.inputs["IOR"].default_value = 1.333
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     tex = nodes.new("ShaderNodeTexCoord")
@@ -114,8 +114,8 @@ def water(group):
 
 
 def scale_marker(group):
-    red, _ = surface("Messlatte · Rot", (0.63, 0.045, 0.021), 0.5)
-    white, _ = surface("Messlatte · Hell", (0.83, 0.8, 0.68), 0.5)
+    red, _ = surface("Measuring pole · red", (0.63, 0.045, 0.021), 0.5)
+    white, _ = surface("Measuring pole · light", (0.83, 0.8, 0.68), 0.5)
     for index in range(4):
         bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.075, depth=0.25,
                                            location=(0.9, -1.0, 0.125 + index*0.25))
@@ -143,7 +143,7 @@ def fog(group, density, drift):
     domain = move_object(bpy.context.object, group, "Ground fog · 3.2 units high")
     domain.scale = (30, 28, 3.2)
     domain.display_type = "WIRE"
-    mat = bpy.data.materials.new("Küste · Höhennebel")
+    mat = bpy.data.materials.new("Coast · height fog")
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     nodes.remove(nodes.get("Principled BSDF"))

@@ -40,7 +40,7 @@ Give an agent access to the project files and local terminal. Supply the install
 
 > Use the Lokalstudio storage-jar tutorial with drawing.png in this project. Trace the section and handles from this drawing, use its marked dimensions and identify any assumptions. Use the material specified in my project notes. Give me the editable Blender file, a preview and the measured dimensions from the reopened file.
 
-In this example, the agent found a matte, reddish-brown vessel clay called `gefaesston` in the library. It used that clay for the jar and embedded its textures in the Blender file.
+In this example, the agent found a matte, reddish-brown vessel clay called `vessel_clay` in the library. It used that clay for the jar and embedded its textures in the Blender file.
 
 ## Decide what the drawing means for your jar
 

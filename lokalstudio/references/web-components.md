@@ -16,7 +16,7 @@ In the local viewer, `?scene=workshop` opens the workshop example. For a plan sa
 {
   "title": "Potting bench",
   "parts": [
-    {"name":"Floor slab","type":"boden","width":4,"depth":4,"material":"kalkstein"},
+    {"name":"Floor slab","type":"boden","width":4,"depth":4,"material":"limestone"},
     {"name":"Workbench","type":"tisch","width":1.5,"depth":0.9,"height":0.8},
     {"name":"Tablecloth","type":"decke","width":1.5,"depth":0.9,"overhang":0.2,"position":[0,0.8,0]},
     {"name":"Fern","type":"pflanze","height":0.6,"leaves":14,"leaf_shape":"lanzette","position":[0,0.82,0]}
@@ -25,7 +25,7 @@ In the local viewer, `?scene=workshop` opens the workshop example. For a plan sa
 }
 ~~~
 
-Give the scene a `title` (title) and list its `parts` (parts). For each part, choose the `type` (type), a unique `name`, and a `material` such as `kalkstein` (limestone). `position` refers to the base of a standing part or, for a tablecloth, to the tabletop. Set `angle` for rotation about Y in degrees. Use `--omit Fern` to hide the fern in this plan. In the supplied German workshop plan the same part is named `Farn`, so use `--omit Farn` there.
+Give the scene a `title` (title) and list its `parts` (parts). For each part, choose the `type` (type), a unique `name`, and a `material` such as `limestone`. `position` refers to the base of a standing part or, for a tablecloth, to the tabletop. Set `angle` for rotation about Y in degrees. Use `--omit Fern` to hide the fern in this plan. In the supplied German workshop plan the same part is named `Farn`, so use `--omit Farn` there.
 
 - `stoffbahn` (hanging fabric panel) uses `folds` (number of folds), `fold_depth` (fold depth), `height` (height) and `width` (width).
 - `decke` (tablecloth) covers a rectangular surface and drapes over the edges. Specify `depth` for depth and `overhang` for overhang. `beutel` (pouch) has a folded rim.
@@ -54,7 +54,7 @@ python "$skill/scripts/run_tool.py" material-families assign work/meinmodell.ble
 `sample` produces a Blender asset library with the current catalogue materials marked as assets, packed textures, a sample board with spheres, a PNG preview and a glTF export. `assign` writes a new Blender file with each material in the requested slot on its target object. Texture-based materials need an active UV map. The native Blender alabaster uses metric object coordinates and includes milky light scattering. Web and glTF use the tileable colour sample, roughness and normal maps. A plan can assign multiple objects and slots.
 
 ~~~json
-[{"object":"Tabletop","material":"nussbaum","slot":0},{"object":"Handle","material":"messing","slot":0}]
+[{"object":"Tabletop","material":"walnut","slot":0},{"object":"Handle","material":"brass","slot":0}]
 ~~~
 
-Here `object` names the object, `slot` is its material slot, and `material` is a stored key, such as `nussbaum` (walnut) or `messing` (brass). For custom web meshes, `await makeMaterials(["nussbaum","messing"])` from `web/werkstoffe.js` returns the materials under those same keys. Blender and web rendering share the base-colour, tangent-space normal and ORM textures. Green stores roughness and blue stores metallic. The luminous joint and window strip have additional emission maps. Transmission, index of refraction and clearcoat are defined in `web/werkstoffe.json` for both renderers. Lighting and colour management also affect the final image. Use `python "$skill/scripts/run_tool.py" material-families maps NEW_FOLDER` to regenerate the texture maps from their recipes in a fresh folder.
+Here `object` names the object, `slot` is its material slot, and `material` is a stored key, such as `walnut` or `brass`. For custom web meshes, `await makeMaterials(["walnut","messing"])` from `web/materials.js` returns the materials under those same keys. Blender and web rendering share the base-colour, tangent-space normal and ORM textures. Green stores roughness and blue stores metallic. The luminous joint and window strip have additional emission maps. Transmission, index of refraction and clearcoat are defined in `web/materials.json` for both renderers. Lighting and colour management also affect the final image. Use `python "$skill/scripts/run_tool.py" material-families maps NEW_FOLDER` to regenerate the texture maps from their recipes in a fresh folder.

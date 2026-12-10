@@ -13,12 +13,12 @@ python "$skill/scripts/studio.py" render work/materialstudio.blend work/weich --
 
 The six spheres share the same geometry. From left to right, the upper row shows limestone, oak and bronze. The lower row shows glass, glazed ceramic and painted iron. The white line behind the glass reveals refraction. Edit the materials in Blender or use **File → Append → Material** to bring them into another project.
 
-- **Limestone** (`kalkstein`) combines two mineral colors with local roughness changes and fine-grained relief.
-- **Oak** (`eiche`) has procedural grain stretched along one local object axis.
+- **Limestone** (`limestone`) combines two mineral colors with local roughness changes and fine-grained relief.
+- **Oak** (`oak`) has procedural grain stretched along one local object axis.
 - **Bronze** (`bronze`) combines polished metal with duller green patina. One mask controls color, metallic and roughness.
-- **Glass** (`glas`) uses transmission and an index of refraction of 1.48. Model a closed volume to evaluate refraction.
-- **Ceramic** (`keramik`) has a colored body under a clear glaze. The highlight responds separately to glaze roughness.
-- **Painted iron** (`lackeisen`) has exposed metal beneath red paint. As with bronze, `--wear` controls the visible distribution of the two layers from 0 to 1. The pattern is procedural. Place documented historical damage and inscriptions using sources for the object.
+- **Glass** (`glass`) uses transmission and an index of refraction of 1.48. Model a closed volume to evaluate refraction.
+- **Ceramic** (`ceramic`) has a colored body under a clear glaze. The highlight responds separately to glaze roughness.
+- **Painted iron** (`painted_iron`) has exposed metal beneath red paint. As with bronze, `--wear` controls the visible distribution of the two layers from 0 to 1. The pattern is procedural. Place documented historical damage and inscriptions using sources for the object.
 
 Apply a material to existing parts with:
 
@@ -28,11 +28,11 @@ python "$skill/scripts/look.py" apply work/bogen.blend work/bronze.blend --objec
 
 `--object` accepts a name or pattern and can be repeated. Here `Wedge*` matches names starting with “Wedge”. In arches built before the English names, it matches the legacy German `Keil` stones. The tool copies shared mesh data before replacing every material slot on matching meshes in the new file. To retain separate material regions on a part, assign the material to the intended slot in Blender.
 
-For warm white, satin-finished **alabaster**, use `look.py apply … --material alabaster` or the shared library key `alabaster`. The standalone Blender asset is `templates/materialien/alabaster.blend`. Volumetric veining passes through the object. With object scale applied, the material uses meters and a scattering scale of 4.8 mm. It works in Blender without a UV map.
+For warm white, satin-finished **alabaster**, use `look.py apply … --material alabaster` or the shared library key `alabaster`. The standalone Blender asset is `templates/materials/alabaster.blend`. Volumetric veining passes through the object. With object scale applied, the material uses meters and a scattering scale of 4.8 mm. It works in Blender without a UV map.
 
 ## Portrait and historical materials
 
-Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. [Skin, eyes and hair](portrait-materials.md) · [Building materials and inlays](building-materials.md) · [Materials for excavated objects](excavated-object-materials.md) · [Reviewed material samples](material-samples.html)
+Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. Catalog keys are English (`web/materials.json`). Plans and commands that still use a legacy German key such as `eiche` or `rosengranit` resolve to the same material; each entry lists its old key under `aliases`. [Skin, eyes and hair](portrait-materials.md) · [Building materials and inlays](building-materials.md) · [Materials for excavated objects](excavated-object-materials.md) · [Reviewed material samples](material-samples.html)
 
 ## Additions for KV62 and Sahure
 
@@ -55,17 +55,17 @@ Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` 
 ## Compare lighting
 
 ```powershell
-python "$skill/scripts/look.py" apply work/materialstudio.blend work/streif.blend --object "Probe-*" --rig raking
-python "$skill/scripts/look.py" apply work/materialstudio.blend work/kontur.blend --object "Probe-*" --rig rim
+python "$skill/scripts/look.py" apply work/materialstudio.blend work/streif.blend --object "Sample-*" --rig raking
+python "$skill/scripts/look.py" apply work/materialstudio.blend work/kontur.blend --object "Sample-*" --rig rim
 python "$skill/scripts/studio.py" render work/streif.blend work/streif --samples 20
 ```
 
-`Probe-*` matches the sample meshes. Select `weich` (soft light) for broad reflections and soft shadows, `streiflicht` (raking light) to bring out contours from the side, or `gegenlicht` (backlight) to emphasize the silhouette and transparent materials. The rig is positioned relative to the active camera and the extent of the selected meshes. The new file hides the original lights for rendering and uses a studio world. Emissive geometry still contributes. In animated scenes, check the lights and the selection at the frame chosen for comparison.
+`Sample-*` matches the sample meshes; in material studio scenes made before the English names it also matches the legacy `Probe-` meshes. Select `weich` (soft light) for broad reflections and soft shadows, `streiflicht` (raking light) to bring out contours from the side, or `gegenlicht` (backlight) to emphasize the silhouette and transparent materials. The rig is positioned relative to the active camera and the extent of the selected meshes. The new file hides the original lights for rendering and uses a studio world. Emissive geometry still contributes. In animated scenes, check the lights and the selection at the frame chosen for comparison.
 
 Embed an equirectangular HDR or EXR panorama as world lighting. The default input color space is Linear Rec.709. For other encodings, pass the creator’s OCIO color space with `--env-space`. Use `--env-rotation` to rotate the panorama around Z and `--env-strength` to scale its brightness. Existing lights remain active if you do not select another rig.
 
 ```powershell
-python "$skill/scripts/look.py" apply work/materialstudio.blend work/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
+python "$skill/scripts/look.py" apply work/materialstudio.blend work/hoflicht.blend --object "Sample-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
 ```
 
 To isolate exposure, copy the same scene with `--exposure -4`. This keeps the camera and lights in place. [Regional image critique](image-review.md)
@@ -85,7 +85,7 @@ For the surface check, these orthographic Cycles renders use the same framing an
 ## Baking and handoff to game engines
 
 ```powershell
-python "$skill/scripts/bake_asset.py" work/materialstudio.blend Probe-2-eiche work/eiche-export --size 512
+python "$skill/scripts/bake_asset.py" work/materialstudio.blend Sample-2-oak work/oak-export --size 512
 ```
 
 The tool takes the static mesh with evaluated modifiers and builds a dedicated UV atlas. Cycles bakes albedo, roughness, metallic and tangent-space normals. The output contains three PNGs and `modell.glb` with embedded textures. In the combined map, green stores roughness and blue stores metallic. Import the GLB directly into the target engine.

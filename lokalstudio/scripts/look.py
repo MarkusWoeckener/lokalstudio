@@ -1,16 +1,16 @@
 """Local procedural material library and camera-relative lighting for Blender."""
 
 import argparse
-import json
 import math
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scene_names import matches
+from material_library import ASSETS, canonical, catalog
 
 
-RECIPES = ("kalkstein", "eiche", "bronze", "glas", "keramik", "lackeisen")
+RECIPES = ("limestone", "oak", "bronze", "glass", "ceramic", "painted_iron")
 RIGS = ("weich", "streiflicht", "gegenlicht")
 
 
@@ -74,8 +74,7 @@ def texture_material(args):
 
 
 def native_materials():
-    path = Path(__file__).resolve().parents[1] / "web" / "werkstoffe.json"
-    return {key: info for key, info in json.loads(path.read_text("utf8")).items() if info.get("blender_asset")}
+    return {key: info for key, info in catalog().items() if info.get("blender_asset")}
 
 
 def make_material(name, wear=0.32):
@@ -106,16 +105,16 @@ def make_material(name, wear=0.32):
         return obj.outputs["Color"]
 
     palettes = {
-        "kalkstein": ((0.29, 0.22, 0.15), (0.75, 0.62, 0.43), 0.62, 0.86),
-        "eiche": ((0.055, 0.016, 0.005), (0.48, 0.21, 0.058), 0.28, 0.52),
+        "limestone": ((0.29, 0.22, 0.15), (0.75, 0.62, 0.43), 0.62, 0.86),
+        "oak": ((0.055, 0.016, 0.005), (0.48, 0.21, 0.058), 0.28, 0.52),
         "bronze": ((0.35, 0.15, 0.041), (0.042, 0.17, 0.123), 0.22, 0.69),
-        "glas": ((0.84, 0.96, 0.98), (0.84, 0.96, 0.98), 0.03, 0.03),
-        "keramik": ((0.009, 0.11, 0.18), (0.025, 0.34, 0.44), 0.13, 0.23),
-        "lackeisen": ((0.33, 0.034, 0.018), (0.18, 0.15, 0.13), 0.24, 0.53),
+        "glass": ((0.84, 0.96, 0.98), (0.84, 0.96, 0.98), 0.03, 0.03),
+        "ceramic": ((0.009, 0.11, 0.18), (0.025, 0.34, 0.44), 0.13, 0.23),
+        "painted_iron": ((0.33, 0.034, 0.018), (0.18, 0.15, 0.13), 0.24, 0.53),
     }
     low, high, smooth, rough = palettes[name]
     mat.diffuse_color = (*low, 1)
-    if name == "glas":
+    if name == "glass":
         for socket, value in (
             ("Base Color", (*low, 1)),
             ("IOR", 1.48),
@@ -124,7 +123,7 @@ def make_material(name, wear=0.32):
         ):
             bsdf.inputs[socket].default_value = value
         return mat
-    tex = node("ShaderNodeTexCoord", "Objektbezogene Koordinaten", -980, 80)
+    tex = node("ShaderNodeTexCoord", "Object coordinates", -980, 80)
     coords = tex.outputs["Generated"]
 
     def noise(label, scale, detail, loc, vector):
@@ -134,37 +133,37 @@ def make_material(name, wear=0.32):
         n.inputs["Detail"].default_value = detail
         return n.outputs["Fac"]
 
-    if name == "eiche":
-        grain = node("ShaderNodeVectorMath", "Faser entlang X", -780, 160)
+    if name == "oak":
+        grain = node("ShaderNodeVectorMath", "Grain along X", -780, 160)
         grain.operation = "MULTIPLY"
         connect(coords, grain.inputs[0])
         grain.inputs[1].default_value = (1, 12, 18)
-        pattern = noise("Längsmaserung", 3.1, 2.6, (-570, 210), grain.outputs[0])
+        pattern = noise("Lengthwise grain", 3.1, 2.6, (-570, 210), grain.outputs[0])
         relief = pattern
     else:
-        pattern = noise("Verteilung", 5, 3.5, (-680, 270), coords)
+        pattern = noise("Distribution", 5, 3.5, (-680, 270), coords)
         relief = noise(
-            "Körnung", 105 if name == "kalkstein" else 72, 2, (-640, -250), coords
+            "Granularity", 105 if name == "limestone" else 72, 2, (-640, -250), coords
         )
     stops = (0.27, 0.72)
-    if name in ("bronze", "lackeisen"):
+    if name in ("bronze", "painted_iron"):
         # The variation is a layer mask shared by colour, roughness and metalness.
         threshold = 0.93 - 0.78 * wear
         stops = (threshold, min(1.0, threshold + 0.085))
     mask = ramp(
-        "Schichtgrenze / Maserung", pattern, stops, [(0, 0, 0), (1, 1, 1)], -385, 270
+        "Layer boundary / grain", pattern, stops, [(0, 0, 0), (1, 1, 1)], -385, 270
     )
-    color = ramp("Oberflächenfarbe", mask, (0, 1), (low, high), -105, 330)
+    color = ramp("Surface color", mask, (0, 1), (low, high), -105, 330)
     connect(color, bsdf.inputs["Base Color"])
     connect(
-        ramp("Mikrorauheit", mask, (0, 1), [(smooth,) * 3, (rough,) * 3], -105, 70),
+        ramp("Micro-roughness", mask, (0, 1), [(smooth,) * 3, (rough,) * 3], -105, 70),
         bsdf.inputs["Roughness"],
     )
-    if name in ("bronze", "lackeisen"):
+    if name in ("bronze", "painted_iron"):
         metals = (1, 0) if name == "bronze" else (0, 1)
         connect(
             ramp(
-                "Freiliegendes Metall",
+                "Exposed metal",
                 mask,
                 (0, 1),
                 [(m, m, m) for m in metals],
@@ -173,12 +172,12 @@ def make_material(name, wear=0.32):
             ),
             bsdf.inputs["Metallic"],
         )
-    if name == "keramik":
+    if name == "ceramic":
         bsdf.inputs["Coat Weight"].default_value = 0.85
         bsdf.inputs["Coat Roughness"].default_value = 0.09
-    bump = node("ShaderNodeBump", "Feinrelief", -105, -360)
-    bump.inputs["Strength"].default_value = 0.20 if name == "kalkstein" else 0.11
-    bump.inputs["Distance"].default_value = 0.009 if name != "keramik" else 0.002
+    bump = node("ShaderNodeBump", "Fine relief", -105, -360)
+    bump.inputs["Strength"].default_value = 0.20 if name == "limestone" else 0.11
+    bump.inputs["Distance"].default_value = 0.009 if name != "ceramic" else 0.002
     connect(relief, bump.inputs["Height"])
     connect(bump.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.location = (220, 220)
@@ -189,7 +188,7 @@ def make_material(name, wear=0.32):
 def load_material_asset(name):
     import bpy
 
-    path = Path(__file__).resolve().parents[1] / "templates" / "materialien" / (name + ".blend")
+    path = ASSETS / (name + ".blend")
     with bpy.data.libraries.load(str(path), link=False) as (source, target):
         material_name = "Lokalstudio · " + name
         if material_name not in source.materials:
@@ -301,8 +300,8 @@ def swatches():
         bevel.width, bevel.segments = 0.024, 3
         o.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
 
-    wall = matte("Hintergrund", (0.046, 0.064, 0.078))
-    shelf = matte("Ablage", (0.13, 0.16, 0.18))
+    wall = matte("Backdrop", (0.046, 0.064, 0.078))
+    shelf = matte("Shelf", (0.13, 0.16, 0.18))
     box("Back wall", (0, 1.25, 1.5), (9, 0.25, 5.5), wall)
     for z in (0, 1.60):
         box("Shelf", (0, 0.13, z - 0.08), (5.75, 1.75, 0.16), shelf)
@@ -313,7 +312,7 @@ def swatches():
             segments=64, ring_count=32, radius=0.64, location=(x, 0, z)
         )
         obj = bpy.context.object
-        obj.name = f"Probe-{i + 1}-{name}"
+        obj.name = f"Sample-{i + 1}-{name}"
         for face in obj.data.polygons:
             face.use_smooth = True
         obj.data.materials.append(make_material(name))
@@ -323,7 +322,7 @@ def swatches():
         "Line behind glass",
         (-1.83, 1.07, 0.7),
         (0.13, 0.08, 1.50),
-        matte("Kreide", (0.64, 0.58, 0.46)),
+        matte("Chalk", (0.64, 0.58, 0.46)),
     )
     bpy.ops.object.camera_add(location=(0, -9.5, 3.0))
     camera = bpy.context.object
@@ -366,7 +365,8 @@ def main():
         help="Object name or glob pattern (repeatable)",
     )
     source = apply.add_mutually_exclusive_group()
-    source.add_argument("--material", choices=(*RECIPES, *native_materials()))
+    source.add_argument("--material", type=canonical, choices=(*RECIPES, *native_materials()),
+                        help="Material identifier; legacy German identifiers are accepted")
     source.add_argument(
         "--albedo", type=Path, help="Local color image for a UV material"
     )
@@ -443,7 +443,7 @@ def main():
         if not targets:
             p.error("No matching mesh found.")
         if a.material or a.albedo:
-            needs_uv = a.albedo or native_materials().get(a.material, {}).get("braucht_uv")
+            needs_uv = a.albedo or native_materials().get(a.material, {}).get("needs_uv")
             if needs_uv and any(not o.data.uv_layers.active for o in targets):
                 p.error("Each selected mesh needs a UV layout for image textures.")
             mat = texture_material(a) if a.albedo else make_material(a.material, a.wear)
