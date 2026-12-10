@@ -1,4 +1,4 @@
-"""Blender-Hintergrundteil für bildgestützte Formanpassung und Kleidungsübertragung."""
+"""Background Blender part for image-guided shape fitting and clothing transfer."""
 
 import json
 from pathlib import Path
@@ -26,7 +26,7 @@ def write_coords(obj, world):
 
 
 def snapshot(obj, name):
-    """Ausgewertete Pose mit UVs, Materialien und angewendeten Modifikatoren kopieren."""
+    """Copy the evaluated pose with UVs, materials and applied modifiers."""
     if obj.type != "MESH":
         raise ValueError("Mesh required: " + obj.name)
     graph = bpy.context.evaluated_depsgraph_get()

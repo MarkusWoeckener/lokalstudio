@@ -1,4 +1,4 @@
-"""Deklarierte Bildproben, Auswahl verwendbarer Stände und Fortschritt im Filmjournal."""
+"""Declared image samples, selection of usable versions and progress in the film journal."""
 
 import json
 import hashlib

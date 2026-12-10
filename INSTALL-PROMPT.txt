@@ -1,4 +1,4 @@
-Install Lokalstudio for my user account. Start in the extracted Windows release folder containing install.py and dateien.json. Read INSTALL.md and use install.py. For automatic discovery, pass my agent’s full Lokalstudio skill folder with --destination. For instructions loaded by path, the default destination is sufficient. Preserve any existing installation with local edits.
+Install Lokalstudio for my user account. Start in the extracted Windows release folder containing install.py and dateien.json. Read INSTALL.md and use install.py. For automatic discovery, pass my agent’s full Lokalstudio skill folder with --target. For instructions loaded by path, the default destination is sufficient. Preserve any existing installation with local edits.
 
 Check for Python 3.11 or newer and Pillow. Use an appropriate installed interpreter. If Pillow is missing, use a dedicated virtual environment for the checks. If Python is missing, tell me the next installation step.
 

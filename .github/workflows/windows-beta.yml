@@ -22,7 +22,9 @@ on:
       - 'tests/modular_joins.py'
       - 'tests/evidence/issue-86/joins.json'
       - 'tests/evidence/issue-85/railing.json'
+      - 'install.py'
       - 'installieren.py'
+      - 'tools/package.py'
       - 'tools/paket.py'
       - 'tools/changelog.py'
       - 'README.md'
@@ -69,7 +71,7 @@ jobs:
           persist-credentials: false
       - name: Build the Windows release ZIP
         run: |
-          py -3.11 tools/paket.py --ausgabe "$env:RUNNER_TEMP/Lokalstudio-Windows.zip"
+          py -3.11 tools/package.py --output "$env:RUNNER_TEMP/Lokalstudio-Windows.zip"
           Get-FileHash "$env:RUNNER_TEMP/Lokalstudio-Windows.zip" | Format-List
       - name: Install prerequisites on the fresh runner
         run: |

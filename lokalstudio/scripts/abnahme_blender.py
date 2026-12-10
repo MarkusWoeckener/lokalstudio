@@ -1,4 +1,4 @@
-"""Prüft ausgewertete Geometrie in den angegebenen Posen im Blender-Hintergrund."""
+"""Check evaluated geometry in the given poses in background Blender."""
 import json
 import math
 import sys

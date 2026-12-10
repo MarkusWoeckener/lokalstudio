@@ -1,4 +1,4 @@
-"""Rendert die gewählte Collection in gleichmäßig verteilten Ansichten."""
+"""Render the chosen collection from evenly spaced views."""
 import math
 import json
 import sys
