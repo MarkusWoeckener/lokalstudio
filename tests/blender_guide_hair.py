@@ -18,7 +18,7 @@ def generate_model(folder, python, skill, source, name, plan):
     subprocess.run([python, str(skill / "scripts/modellbau.py"), "frisur", str(source),
                     str(plan_file), str(dest)], check=True,
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path})
-    report = json.loads((dest / "befund.json").read_text("utf8"))
+    report = json.loads((dest / "findings.json").read_text("utf8"))
     bpy.ops.wm.open_mainfile(filepath=str(dest / "modell.blend"))
     return report
 

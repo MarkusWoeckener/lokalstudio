@@ -72,7 +72,7 @@ class HerkunftTest(unittest.TestCase):
             run(studio + ["views", "modell.blend", "kamera", "--camera", "Camera"])
             run(acceptance + ["rundblick", "modell.blend", "Collection", "rundum", "--anzahl", "4"])
             self.assertTrue((root / "rundum/Rundblick.jpg").is_file())
-            run(acceptance + ["rendersatz", "rundum/pruefsatz.json", "rundum-erneut"])
+            run(acceptance + ["rendersatz", "rundum/render-set.json", "rundum-erneut"])
             first = {"name": "Hauptfassung", "render": "bilder/frame-000001.png",
                      "required_parts": ["Cube"], "excluded_parts": ["Alt", "Verdeckt", "Instanzteil"]}
             second = {"name": "Variante", "render": "bilder/frame-000002.png", "required_parts": ["Alt"]}
@@ -111,7 +111,7 @@ class HerkunftTest(unittest.TestCase):
             run([sys.executable, str(SCRIPTS / "fotokamera.py"), "modell.blend", first["render"],
                  "punkte.json", "--brennweite-px", "50", "--ausgabe", "foto"])
             registered = {**first, "photo": first["render"], "render": "foto/modell.png",
-                          "camera": "foto/kamera.json", "maximum_rms_px": 1, "observations": []}
+                          "camera": "foto/camera.json", "maximum_rms_px": 1, "observations": []}
             (root / "register.json").write_text(json.dumps(dict(model="modell.blend",
                 required=[first["name"]], views=[registered])))
             run(acceptance + ["ansichten", "register.json", "vergleich.json", "--verbindlich"])
@@ -122,7 +122,7 @@ class HerkunftTest(unittest.TestCase):
 
             check([first, second, {**first, "name": "Kamera", "render": "kamera/ansicht-01.png"}], "ok")
             self.assertTrue((root / "ok/Tafel.jpg").is_file())
-            run(acceptance + ["rendersatz", "ok/pruefsatz.json", "erneut"])
+            run(acceptance + ["rendersatz", "ok/render-set.json", "erneut"])
             check([first, {**second, "excluded_parts": ["Alt"], "required_parts": []}], "abgelehnt",
                   "frame-000002.png", "Alt")
             check([{**first, "required_parts": ["Verdeckt"]}], "abgelehnt", "frame-000001.png", "Verdeckt")

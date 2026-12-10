@@ -47,7 +47,7 @@ def exercise(project, python, skill, graded=False):
     dest = project / "result"
     subprocess.run([python, str(skill / "scripts/modellbau.py"), "drape", str(source), str(plan), str(dest)],
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}, check=True)
-    report = json.loads((dest / "befund.json").read_text("utf8"))
+    report = json.loads((dest / "findings.json").read_text("utf8"))
     assert report["bestanden"] and report["full_weight_pins"] == len(pins), report
     assert report["max_pin_drift_mm"] <= 0.1, report
     bpy.ops.wm.open_mainfile(filepath=str(dest / "modell.blend"))

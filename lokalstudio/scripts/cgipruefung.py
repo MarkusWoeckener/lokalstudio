@@ -267,7 +267,7 @@ def main():
         stage.mkdir()
         report = scan(a.medium, plan_fields(read(a.plan), 'indicators'), stage, a.laufzeit, a.breite)
         report["plan_sha256"] = digest(a.plan)
-        save(stage / "befund.json", report)
+        save(stage / "findings.json", report)
         stage.rename(dest)
     print(f"{report['frame_count']} frames, {len(report['hit_windows'])} matching windows.")
     return 2 if a.verbindlich and not report["passed"] else 0

@@ -53,7 +53,7 @@ def check(folder, rotated, reversed_face=False, two_sided=False, thin_gap=None, 
     result = subprocess.run(command, cwd=folder,
                             env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path})
     assert result.returncode == (2 if reversed_face else 0), result.returncode
-    report = json.loads((folder / "result/befund.json").read_text("utf8"))
+    report = json.loads((folder / "result/findings.json").read_text("utf8"))
     behind = "occluded" if two_sided else "front"
     expected = ["front", "back", "missed", behind, "missed"] if reversed_face else ["front", "front"]
     assert [r["finding"] for r in report["region_views"]] == expected, report

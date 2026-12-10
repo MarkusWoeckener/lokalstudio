@@ -37,5 +37,5 @@ class ProjectGuidesTest(unittest.TestCase):
                     "reviewers": ["A", "B"], "criteria": ["edge"],
                 }))
                 with self.assertRaisesRegex(ValueError, "reserved"):
-                    packets(manifest, root / "round", english=True)
+                    packets(manifest, root / "round")
                 self.assertFalse((root / "round").exists())

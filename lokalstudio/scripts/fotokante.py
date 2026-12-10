@@ -198,7 +198,7 @@ def main(*, english=False):
             wr = csv.writer(f)
             wr.writerow(samples)
             wr.writerows(zip(*samples.values()))
-        (dest / "befund.json").write_text(
+        (dest / "findings.json").write_text(
             json.dumps(dict(gueltig=int(ok.sum()), schwach=int((~ok).sum()), anteil=coverage,
                             maske_quellen=sources, foto_sha256=foto_hash, plan_sha256=digest(a.plan),
                             bildgroesse_px=im.size, masken=report, abnahme=criteria or None, befunde=findings,

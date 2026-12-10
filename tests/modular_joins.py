@@ -22,7 +22,7 @@ def check_modular_joins(skill, project, blender):
         result = subprocess.run(cmd, cwd=project)
         assert result.returncode == (2 if offset_mm else 0), result.returncode
         output = project / case
-        report = json.loads((output / "befund.json").read_text())
+        report = json.loads((output / "findings.json").read_text())
         assert report["bestanden"] == (offset_mm == 0) and report["tolerance_mm"] == .5, report
         first, second = report["joins"]
         assert first["passed"] and first["max_deviation_mm"] < .001, first

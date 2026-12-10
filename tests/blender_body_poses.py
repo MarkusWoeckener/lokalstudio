@@ -11,8 +11,8 @@ skill, output = map(Path, sys.argv[sys.argv.index("--") + 1:])
 sys.path.insert(0, str(skill / "scripts"))
 from body_poses import check_pose, evaluated_mesh, points
 
-plan = json.loads((output / "auftrag.json").read_text("utf8"))
-report = json.loads((output / "befund.json").read_text("utf8"))
+plan = json.loads((output / "brief.json").read_text("utf8"))
+report = json.loads((output / "findings.json").read_text("utf8"))
 bpy.ops.wm.open_mainfile(filepath=plan["inputs"]["scene"]["file"])
 source = bpy.context.scene.objects[plan["body"]]
 normal_matrix = source.matrix_world.to_3x3().inverted().transposed()

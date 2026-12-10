@@ -134,7 +134,7 @@ class FilmjournalTest(unittest.TestCase):
             self.cli("studio.py", "cut", "cut.json", name)
 
         cut("reviewed.mp4", (1, 2))
-        report = self.root / "reviewed.mp4.schnitt.json"
+        report = self.root / "reviewed.mp4.cut.json"
         self.assertTrue(report.is_file())
         delivery = self.handoff("reviewed.mp4")
         self.assertEqual(delivery["check"], "verified_sources")
@@ -143,17 +143,21 @@ class FilmjournalTest(unittest.TestCase):
         self.assertEqual(movie["image_sources"][0]["shot"], "shape")
         self.assertEqual(movie["image_sources"][0]["export_frame"], 1)
         self.assertEqual(movie["cut_report"]["sha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+        # Films exported by earlier versions keep their cut report as FILM.schnitt.json.
+        legacy = report.rename(self.root / "reviewed.mp4.schnitt.json")
+        self.assertEqual(self.handoff("reviewed.mp4")["files"][0]["cut_report"]["file"], legacy.name)
+        legacy.rename(report)
 
         cut("mixed.mp4", (1, 2), (2, 2))
         self.handoff("mixed.mp4", error="cut segment 2 has no accepted source image")
-        mixed_report = self.root / "mixed.mp4.schnitt.json"
+        mixed_report = self.root / "mixed.mp4.cut.json"
         relabelled = json.loads(mixed_report.read_bytes())
         relabelled["abschnitte"][1] = relabelled["abschnitte"][0][:1]
         mixed_report.write_text(json.dumps(relabelled), encoding="utf-8")
         self.handoff("mixed.mp4", error="source list checksum does not match")
         shutil.copyfile(self.root / "mixed.mp4", self.root / "reviewed.mp4")
         self.handoff("reviewed.mp4", error="export checksum")
-        self.assertEqual(self.journal("stand").count(" uebergabe "), 1)
+        self.assertEqual(self.journal("stand").count(" uebergabe "), 2)
         technical = self.handoff("mixed.mp4", "--nur-dateipruefung")
         self.assertEqual(technical["check"], "file_check")
         self.assertNotIn("image_sources", technical["files"][0])

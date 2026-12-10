@@ -23,7 +23,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=target.parent) as folder:
         stage = Path(folder) / "maske"
         stage.mkdir()
-        recipe = stage / "messung.json"
+        recipe = stage / "measurement.json"
         recipe.write_text(json.dumps(dict(objekte=a.objekt, kamera=a.kamera, ebene=a.ebene,
                                           frame=a.frame, faktor=a.faktor, szene=str(a.szene.resolve()),
                                           szene_sha256=digest(a.szene))), encoding="utf8")

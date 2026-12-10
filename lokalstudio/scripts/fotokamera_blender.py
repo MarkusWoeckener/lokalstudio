@@ -11,7 +11,7 @@ from renderherkunft import RenderProof
 
 dest=Path(sys.argv[-1])
 proof = RenderProof()
-file=dest/'kamera.json'
+file=dest/'camera.json'
 data=json.loads(file.read_text(encoding='utf-8'))
 w,h=data['bildgroesse']
 s=bpy.context.scene
@@ -42,5 +42,5 @@ bpy.ops.wm.save_as_mainfile(filepath=str(dest/'fotokamera.blend'),compress=True,
 r.filepath=str(dest/'modell.png')
 record = proof.still(s)
 data['render_sha256'] = record['sha256']
-(dest/'ansichten.json').write_text(json.dumps({**proof.source, 'views': [record]}), encoding='utf-8')
+(dest/'views.json').write_text(json.dumps({**proof.source, 'views': [record]}), encoding='utf-8')
 file.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')

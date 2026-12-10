@@ -146,7 +146,7 @@ def main():
         output = root/name
         subprocess.run([sys.executable, str(SCRIPTS/"modellbau.py"), cmd,
                         *([str(source)] if source else []), str(recipe), str(output)], check=True)
-        report = json.loads((output/"befund.json").read_text(encoding="utf8"))
+        report = json.loads((output/"findings.json").read_text(encoding="utf8"))
         assert report["bestanden"]
         return output/"modell.blend", report["topologie"]
 

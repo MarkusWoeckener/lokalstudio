@@ -650,11 +650,11 @@ def check_glb(plan, dest):
 
 cmd, directory = sys.argv[sys.argv.index("--") + 1 :]
 dest = Path(directory)
-record = json.loads((dest / "auftrag.json").read_text("utf8"))
+record = json.loads((dest / "brief.json").read_text("utf8"))
 plan = plan_fields(plan_fields(record, "build_record"), cmd)
 report = {"querschnitte": build, "profilkante": profile_ledge, "profilpfad": build_sweep, "baugruppe": revise_assembly,
           "railing": build_railing, "modular-joins": assemble_modules, "griff": grip, "falten": folds, "drape": drape, "frisur": hairstyle,
           "body-poses": body_poses, "print-export": export_print, "rueckimport": check_glb}[cmd](plan, dest)
-(dest / "befund.json").write_text(
+(dest / "findings.json").write_text(
     json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf8"
 )

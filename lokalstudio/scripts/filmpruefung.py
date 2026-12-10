@@ -73,7 +73,7 @@ def streams(path):
 
 def analyse(path, threshold, tmp):
     reference(SimpleNamespace(video=path, schwelle=threshold), tmp)
-    data = json.loads((tmp / "referenz.json").read_text("utf8"))
+    data = json.loads((tmp / "reference.json").read_text("utf8"))
     frames = data["bilder"]
     stream = streams(path)
     pts = np.array([f["zeit_s"] for f in frames])

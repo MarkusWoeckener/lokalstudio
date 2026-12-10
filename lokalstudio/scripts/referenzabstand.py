@@ -132,7 +132,7 @@ def main():
         passagen=spans,
     )
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
-        staged = Path(tmp) / "vergleich.json"
+        staged = Path(tmp) / "comparison.json"
         staged.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
         staged.rename(target)
     print(data["finding"])

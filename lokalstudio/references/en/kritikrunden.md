@@ -15,7 +15,7 @@ In the normal blind-review manifest, set `film_frames` to two to eight increasin
 ~~~
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-direction panel filmplan.json arbeit/filmkritik --binding
+python "$skill/scripts/run_tool.py" image-direction panel filmplan.json work/filmkritik --binding
 ~~~
 
 In `panel_rules` (panel rules), `severity` sets severity and `critical` means critical. Each entry in `film_limits` (frame limits) gives a frame, a metric (`metric`, here `grayscale` for grayscale level) and an allowed range (`range`).
@@ -29,7 +29,7 @@ For a criterion fully defined by these numbers, add `"film_scoring":"measurement
 ## Check an indicator and its intended replacement throughout the film
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" cgi-review materialfilm.mkv merkmale.json arbeit/filmcheck --width 640 --binding
+python "$skill/scripts/run_tool.py" cgi-review materialfilm.mkv merkmale.json work/filmcheck --width 640 --binding
 ~~~
 
 This example checks whether a high-contrast pattern repeats exactly every eight pixels and whether there is visible local variation in its place.
@@ -51,15 +51,15 @@ The metrics are mean brightness (`brightness`), standard deviation of brightness
 ## Determine the next review step
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" review-rounds folge.json arbeit/korrektur.json --binding
+python "$skill/scripts/run_tool.py" review-rounds folge.json work/korrektur.json --binding
 ~~~
 
 ~~~json
-{"rounds":[{"report":"runde1/befund.json","candidate":"Blockout"},
-           {"report":"runde2/befund.json","candidate":"Revision"}],
+{"rounds":[{"report":"runde1/findings.json","candidate":"Blockout"},
+           {"report":"runde2/findings.json","candidate":"Revision"}],
  "calibration":[
-    {"report":"kontrollen/befund.json","candidate":"Visible grid","expected":{"Seat grid visible":"passed"}},
-    {"report":"kontrollen/befund.json","candidate":"Smooth panel","expected":{"Seat grid visible":"failed"}}],
+    {"report":"kontrollen/findings.json","candidate":"Visible grid","expected":{"Seat grid visible":"passed"}},
+    {"report":"kontrollen/findings.json","candidate":"Smooth panel","expected":{"Seat grid visible":"failed"}}],
  "upper_limits":{"Seat grid visible":1},"change_tolerance":0}
 ~~~
 

@@ -31,7 +31,7 @@ def create(a):
         stage.mkdir()
         run_blender("produktion_blender.py", ["packen", stage], a.szene)
         (stage / "bilder").mkdir()
-        info = json.loads((stage / "bericht.json").read_text("utf8"))
+        info = json.loads((stage / "report.json").read_text("utf8"))
         config = dict(
             szene_sha256=sha(stage / "szene.blend"), skala=a.skala, blender=info["blender"], fps=info["fps"]
         )
