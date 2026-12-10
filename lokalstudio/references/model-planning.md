@@ -1,17 +1,17 @@
 # Modeling from reference images and dimension records
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Multi-view references
 
-1. **Align the views.** Give the front, side and rear views a common baseline and scale. Use a known length or, if the object's size is unknown, the same reference height. Check left and right, pose and viewing direction. For perspective screenshots, [fit a camera to each view](filmwerkstatt.md#align-a-camera-to-a-photograph). For orthographic drawings, [specify the projections directly](passform-engine.md#fit-a-character-to-registered-views).
-2. **Choose the governing view for each feature.** On a chair, the front view shows the width of the backrest and the side view shows its tilt. If a mark specifies a correction, use it as the target. If an arrow only points to a location, read the outline from the original. When views disagree, record both observations and explain [which source takes precedence](modellbau.md#source-precedence-in-the-model-plan). Label any assumption where the shape is hidden or the choice of source remains unresolved.
+1. **Align the views.** Give the front, side and rear views a common baseline and scale. Use a known length or, if the object's size is unknown, the same reference height. Check left and right, pose and viewing direction. For perspective screenshots, [fit a camera to each view](film-workshop.md#align-a-camera-to-a-photograph). For orthographic drawings, [specify the projections directly](mesh-fitting.md#fit-a-character-to-registered-views).
+2. **Choose the governing view for each feature.** On a chair, the front view shows the width of the backrest and the side view shows its tilt. If a mark specifies a correction, use it as the target. If an arrow only points to a location, read the outline from the original. When views disagree, record both observations and explain [which source takes precedence](model-building.md#source-precedence-in-the-model-plan). Label any assumption where the shape is hidden or the choice of source remains unresolved.
 3. **Reserve a check point.** Before fitting, choose a clearly visible point on the feature. Keep it out of both alignment and shape fitting. Then compare the corresponding point on the model with the reference in the same projection. Use an overlay or a check mark in the fit report.
 4. **Describe the visible result.** Record the model revision, view, location, direction and size of the discrepancy. For example, “In the side render the top corner of the backrest sits 6 px farther back than in the drawing.” Before approval, use the image comparison and any agreed tolerance to decide whether the feature fits or needs correction.
 
 ### Worked example: measure the neck and foot separately
 
-Both practice variants of this storage jar have the same height in the front view. Compare their right edge with the [illustrated front view](../examples/feature-measurement/front.png), cropped from the [reference sheet](storage-jar/reference.png). Both orthographic Blender masks use the jar axis at x = 127.5 px, the baseline at y = 342.5 px and a height of about 334 px. Only the neck and foot were adjusted for this comparison. The right edge of the belly near mid-height was held out of both alignment and correction as an independent check.
+Both practice variants of this storage jar have the same height in the front view. Compare their right edge with the [illustrated front view](examples/feature-measurement/front.png), cropped from the [reference sheet](storage-jar/reference.png). Both orthographic Blender masks use the jar axis at x = 127.5 px, the baseline at y = 342.5 px and a height of about 334 px. Only the neck and foot were adjusted for this comparison. The right edge of the belly near mid-height was held out of both alignment and correction as an independent check.
 
 - **Neck:** The model edge started 6.5 px too far inward. Widening the neck reduced the inward error to 0.2 px.
 - **Foot:** The model edge started 14.1 px too far outward. Narrowing the foot reduced the outward error to 1.3 px.
@@ -69,7 +69,7 @@ The check projects evaluated mesh vertices onto the chosen world direction and m
 
 ## Compare the aligned camera view with the visible outline
 
-For a flat panel, relief background or plane of known scale, [photo alignment](filmwerkstatt.md#align-a-camera-to-a-photograph) accepts four distinct coplanar fit points when the effective focal length in pixels is known. The points must span an area. Reserve at least one independent check point. For a 3D object with unknown focal length, use at least six fit points distributed in three dimensions. With `--max-check-error-px 3`, each check point must fall within 3 px. Choose the limit for the project. If it is exceeded, the report and check render remain available and the command exits with code 2.
+For a flat panel, relief background or plane of known scale, [photo alignment](film-workshop.md#align-a-camera-to-a-photograph) accepts four distinct coplanar fit points when the effective focal length in pixels is known. The points must span an area. Reserve at least one independent check point. For a 3D object with unknown focal length, use at least six fit points distributed in three dimensions. With `--max-check-error-px 3`, each check point must fall within 3 px. Choose the limit for the project. If it is exceeded, the report and check render remain available and the command exits with code 2.
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" photo-mask work/ausrichtung/fotokamera.blend work/ohrmaske --object Ohr --factor 2

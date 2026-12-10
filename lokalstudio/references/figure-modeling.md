@@ -1,10 +1,10 @@
 # Model a figure from two views, fit clothing and turn a prop
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 These examples produce editable Blender meshes. Figure and spool dimensions are in meters. Python needs Pillow and NumPy. Blender runs in the background. Choose a fresh output folder for each job.
 
-For custom cross sections, seamless joints, cut grooves, grip mounts, folds on an existing garment or a GLB round trip, see [technical modeling](modellbau.md).
+For custom cross sections, seamless joints, cut grooves, grip mounts, folds on an existing garment or a GLB round trip, see [technical modeling](model-building.md).
 
 ## Build a figure from front and side views
 
@@ -22,7 +22,7 @@ Two silhouettes determine only a rough body shape. They do not resolve musculatu
 
 ## Model a face from project references
 
-For a new static portrait, start in its project folder. Use the person's front view for widths, the profile for the nose and lip projection, and the oblique view to check the turn of the cheeks and jaw. Record which features are visible and where occlusion, perspective or expression make the depth uncertain. Every stage below runs through the skill's commands; do not write project scripts to move the mesh. Show each comparison in chat and run the [multi-view fidelity review](abnahme.md#review-a-model-against-its-references) on it. The [scan study below](#sculpt-and-retopologize-a-static-portrait) illustrates how to inspect the result.
+For a new static portrait, start in its project folder. Use the person's front view for widths, the profile for the nose and lip projection, and the oblique view to check the turn of the cheeks and jaw. Record which features are visible and where occlusion, perspective or expression make the depth uncertain. Every stage below runs through the skill's commands; do not write project scripts to move the mesh. Show each comparison in chat and run the [multi-view fidelity review](fidelity-review.md#review-a-model-against-its-references) on it. The [scan study below](#sculpt-and-retopologize-a-static-portrait) illustrates how to inspect the result.
 
 1. Split a sheet into front, profile and oblique images. Register the crown, eye line and base. Use the same physical extent in each view. The profile faces left. A positive oblique angle shows the nose pointing left, with 0° at the front and 90° at the left-facing profile. Reflect a right-facing **profile** and its mask before measuring it. Preserve the handedness of the other views. For perspective photographs, align the cameras first or record the orthographic approximation.
 2. Write a project JSON plan. Supply `front`, `profile` and `oblique` as objects such as `{"image":"front.png"}` for a transparent cutout or `{"image":"front.jpg","mask":"front-mask.png"}` for an opaque photograph with a white-on-black silhouette. Paths are relative to the plan. Add the subject's `height_m` (mark an assumed scale), your best estimate of the signed `oblique_degrees`, and an `evidence` object with observations under `nose`, `lips`, `cheeks` and `uncertain_depth`.
@@ -80,9 +80,9 @@ It compares the sculpt with its shape at the last transfer, projects only the ta
 
 ## Sculpt and retopologize a static portrait
 
-Open the [worked face in Blender](../examples/face-study/face-study.blend). It opens on the finished target. The six numbered meshes are aligned in world space. In the Outliner, hide the current mesh with its eye icon and show the stage you want. For a render, also switch the camera icons for those meshes. Choose the same Front, Profile or Oblique camera for each stage.
+Open the [worked face in Blender](examples/face-study/face-study.blend). It opens on the finished target. The six numbered meshes are aligned in world space. In the Outliner, hide the current mesh with its eye icon and show the stage you want. For a render, also switch the camera icons for those meshes. Choose the same Front, Profile or Oblique camera for each stage.
 
-![Four rows show the reference scan, silhouette blockout, sculpt and finished target. In profile the blockout already projects at the nose, but from the front the same ridge reaches both cheeks. The sculpt localizes the bridge, separates the lips and restores the cheek turn.](../examples/face-study/comparison.jpg)
+![Four rows show the reference scan, silhouette blockout, sculpt and finished target. In profile the blockout already projects at the nose, but from the front the same ridge reaches both cheeks. The sculpt localizes the bridge, separates the lips and restores the cheek turn.](examples/face-study/comparison.jpg)
 
 ### Read the face from the three views
 
@@ -107,11 +107,11 @@ The outline overlap is 98.42% in front and 98.57% in profile. The oblique view s
 
 Enable the second Shrinkwrap. It acts only on the witness group and uses **06 Source mask**, a connected patch taken from the upper lip. All 19 vertices return to within 0.001 mm of the intended patch, compared with 0.31–1.61 mm in the failed pass. For an eyelid, isolate the intended lid the same way. Around tight folds the transfer also preserves cage positions where projection would turn triangles over.
 
-![Section near the centre of the mouth. The same transfer vertex lands on the lower surface with unrestricted projection and moves back onto the upper surface with the isolated source.](../examples/face-study/lip-section.png)
+![Section near the centre of the mouth. The same transfer vertex lands on the lower surface with unrestricted projection and moves back onto the upper surface with the isolated source.](examples/face-study/lip-section.png)
 
 To repeat the bake, duplicate **05** with both modifiers enabled and convert the duplicate to a mesh. Show **04** again. Select the converted mesh, then Shift-select **04 Target** as the active object in Object Mode. Set its Multires viewport level to 2 and click **Reshape**. The saved target already contains the result. Its level 2 has 35,656 faces. Across its vertices the mean distance to the sculpt fell from 0.378 mm before transfer to 0.0034 mm. The last two rows of the comparison show where the target retains the lip line, nose profile and cheek contour.
 
-The example and illustrations adapt *Infinite, 3D Head Scan* by Lee Perry-Smith. Morgan McGuire and Guedis Cardenas converted the data. Keijiro Takahashi prepared the FBX. [Source](https://github.com/keijiro/InfiniteScan/tree/150b6c46ebb6a011b93ed2e0fee9b612df78281b) · [CC BY 3.0 and original credits](../examples/face-study/License.txt)
+The example and illustrations adapt *Infinite, 3D Head Scan* by Lee Perry-Smith. Morgan McGuire and Guedis Cardenas converted the data. Keijiro Takahashi prepared the FBX. [Source](https://github.com/keijiro/InfiniteScan/tree/150b6c46ebb6a011b93ed2e0fee9b612df78281b) · [CC BY 3.0 and original credits](examples/face-study/License.txt)
 
 ## Fit a close-fitting garment
 

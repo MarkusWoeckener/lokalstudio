@@ -1,6 +1,6 @@
 # Material and lighting studio
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 The tools launch Blender in the background. Save each variant to a separate file.
 
@@ -32,11 +32,11 @@ For warm white, satin-finished **alabaster**, use `look.py apply … --material 
 
 ## Portrait and historical materials
 
-Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. [Skin, eyes and hair](materialien-portrait.md) · [Building materials and inlays](materialien-bau.md) · [Materials for excavated objects](materialien-objekte.md) · [Reviewed material samples](materialproben.html)
+Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. [Skin, eyes and hair](portrait-materials.md) · [Building materials and inlays](building-materials.md) · [Materials for excavated objects](excavated-object-materials.md) · [Reviewed material samples](material-samples.html)
 
 ## Additions for KV62 and Sahure
 
-[Coverage and source evidence](aegypten-abdeckung.md) · [Sample plates and independent reviews](aegypten-materialproben.html) · [Pottery, metals and painted finishes](aegypten-fund.md) · [Building materials and stone](aegypten-mineral.md) · [Organic materials](aegypten-organik.md)
+[Coverage and source evidence](egypt-material-coverage.md) · [Sample plates and independent reviews](egypt-material-samples.html) · [Pottery, metals and painted finishes](egypt-finds-materials.md) · [Building materials and stone](egypt-mineral-materials.md) · [Organic materials](egypt-organic-materials.md)
 
 ## Use surface photographs and PBR textures
 
@@ -68,19 +68,19 @@ Embed an equirectangular HDR or EXR panorama as world lighting. The default inpu
 python "$skill/scripts/look.py" apply work/materialstudio.blend work/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
 ```
 
-To isolate exposure, copy the same scene with `--exposure -4`. This keeps the camera and lights in place. [Regional image critique](bildkritik.md)
+To isolate exposure, copy the same scene with `--exposure -4`. This keeps the camera and lights in place. [Regional image critique](image-review.md)
 
 ## Inspect both faces of a relief
 
 First match a physical landmark shared by the reference and the model, such as a clipped corner, hinge or foot. Record the face, viewing direction and what points up. If a mirrored reproduction or a hidden landmark leaves two plausible assignments, record both and the view needed to resolve them.
 
-In this [plaque design](../examples/relief/design.svg), A has a clipped upper right corner and a ring. B has the same corner at upper left and two chevrons. With local +Y up, inspect face A from +Z looking toward −Z, then face B from −Z looking toward +Z. Turning the plaque about its vertical axis puts the corner on the expected side in each view.
+In this [plaque design](examples/relief/design.svg), A has a clipped upper right corner and a ring. B has the same corner at upper left and two chevrons. With local +Y up, inspect face A from +Z looking toward −Z, then face B from −Z looking toward +Z. Turning the plaque about its vertical axis puts the corner on the expected side in each view.
 
 For the surface check, these orthographic Cycles renders use the same framing and a light about 16° above the face, from the upper left of each image. Follow the raised edges and their cast shadows, then inspect the flat fields beyond the shadows. On A the ring casts a curved shadow. On B each chevron casts its own angular shadow. The broad fields below and beside the motifs show a gradual change in brightness with no repeated ridges.
 
-![Face A, clipped upper right corner and raised ring on a smooth field](../examples/relief/ring.png)
+![Face A, clipped upper right corner and raised ring on a smooth field](examples/relief/ring.png)
 
-![Face B, clipped upper left corner and two raised chevrons with clear fields below them](../examples/relief/chevrons.png)
+![Face B, clipped upper left corner and two raised chevrons with clear fields below them](examples/relief/chevrons.png)
 
 ## Baking and handoff to game engines
 
@@ -167,7 +167,7 @@ Regenerate when a plan exists and the shape is revolved or swept with long flowi
 
 Open your project’s blend file and identify the aligned sculpt and game mesh by object name. Pass the game mesh as the positional object and the sculpt after `--detail-source`. Choose a fresh output directory and set the projection length for this pair.
 
-In the [two-sided plate example](../examples/relief/engraving.blend), `Plate` supplies the 20 cm outline, square through-hole and opaque material in 324 triangles. The aligned `Engraving` mesh supplies the narrow grooves in 102,240 triangles. Run the bake from your project folder.
+In the [two-sided plate example](examples/relief/engraving.blend), `Plate` supplies the 20 cm outline, square through-hole and opaque material in 324 triangles. The aligned `Engraving` mesh supplies the narrow grooves in 102,240 triangles. Run the bake from your project folder.
 
 ```powershell
 python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engraving.blend" Plate work/plate-export --detail-source Engraving --ray-distance 0.04 --size 1024
@@ -181,8 +181,8 @@ If that reach picks up a neighboring wall, duplicate the target in place as a pr
 python "$skill/scripts/bake_asset.py" channel.blend Walls work/channel-export --detail-source Sculpt --cage "Projection cage" --ray-distance 0.16
 ```
 
-Reimport `modell.glb` and compare both faces under the same raking light. The clipped corner is upper right on the ring side and upper left on the chevron side. Follow each groove across the central UV seam, then check the flat field behind the other face’s motif. The source and the [exported game mesh](../examples/relief/engraving.glb) are shown side by side below.
+Reimport `modell.glb` and compare both faces under the same raking light. The clipped corner is upper right on the ring side and upper left on the chevron side. Follow each groove across the central UV seam, then check the flat field behind the other face’s motif. The source and the [exported game mesh](examples/relief/engraving.glb) are shown side by side below.
 
-![Two rows in matching raking light. The source is on the left and the reimported GLB on the right. Both show one engraved ring on the front and two chevrons on the back, with the square hole open.](../examples/relief/engraving-comparison.jpg)
+![Two rows in matching raking light. The source is on the left and the reimported GLB on the right. Both show one engraved ring on the front and two chevrons on the back, with the square hole open.](examples/relief/engraving-comparison.jpg)
 
 [Principled BSDF](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html) · [Cycles texture baking](https://docs.blender.org/manual/en/latest/render/cycles/baking.html) · [glTF materials](https://docs.blender.org/manual/en/latest/addons/import_export/scene_gltf2.html)

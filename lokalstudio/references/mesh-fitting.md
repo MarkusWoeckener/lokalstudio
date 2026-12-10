@@ -1,6 +1,6 @@
 # Mesh fitting and custom engine capture checks
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Fit a character to registered views
 

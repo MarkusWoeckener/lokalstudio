@@ -9,13 +9,13 @@ Use a dimensioned drawing to make an editable Blender asset with a hollow interi
 Start PowerShell in a fresh project folder. Set `$skill` to the installed Lokalstudio directory and `$blender` to your Blender executable. Copy the [example plan](jar.json) into the project:
 
 ~~~powershell
-Copy-Item -LiteralPath "$skill/references/en/storage-jar/jar.json" -Destination jar.json -ErrorAction Stop
+Copy-Item -LiteralPath "$skill/references/storage-jar/jar.json" -Destination jar.json -ErrorAction Stop
 ~~~
 
 Place your drawing beside the plan. Set `reference` to its filename. For the pictured example, use this copy instead:
 
 ~~~powershell
-Copy-Item -LiteralPath "$skill/references/en/storage-jar/reference.png" -Destination drawing.png -ErrorAction Stop
+Copy-Item -LiteralPath "$skill/references/storage-jar/reference.png" -Destination drawing.png -ErrorAction Stop
 ~~~
 
 Edit `jar.json` before building. The program revolves the section you enter and packs the drawing into the editable Blender file.

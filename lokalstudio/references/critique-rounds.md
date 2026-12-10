@@ -1,6 +1,6 @@
 # Film critique, CGI indicators and revision rounds
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Review cuts and movement
 
