@@ -1,4 +1,4 @@
-"""Blender-Seite von szenenwerkzeug.py."""
+"""Blender side of szenenwerkzeug.py."""
 
 import json
 import math
