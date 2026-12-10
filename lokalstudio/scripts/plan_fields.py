@@ -248,10 +248,10 @@ SCHEMAS = {
             "aenderungstoleranz": "change_tolerance",
         },
         "runden": {
-            "bericht": "report", "kandidat": "candidate",
+            "bericht": "report", "bericht_sha256": "report_sha256", "kandidat": "candidate",
         },
         "kalibrierung": {
-            "bericht": "report", "kandidat": "candidate", "soll": "expected",
+            "bericht": "report", "bericht_sha256": "report_sha256", "kandidat": "candidate", "soll": "expected",
         },
     },
     "contour": {
@@ -267,12 +267,54 @@ SCHEMAS = {
             "bild": "image", "renderbericht": "render_report", "erledigt": "completed_notes",
         },
     },
+    # Reports read back by later tools. Readers normalize them with english=True.
+    "panel_report": {
+        "": {
+            "quellen": "sources", "filmproben": "film_samples", "rollenprofile": "role_profiles",
+            "panelregeln": "panel_rules", "kandidaten": "candidates", "modell": "model", "quelle": "source",
+            "reine_messkriterien": "measurement_only_criteria",
+        },
+        "criteria": {},
+        "criteria.observations": {
+            "bewertungen": "ratings", "referenzbeschreibung": "reference_description",
+        },
+        "criteria.observations.bewertungen.*": {"wert": "score", "beleg": "evidence"},
+        "quellen.*": {"datei": "file"},
+        "filmproben.*": {"zeitmarken": "timestamps"},
+        "filmproben.*.zeitmarken": {"zeit_s": "time_s", "grauwert": "grayscale", "rgb_aenderung": "rgb_change"},
+        "panelregeln.*": {
+            "region_vorlage": "reference_region", "schweregrad": "severity", "filmgrenzen": "film_limits",
+            "filmwertung": "film_scoring",
+        },
+        "panelregeln.*.filmgrenzen": {"merkmal": "metric", "bereich": "range"},
+        "kandidaten.*": {"kriterien": "criteria"},
+        "kandidaten.*.kriterien.*": {"werte": "scores"},
+    },
+    # A reviewer's completed form (verdict.json, formerly urteil.json).
+    "verdict": {
+        "": {},
+        "observations": {
+            "einzelbewertungen": "ratings", "referenzbeschreibung": "reference_description",
+        },
+        "observations.einzelbewertungen": {"wert": "score", "beleg": "evidence"},
+    },
+    "journal_round": {
+        "": {
+            "frage": "question", "variante": "variant", "befund": "finding", "entscheidung": "decision",
+            "offen": "open", "belege": "evidence",
+        },
+        "belege": {"datei": "file"},
+    },
 }
 
 
 # Only schema-owned enum values are translated. Object, material and reviewer names are literal.
 INDICATOR_METRICS = {"helligkeit": "brightness", "kontrast": "contrast", "hellclip_anteil": "light_clipping",
                      "dunkelclip_anteil": "dark_clipping", "kantenmittel": "mean_edge", "periodenabweichung": "period_error"}
+# Shared report vocabulary: legacy German value -> English value.
+STATUS = {"erfüllt": "passed", "verfehlt": "failed", "Nachprüfung": "recheck"}
+SEVERITIES = {"gering": "minor", "erheblich": "significant", "kritisch": "critical"}
+CHOICES = {"gleichwertig": "equivalent", "unentscheidbar": "undecidable"}
 ENUMS = {
     ("rounds", ("kalibrierung", "soll"), "*"): {"erfüllt": "met", "verfehlt": "missed"},
     ("fit", (), "modus"): {"figur": "character", "kleidung": "garment"},
@@ -287,6 +329,17 @@ ENUMS = {
     ("panel", ("panelregeln", "*", "filmgrenzen"), "merkmal"): {"grauwert": "grayscale", "rgb_aenderung": "rgb_change"},
     ("indicators", ("regeln", "indiz", "messungen"), "merkmal"): INDICATOR_METRICS,
     ("indicators", ("regeln", "ersatz", "messungen"), "merkmal"): INDICATOR_METRICS,
+    ("panel_report", (), "quelle"): {"Pixelmessung": "pixel_measurement"},
+    ("panel_report", ("criteria",), "state"): {"Konsens": "consensus", "Nachprüfung": "recheck"},
+    ("panel_report", ("criteria", "observations"), "severity"): SEVERITIES,
+    ("panel_report", ("criteria", "observations"), "preferred"): CHOICES,
+    ("panel_report", ("panelregeln", "*"), "schweregrad"): SEVERITIES,
+    ("panel_report", ("panelregeln", "*"), "filmwertung"): {"messung": "measurement"},
+    ("panel_report", ("panelregeln", "*", "filmgrenzen"), "merkmal"): {"grauwert": "grayscale", "rgb_aenderung": "rgb_change"},
+    ("panel_report", ("kandidaten", "*"), "status"): STATUS,
+    ("panel_report", ("kandidaten", "*", "kriterien", "*"), "status"): STATUS,
+    ("verdict", ("observations",), "severity"): SEVERITIES,
+    ("verdict", ("observations",), "preferred"): CHOICES,
 }
 
 

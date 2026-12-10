@@ -1,7 +1,7 @@
 """Check each frame for a named CGI artifact and its desired replacement feature."""
 
 from cli_help import ArgumentParser
-from plan_fields import plan_fields
+from plan_fields import INDICATOR_METRICS, plan_fields
 import functools
 import hashlib
 import json
@@ -137,9 +137,9 @@ def inspect(predicate, picture, luma, ask):
             raise ValueError("Invalid measurement range.")
         value = measurement(luma, spec)
         evidence.append(
-            dict(merkmal=spec["merkmal"], wert=value, bereich=[lo, hi], erfuellt=lo <= value <= hi)
+            dict(metric=INDICATOR_METRICS[spec["merkmal"]], value=value, range=[lo, hi], passed=lo <= value <= hi)
         )
-    return {"erfuellt": all(m["erfuellt"] for m in evidence), "messungen": evidence}
+    return {"passed": all(m["passed"] for m in evidence), "measurements": evidence}
 
 
 def scan(source, plan, stage, runtime, width):
@@ -174,7 +174,7 @@ def scan(source, plan, stage, runtime, width):
             )
             first = re.match(r"^\s*\**(yes|no|unclear)\b", raw, re.I)
             value = {"yes": True, "no": False}.get(first[1].lower()) if first else None
-            return {"erfuellt": value, "modellaussage": raw}
+            return {"passed": value, "model_answer": raw}
 
         def ask(q, pic):
             if not isinstance(q, str) or not q.strip():
@@ -194,16 +194,16 @@ def scan(source, plan, stage, runtime, width):
                     luma = np.asarray(pic.convert("L"), dtype=np.float32)
                     tell = inspect(rule["indiz"], pic, luma, ask)
                     replacement = inspect(rule["ersatz"], pic, luma, ask)
-                    if tell["erfuellt"] is True:
-                        state = "CGI-Indiz"
-                    elif replacement["erfuellt"] is False:
-                        state = "Ersatzmerkmal fehlt"
-                    elif tell["erfuellt"] is None or replacement["erfuellt"] is None:
-                        state = "Nachprüfung"
+                    if tell["passed"] is True:
+                        state = "indicator_found"
+                    elif replacement["passed"] is False:
+                        state = "replacement_missing"
+                    elif tell["passed"] is None or replacement["passed"] is None:
+                        state = "recheck"
                     else:
-                        state = "erfüllt"
-                    decisions.append(dict(name=name, status=state, indiz=tell, ersatz=replacement))
-                    if state != "erfüllt":
+                        state = "passed"
+                    decisions.append(dict(name=name, status=state, indicator=tell, replacement=replacement))
+                    if state != "passed":
                         key = name, state
                         if name not in active or active[name]["status"] != state:
                             if key not in thumbs:
@@ -211,16 +211,16 @@ def scan(source, plan, stage, runtime, width):
                                 pic.save(stage / imgname)
                                 thumbs[key] = (index, imgname)
                             proof, filename = thumbs[key]
-                            active[name] = dict(regel=name, status=state, von=index, bis=index)
+                            active[name] = dict(rule=name, status=state, start=index, end=index)
                             if proof == index:
-                                active[name].update(belegbild=filename)
+                                active[name].update(evidence_image=filename)
                             windows.append(active[name])
                         else:
-                            active[name]["bis"] = index
+                            active[name]["end"] = index
                     else:
                         active.pop(name, None)
                     frame_counts[state] = frame_counts.get(state, 0) + 1
-                rows.append(dict(frame=index, regeln=decisions, analyse_px=img.size))
+                rows.append(dict(frame=index, rules=decisions, analysis_px=img.size))
         finally:
             frames.close()
     if not rows or len(rows) != len(times):
@@ -228,20 +228,20 @@ def scan(source, plan, stage, runtime, width):
     if digest(source) != fingerprint:
         raise ValueError("The input file changed during analysis.")
     for row, t in zip(rows, times):
-        row["zeit_s"] = t
+        row["time_s"] = t
     for win in windows:
-        win.update(von_s=times[win["von"]], letztes_bild_s=times[win["bis"]])
+        win.update(start_s=times[win["start"]], last_frame_s=times[win["end"]])
     return dict(
-        quelle=str(source.resolve()),
+        source=str(source.resolve()),
         sha256=fingerprint,
-        regeln=plan["regeln"],
-        bildzahl=len(rows),
-        modell=MODEL if model_calls else None,
-        modellaufrufe=model_calls,
-        bestanden=not windows,
-        anzahl_je_status=frame_counts,
-        trefferfenster=windows,
-        bilder=rows,
+        rules=plan_fields({"regeln": plan["regeln"]}, "indicators", english=True)["rules"],
+        frame_count=len(rows),
+        model=MODEL if model_calls else None,
+        model_calls=model_calls,
+        passed=not windows,
+        count_by_status=frame_counts,
+        hit_windows=windows,
+        frames=rows,
     )
 
 
@@ -269,8 +269,8 @@ def main():
         report["plan_sha256"] = digest(a.plan)
         save(stage / "befund.json", report)
         stage.rename(dest)
-    print(f"{report['bildzahl']} frames, {len(report['trefferfenster'])} matching windows.")
-    return 2 if a.verbindlich and not report["bestanden"] else 0
+    print(f"{report['frame_count']} frames, {len(report['hit_windows'])} matching windows.")
+    return 2 if a.verbindlich and not report["passed"] else 0
 
 
 if __name__ == "__main__":

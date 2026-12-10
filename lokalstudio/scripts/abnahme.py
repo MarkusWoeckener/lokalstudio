@@ -28,6 +28,10 @@ PROFILES = {
 }
 
 
+SEVERITIES = ("minor", "significant", "critical")
+SPECIAL_CHOICES = ("equivalent", "undecidable")
+
+
 def read(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
@@ -122,9 +126,7 @@ def packets(manifest, output, *, panel=False, english=False):
         raise ValueError("Specify at least two different reviewers.")
     if len(sources) < (1 if panel else 2):
         raise ValueError("No candidates supplied." if panel else "Provide at least two candidates.")
-    reserved = {"reference", "gleichwertig", "unentscheidbar"}
-    if english:
-        reserved.update(("equivalent", "undecidable"))
+    reserved = {"reference", "gleichwertig", "unentscheidbar", *SPECIAL_CHOICES}
     if reserved.intersection(sources):
         raise ValueError("Choose a candidate name that is not reserved.")
     if not criteria or len(set(criteria)) != len(criteria):
@@ -149,18 +151,18 @@ def packets(manifest, output, *, panel=False, english=False):
         if type(minimum) is not int or not 1 <= minimum <= 3:
             raise ValueError("The minimum score must be 1, 2 or 3.")
     inputs = {}
-    secret = {"criteria": criteria, "reviewers": {}, "quellen": {}}
+    secret = {"criteria": criteria, "reviewers": {}, "sources": {}}
     film = "filmframes" in config
     if film:
         if any("region" in rule or "region_vorlage" in rule for rule in settings.values()):
             raise ValueError("Specify the shared crop (filmregion) for each frame in the film panel.")
-        secret["filmproben"] = {}
+        secret["film_samples"] = {}
     if panel:
-        secret["panelregeln"] = settings
+        secret["panel_rules"] = plan_fields({"panelregeln": settings}, "panel", english=True)["panel_rules"]
         profiles = config.get("rollenprofile", {})
         if set(profiles)-set(reviewers) or any(v not in PROFILES for v in profiles.values()):
             raise ValueError("Unknown role profile or role name outside this review round.")
-        secret["rollenprofile"] = {role:profiles.get(role,role if role in PROFILES else None)
+        secret["role_profiles"] = {role:profiles.get(role,role if role in PROFILES else None)
                                   for role in reviewers}
     for key, name in {"reference": config["reference"], **sources}.items():
         path = (root / name).resolve(strict=True)
@@ -168,14 +170,14 @@ def packets(manifest, output, *, panel=False, english=False):
             from filmstreifen import filmstreifen
 
             inputs[key], markers = filmstreifen(path, config["filmframes"], config.get("filmregion", [0,0,1,1]))
-            secret["filmproben"][key] = dict(zeitmarken=markers, region=config.get("filmregion", [0,0,1,1]))
+            secret["film_samples"][key] = dict(timestamps=markers, region=config.get("filmregion", [0,0,1,1]))
             fingerprint = digest(path)
         else:
             raw = path.read_bytes()
             with Image.open(io.BytesIO(raw)) as image:
                 inputs[key] = visible_rgb(image)
             fingerprint = hashlib.sha256(raw).hexdigest()
-        secret["quellen"][key] = {"datei": str(path), "sha256": fingerprint}
+        secret["sources"][key] = {"file": str(path), "sha256": fingerprint}
     if english:
         secret["verdict_file"] = "verdict.json"
     dest = new_path(output)
@@ -204,82 +206,72 @@ def packets(manifest, output, *, panel=False, english=False):
 
 def resolve(folder, output):
     folder = Path(folder)
-    rules = read(folder / "zuordnung-privat.json")
+    # Private mappings and reviewer forms from earlier versions may use German keys and values.
+    rules = plan_fields(read(folder / "zuordnung-privat.json"), "panel_report", english=True)
     english = rules.get("verdict_file") == "verdict.json"
     verdict_name = "verdict.json" if english else "urteil.json"
-    special_choices = {"gleichwertig": "equivalent", "unentscheidbar": "undecidable"}
-    severities = {"gering": "minor", "erheblich": "significant", "kritisch": "critical"}
+    panel = "panel_rules" in rules
     grouped = defaultdict(list)
     for packet, entry in rules["reviewers"].items():
         for file, expected in entry["sha256"].items():
             if digest(folder/packet/file) != expected:
                 raise ValueError("Review image changed after export: " + packet)
-        verdict = read(folder / packet / verdict_name)
+        verdict = plan_fields(read(folder / packet / verdict_name), "verdict", english=True)
         items = verdict["observations"]
         if verdict["reviewer"] != entry["reviewer"] or sorted(x["criterion"] for x in items) != sorted(rules["criteria"]):
             raise ValueError("Reviewer or set of criteria does not match: " + packet)
         for item in items:
             choice, severity = item["preferred"], item["severity"]
-            severity = {"minor":"gering", "significant":"erheblich", "critical":"kritisch"}.get(severity, severity)
-            choice = {"equivalent":"gleichwertig", "undecidable":"unentscheidbar"}.get(choice, choice)
-            if choice not in (*entry["codes"], "gleichwertig", "unentscheidbar"):
+            if choice not in (*entry["codes"], *SPECIAL_CHOICES):
                 raise ValueError("Missing or unknown preferred candidate: " + packet)
-            if not item["evidence"].strip() or severity not in ("gering", "erheblich", "kritisch"):
+            if not item["evidence"].strip() or severity not in SEVERITIES:
                 raise ValueError("Missing evidence or severity: " + packet)
-            if choice in ("gleichwertig", "unentscheidbar"):
-                candidate = special_choices[choice] if english else choice
-            else:
-                candidate = entry["codes"][choice]
-            record = dict(reviewer=entry["reviewer"], preferred=candidate,
-                severity=severities[severity] if english else severity,
+            candidate = choice if choice in SPECIAL_CHOICES else entry["codes"][choice]
+            record = dict(reviewer=entry["reviewer"], preferred=candidate, severity=severity,
                 blocks_preferred=item.get("blocks_preferred",False), evidence=item["evidence"])
-            if "panelregeln" in rules:
-                scores = item["einzelbewertungen"]
+            if panel:
+                scores = item["ratings"]
                 if sorted(row["code"] for row in scores) != sorted(entry["codes"]):
                     raise ValueError("Missing or extra individual rating: " + packet)
-                if any((row["wert"] is not None and (type(row["wert"]) is not int or not 0 <= row["wert"] <= 3))
-                       or not row["beleg"].strip() for row in scores):
+                if any((row["score"] is not None and (type(row["score"]) is not int or not 0 <= row["score"] <= 3))
+                       or not row["evidence"].strip() for row in scores):
                     raise ValueError("Invalid individual rating: " + packet)
-                record["bewertungen"] = {entry["codes"][row["code"]]: {"wert":row["wert"], "beleg":row["beleg"]}
-                                         for row in scores}
-                record["referenzbeschreibung"] = item["referenzbeschreibung"]
+                record["ratings"] = {entry["codes"][row["code"]]: {"score":row["score"], "evidence":row["evidence"]}
+                                     for row in scores}
+                record["reference_description"] = item["reference_description"]
             grouped[item["criterion"]].append(record)
     results = []
     for criterion, items in grouped.items():
         choices = {item["preferred"] for item in items}
-        agreed = len(choices) == 1 and ("undecidable" if english else "unentscheidbar") not in choices
-        state = ("consensus" if english else "Konsens") if agreed else ("recheck" if english else "Nachprüfung")
-        results.append(dict(criterion=criterion, state=state, observations=items))
+        agreed = len(choices) == 1 and "undecidable" not in choices
+        results.append(dict(criterion=criterion, state="consensus" if agreed else "recheck", observations=items))
     stop = any(any(i["blocks_preferred"] for i in r["observations"]) or
-        (r["state"] in ("recheck", "Nachprüfung") and any(i["severity"] in ("significant", "critical", "erheblich", "kritisch") for i in r["observations"]))
+        (r["state"] == "recheck" and any(i["severity"] in ("significant", "critical") for i in r["observations"]))
         for r in results)
     report = {"criteria": results, "stop": stop}
-    if "filmproben" in rules:
-        report["filmproben"] = rules["filmproben"]
-    if "rollenprofile" in rules:
-        report["rollenprofile"] = rules["rollenprofile"]
-    if "quellen" in rules:
-        report["quellen"] = rules["quellen"]
-    if "panelregeln" in rules:
+    for key in ("film_samples", "role_profiles", "sources"):
+        if key in rules:
+            report[key] = rules[key]
+    if panel:
         candidates = {}
         for candidate in next(iter(rules["reviewers"].values()))["codes"].values():
             verdicts = {}
             for name, observations in grouped.items():
-                minimum = rules["panelregeln"].get(name, {}).get("minimum", 3)
-                values = [row["bewertungen"][candidate]["wert"] for row in observations]
+                minimum = rules["panel_rules"].get(name, {}).get("minimum", 3)
+                values = [row["ratings"][candidate]["score"] for row in observations]
                 if all(v is not None and v >= minimum for v in values):
-                    status = "erfüllt"
+                    status = "passed"
                 elif all(v is not None and v < minimum for v in values):
-                    status = "verfehlt"
+                    status = "failed"
                 else:
-                    status = "Nachprüfung"
-                verdicts[name] = dict(status=status, minimum=minimum, werte=values)
+                    status = "recheck"
+                verdicts[name] = dict(status=status, minimum=minimum, scores=values)
             states = {v["status"] for v in verdicts.values()}
-            status = "verfehlt" if "verfehlt" in states else "Nachprüfung" if "Nachprüfung" in states else "erfüllt"
-            candidates[candidate] = dict(status=status, kriterien=verdicts)
-        report["kandidaten"] = candidates
-        report["panelregeln"] = rules["panelregeln"]
-        report["stop"] |= not any(row["status"] == "erfüllt" for row in candidates.values())
+            status = "failed" if "failed" in states else "recheck" if "recheck" in states else "passed"
+            candidates[candidate] = dict(status=status, criteria=verdicts)
+        report["candidates"] = candidates
+        report["panel_rules"] = rules["panel_rules"]
+        report["stop"] |= not any(row["status"] == "passed" for row in candidates.values())
     save(new_path(output), report)
 
 
@@ -328,13 +320,13 @@ def views(manifest, output):
         raise ValueError("Provide nonempty, distinct views.")
     rows = []
     for entry in entries:
-        row = dict(name=entry["name"], state="Sichtvergleich", observations=entry["observations"])
+        row = dict(name=entry["name"], state="visual_comparison", observations=entry["observations"])
         for key in ("photo","render"):
             p = (root/entry[key]).resolve(strict=True)
             with Image.open(p) as img:
                 row[key] = dict(file=p.name, size=list(ImageOps.exif_transpose(img).size), sha256=digest(p))
         if proof:
-            row["rendernachweis"] = proof.verify(root / entry["render"], entry, row["render"]["sha256"])
+            row["render_record"] = proof.verify(root / entry["render"], entry, row["render"]["sha256"])
         elif "required_parts" in entry or "excluded_parts" in entry:
             raise ValueError(f"{entry['render']}: Set model in the register to check variants.")
         if row["photo"]["sha256"] == row["render"]["sha256"]:
@@ -347,9 +339,9 @@ def views(manifest, output):
             for key, field in (("photo","foto_sha256"), ("render","render_sha256")):
                 if field in camera and camera[field] != row[key]["sha256"]:
                     raise ValueError(f"{key}: Camera registration checksum does not match the file.")
-                binding[key] = "SHA-256 geprüft" if field in camera else "Altnachweis ohne Prüfsumme"
-            row["kameranachweis"] = binding
-            row["kamera_kontrollgrenze_bestanden"] = camera.get("abnahme", {}).get("bestanden")
+                binding[key] = "sha256_verified" if field in camera else "legacy_without_checksum"
+            row["camera_evidence"] = binding
+            row["camera_check_limit_passed"] = camera.get("abnahme", {}).get("bestanden")
             if row["render"]["size"] != camera["bildgroesse"]:
                 raise ValueError("The calibrated projection and render have different dimensions.")
             checks = [p for p in camera["points"] if p["role"] == "check"]
@@ -364,19 +356,19 @@ def views(manifest, output):
                 raise ValueError("The RMS limit must be finite and nonnegative.")
             row.update(rms_px=rms,limit_px=limit,held_out=len(checks),worst=checks[errors.index(max(errors))]["name"],
                        max_px=max(errors), focal_at_search_limit=camera["brennweite_an_suchgrenze"],
-                       state="innerhalb Pixelgrenze" if rms <= limit else "Pixelgrenze überschritten")
+                       state="within_pixel_limit" if rms <= limit else "pixel_limit_exceeded")
         rows.append(row)
     missing = [view for view in required if view not in names]
     selected = [row for row in rows if row["name"] in required]
-    within_limit = not missing and all(row["state"] == "innerhalb Pixelgrenze" for row in selected)
-    verified = not missing and all(row.get("kameranachweis") == {"photo":"SHA-256 geprüft", "render":"SHA-256 geprüft"}
+    within_limit = not missing and all(row["state"] == "within_pixel_limit" for row in selected)
+    verified = not missing and all(row.get("camera_evidence") == {"photo":"sha256_verified", "render":"sha256_verified"}
                                    for row in selected)
     conflicts = config.get("conflicts", [])
     passed = within_limit and verified and not conflicts and all(
-        row.get("kamera_kontrollgrenze_bestanden") is not False for row in selected)
+        row.get("camera_check_limit_passed") is not False for row in selected)
     save(new_path(output), dict(views=rows, missing=missing, conflicts=conflicts,
          coverage_complete=not missing, all_required_within_pixel_limit=within_limit,
-         all_required_camera_sources_verified=verified, verbindlich_bestanden=passed))
+         all_required_camera_sources_verified=verified, binding_passed=passed))
     return passed
 
 

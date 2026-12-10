@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -56,9 +57,9 @@ class FilmjournalTest(unittest.TestCase):
             "--entscheidung", "Use white", "--beleg", source.name,
         )
         delivery = self.handoff(source.name, "--format", "quer")
-        self.assertEqual(delivery["dateien"][0]["groesse"], [24, 18])
-        self.assertEqual(delivery["dateien"][0]["sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
-        self.assertEqual(delivery["pruefung"], "dateipruefung")
+        self.assertEqual(delivery["files"][0]["size"], [24, 18])
+        self.assertEqual(delivery["files"][0]["sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
+        self.assertEqual(delivery["check"], "file_check")
 
         gps = Image.Exif()
         gps[34853] = {1: "N"}
@@ -70,6 +71,24 @@ class FilmjournalTest(unittest.TestCase):
         (self.root / "damaged.png").write_bytes(damaged)
         self.handoff("damaged.png", error="Invalid image")
         self.assertEqual(self.journal("stand").count(" uebergabe "), 1)
+
+    def test_handoff_reads_rounds_recorded_with_german_keys(self):
+        source = self.root / "source.png"
+        Image.new("RGB", (24, 18), "white").save(source)
+        self.journal("start", "--goal", "Readable shape")
+        legacy = dict(frage="Shape?", variante="White", befund="Visible", entscheidung="Use white",
+                      offen="Edge still soft", feedback="",
+                      belege=[dict(datei=source.name, sha256=hashlib.sha256(source.read_bytes()).hexdigest())])
+        with sqlite3.connect(self.root / "film.db") as db:
+            db.execute("insert into events(time,action,payload) values('2026-01-01','runde',?)",
+                       (json.dumps(legacy),))
+        self.handoff(source.name, error="Describe how the open findings were addressed")
+        delivery = self.handoff(source.name, "--remaining-issues", "Accepted the soft edge")
+        self.assertEqual(delivery["privacy"], "confirmed_by_person")
+        self.assertEqual(delivery["image_format"], "any")
+        self.assertEqual(delivery["remaining_issues"], "Accepted the soft edge")
+        Image.new("RGB", (24, 18), "black").save(source)
+        self.handoff(source.name, "--remaining-issues", "x", error="Review evidence changed: source.png")
 
     def accept_white(self, source):
         Image.new("RGB", (24, 24), "white").save(self.root / source)
@@ -88,13 +107,13 @@ class FilmjournalTest(unittest.TestCase):
 
         for file in ("white.jpg", "copy.jpg"):
             delivery = self.handoff(file, "--format", "quadrat")
-            self.assertEqual(delivery["pruefung"], "belegte_quellen")
-            self.assertEqual(delivery["dateien"][0]["bildquellen"][0]["shot"], "shape")
+            self.assertEqual(delivery["check"], "verified_sources")
+            self.assertEqual(delivery["files"][0]["image_sources"][0]["shot"], "shape")
 
         self.handoff("black.jpg", error="does not match an accepted source image")
         self.assertEqual(self.journal("stand").count(" uebergabe "), 2)
         technical = self.handoff("black.jpg", "--nur-dateipruefung")
-        self.assertEqual(technical["pruefung"], "dateipruefung")
+        self.assertEqual(technical["check"], "file_check")
         self.assertNotIn("keeper", technical)
 
     @unittest.skipUnless(os.environ.get("LOKALSTUDIO_FFMPEG") or shutil.which("ffmpeg"), "FFmpeg needed")
@@ -118,12 +137,12 @@ class FilmjournalTest(unittest.TestCase):
         report = self.root / "reviewed.mp4.schnitt.json"
         self.assertTrue(report.is_file())
         delivery = self.handoff("reviewed.mp4")
-        self.assertEqual(delivery["pruefung"], "belegte_quellen")
-        movie = delivery["dateien"][0]
-        self.assertTrue(movie["medien"]["ton"])
-        self.assertEqual(movie["bildquellen"][0]["shot"], "shape")
-        self.assertEqual(movie["bildquellen"][0]["exportframe"], 1)
-        self.assertEqual(movie["schnittbericht"]["sha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+        self.assertEqual(delivery["check"], "verified_sources")
+        movie = delivery["files"][0]
+        self.assertTrue(movie["media"]["audio"])
+        self.assertEqual(movie["image_sources"][0]["shot"], "shape")
+        self.assertEqual(movie["image_sources"][0]["export_frame"], 1)
+        self.assertEqual(movie["cut_report"]["sha256"], hashlib.sha256(report.read_bytes()).hexdigest())
 
         cut("mixed.mp4", (1, 2), (2, 2))
         self.handoff("mixed.mp4", error="cut segment 2 has no accepted source image")
@@ -136,8 +155,8 @@ class FilmjournalTest(unittest.TestCase):
         self.handoff("reviewed.mp4", error="export checksum")
         self.assertEqual(self.journal("stand").count(" uebergabe "), 1)
         technical = self.handoff("mixed.mp4", "--nur-dateipruefung")
-        self.assertEqual(technical["pruefung"], "dateipruefung")
-        self.assertNotIn("bildquellen", technical["dateien"][0])
+        self.assertEqual(technical["check"], "file_check")
+        self.assertNotIn("image_sources", technical["files"][0])
 
 
 if __name__ == "__main__":

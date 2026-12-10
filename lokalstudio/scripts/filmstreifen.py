@@ -89,9 +89,9 @@ def filmstreifen(path, frames, region):
         evidence.append(
             {
                 "frame": frame,
-                "zeit_s": pts,
-                "grauwert": round(ImageStat.Stat(thumb.convert("L")).mean[0], 2),
-                "rgb_aenderung": None if delta is None else round(delta, 2),
+                "time_s": pts,
+                "grayscale": round(ImageStat.Stat(thumb.convert("L")).mean[0], 2),
+                "rgb_change": None if delta is None else round(delta, 2),
             }
         )
     return sheet, evidence
