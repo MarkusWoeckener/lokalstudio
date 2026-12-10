@@ -9,9 +9,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from changelog import changelog
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDES = {"README.md", "TOOLS.md", "USER-GUIDE.md",
-          "INSTALLATION.md", "INSTALL.md", "INSTALLATIONSPROMPT.txt", "INSTALL-PROMPT.txt",
-          "installieren.py", "install.py"}
+GUIDES = {"README.md", "TOOLS.md", "USER-GUIDE.md", "INSTALL.md", "INSTALL-PROMPT.txt",
+          "install.py", "installieren.py"}
 
 
 def main():

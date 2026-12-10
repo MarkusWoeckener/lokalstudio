@@ -20,7 +20,7 @@ For more tasks, examples and optional dependencies, see the [tool guide](TOOLS.m
 
 ## For AI agents
 
-The entry point is `lokalstudio/SKILL.md`. For automatic discovery, install into your agent’s skill directory using `install.py --destination <directory>/lokalstudio`. If your agent loads instructions by path, point it to the installed `SKILL.md`. Run the specialist examples from the user’s project folder with `$skill` pointing to the installation. Use a new project subfolder for results. Verify the requested output, for example by reading the PNG or comparing the measured dimensions with the target. Get the desktop user's consent before opening interactive windows or running input tests. [Skill index and setup](lokalstudio/SKILL.md)
+The entry point is `lokalstudio/SKILL.md`. For automatic discovery, install into your agent’s skill directory using `install.py --target <directory>/lokalstudio`. If your agent loads instructions by path, point it to the installed `SKILL.md`. Run the specialist examples from the user’s project folder with `$skill` pointing to the installation. Use a new project subfolder for results. Verify the requested output, for example by reading the PNG or comparing the measured dimensions with the target. Get the desktop user's consent before opening interactive windows or running input tests. [Skill index and setup](lokalstudio/SKILL.md)
 
 ## Development and releases
 
