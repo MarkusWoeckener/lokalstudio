@@ -39,7 +39,7 @@ if render.use_border or render.use_multiview:
 
 # Use an object-index shader for both the target and all opaque occluders.
 # Never save the scene being measured.
-mat = bpy.data.materials.new("Lokalstudio Kontur")
+mat = bpy.data.materials.new("Lokalstudio outline")
 mat.use_nodes = True
 nodes = mat.node_tree.nodes
 nodes.clear()

@@ -23,7 +23,7 @@ LEGACY = {
     "Measuring rod": ("Messstab",), "Open sea": ("Offene See",), "Palm": ("Handfläche",), "Panel": ("Paneel",),
     "Photo camera": ("Fotokamera",), "Pillar": ("Pfeiler",), "Pivot": ("Drehpunkt",),
     "Pleated skirt": ("Faltenrock",), "Reactor core": ("Reaktorkern",), "Rear sample": ("Hintere Probe",),
-    "Rim light": ("Konturlicht", "Kontur"), "Rod grip": ("Stabgriff",), "Scale reference stone": ("Größenreferenz Stein",),
+    "Rim light": ("Konturlicht", "Kontur"), "Sample": ("Probe",), "Rod grip": ("Stabgriff",), "Scale reference stone": ("Größenreferenz Stein",),
     "Service platform": ("Serviceplattform",), "Shelf": ("Ablage",), "Shell segment": ("Schalensegment",),
     "Skylight": ("Himmelslicht",), "Spool": ("Spule",), "Spray crests": ("Gischtkämme",),
     "Table leg": ("Tischbein",), "Test chart": ("Prüftafel",), "Test field": ("Prüffeld",),
@@ -55,7 +55,7 @@ def _parts(name, english):
 
 def spellings(name):
     """Return name, then its other known spellings. A numbered or .001 suffix and glob characters stay."""
-    stem = max((s for s in _GROUPS if name == s or name.startswith(s) and name[len(s)] in " ._*?["),
+    stem = max((s for s in _GROUPS if name == s or name.startswith(s) and name[len(s)] in " ._*?[-"),
                key=len, default=None)
     forms = [name] if stem is None else [name, *(s + name[len(stem):] for s in _GROUPS[stem] if s != stem)]
     result = []

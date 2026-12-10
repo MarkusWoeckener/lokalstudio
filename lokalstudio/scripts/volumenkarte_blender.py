@@ -48,7 +48,7 @@ s.collection.objects.link(o)
 uv = me.uv_layers.new()
 for d, pos in zip(uv.data, [(0, 0), (1, 0), (1, 1), (0, 1)]):
     d.uv = pos
-m = bpy.data.materials.new("Gebackene Atmosphäre")
+m = bpy.data.materials.new("Baked atmosphere")
 m.use_nodes = True
 n = m.node_tree.nodes
 l = m.node_tree.links

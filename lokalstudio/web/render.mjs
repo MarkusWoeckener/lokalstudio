@@ -44,11 +44,11 @@ function hashFile(name){
 }
 for(const file of ["index.html","scene.js","world.js","studio-model.js","interior.js","focus.js","floor-indirect.png","render.mjs","vendor/three.module.min.js","vendor/three.core.min.js","vendor/loaders/GLTFLoader.js","vendor/utils/BufferGeometryUtils.js"])hashFile(file);
 if(scene==="interior" || scene==="workshop" || scene==="plan"){
-  for(const file of ["bauteile.js","kontakt-ao.js","werkstoffe.js"])hashFile(file);
+  for(const file of ["bauteile.js","kontakt-ao.js","materials.js"])hashFile(file);
 }
 if(scene==="workshop" || scene==="plan"){
   if(layoutFile)sourceHash.update(fs.readFileSync(layoutFile));else hashFile("werkstatt.json");
-  hashFile("werkstoffe.json");for(const file of fs.readdirSync(path.join(root,"werkstoffkarten")).sort())hashFile("werkstoffkarten/"+file);
+  hashFile("materials.json");for(const file of fs.readdirSync(path.join(root,"material-maps")).sort())hashFile("material-maps/"+file);
 }
 if(scene==="interior"&&values.light!=="live")for(const file of fs.readdirSync(path.join(root,"lightmaps")).sort())hashFile("lightmaps/"+file);
 const params={optics:Object.fromEntries(opticalKeys.filter(k=>values[k]).map(k=>[k,values[k]])),model:model?hash(fs.readFileSync(model)):null,source:sourceHash.digest("hex"),shot,fps,samples,shutter,aperture,

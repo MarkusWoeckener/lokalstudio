@@ -102,7 +102,7 @@ def main():
         for level in range(3):
             block(f"Pillar {side} course {level+1}", (side * 1.455, 0, (level + 0.5) * 0.45),
                   (0.41, 0.84, 0.442), stones[level])
-    ground = surface("Boden", (0.23, 0.17, 0.12), 0.85, 120)
+    ground = surface("Ground", (0.23, 0.17, 0.12), 0.85, 120)
     block("Ground", (0, 0, -0.11), (60, 60, 0.20), ground)
     for i in range(5):
         block(f"Background {i+1}", (-5 + i * 2.5, 5 + i * 0.6, 0.6),
@@ -112,7 +112,7 @@ def main():
         volume = bpy.context.object
         volume.name = "Bounded haze"
         volume.scale = (9, 10, 4)
-        fog = bpy.data.materials.new("Dunst")
+        fog = bpy.data.materials.new("Haze")
         fog.use_nodes = True
         fog.node_tree.nodes.remove(fog.node_tree.nodes.get("Principled BSDF"))
         scatter = fog.node_tree.nodes.new("ShaderNodeVolumeScatter")

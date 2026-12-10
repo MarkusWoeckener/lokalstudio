@@ -1,5 +1,5 @@
 import * as T from "three";
-import {makeMaterials} from "./werkstoffe.js";
+import {makeMaterials} from "./materials.js";
 import {bakeContactAO} from "./kontakt-ao.js";
 import {environmentMap} from "./world.js";
 
@@ -73,7 +73,7 @@ function count(v,defaultValue){
 }
 function sewPlant(group,p,materials){
   const h=length(p.height,.84), n=count(p.leaves,11), radius=.19*h;
-  const pot=materials[p.pot_material??"keramik"], foliage=materials[p.material??"laub"];
+  const pot=materials[p.pot_material??"ceramic"], foliage=materials[p.material??"foliage"];
   mesh(group,new T.CylinderGeometry(radius,radius*.69,h*.28,28),pot,0,h*.14,0);
   const path=p.path?pathCurve(p.path):null;
   let prev=path?path.getPoint(0):new T.Vector3(0,h*.28,0);
@@ -95,8 +95,8 @@ function sewPlant(group,p,materials){
   }
 }
 
-const defaults={boden:"kalkstein",block:"eiche",tisch:"nussbaum",hocker:"eiche",regal:"nussbaum",buch:"leinen",
-  krug:"keramik",stoffbahn:"leinen",decke:"wolle",beutel:"leinen",kabel:"lackeisen",baum:"laub",pflanze:"laub",ranke:"laub",kugel:"bronze"};
+const defaults={boden:"limestone",block:"oak",tisch:"walnut",hocker:"oak",regal:"walnut",buch:"linen",
+  krug:"ceramic",stoffbahn:"linen",decke:"wool",beutel:"linen",kabel:"painted_iron",baum:"foliage",pflanze:"foliage",ranke:"foliage",kugel:"bronze"};
 
 export function makePart(part,materials){
   return buildPart(canonicalFields(part,partFields),materials);
@@ -163,7 +163,7 @@ function buildPart(p,materials){
       break;
     }
     case "baum":{
-      const trunk=materials[p.trunk_material??"nussbaum"], up=new T.Vector3(0,1,0);
+      const trunk=materials[p.trunk_material??"walnut"], up=new T.Vector3(0,1,0);
       mesh(group,new T.CylinderGeometry(.025*h,.066*h,.70*h,12),trunk,0,.35*h,0);
       const g=leafGeometry(p.leaf_shape);
       for(let j=0;j<count(p.branches,11);j++){
@@ -189,7 +189,7 @@ export function buildParts(scene,plan,options){
 }
 async function buildLayout(scene,plan,{ao=true,omitted=[]}={}){
   if(!Array.isArray(plan.parts)||!plan.parts.length)throw Error("Add at least one component to parts in the building plan.");
-  const names=plan.parts.flatMap(p=>[p.material??defaults[p.type],...(["ranke","pflanze"].includes(p.type)?[p.pot_material??"keramik"]:[]),...(p.type==="baum"?[p.trunk_material??"nussbaum"]:[])]);
+  const names=plan.parts.flatMap(p=>[p.material??defaults[p.type],...(["ranke","pflanze"].includes(p.type)?[p.pot_material??"ceramic"]:[]),...(p.type==="baum"?[p.trunk_material??"walnut"]:[])]);
   const materials=await makeMaterials(names), groups=Object.create(null),meshes=[],receivers=[];
   for(const p of plan.parts){
     if(typeof p.name!=="string"||!p.name.trim()||Object.hasOwn(groups,p.name))throw Error("Give each component a unique name.");

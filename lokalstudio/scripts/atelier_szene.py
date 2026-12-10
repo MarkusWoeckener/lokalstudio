@@ -139,7 +139,7 @@ def light(name, pos, target, power, color, size, kind="AREA"):
 
 
 def volume():
-    m = bpy.data.materials.new("Gas | leuchtende Dichte")
+    m = bpy.data.materials.new("Gas | glowing density")
     m.use_nodes = True
     nt = m.node_tree
     output = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
@@ -304,12 +304,12 @@ def stages():
     s.frame_start = 1
     s.frame_end = 48
     metal = wear(surface("Bronze", (0.57, 0.255, 0.072), 0.8), 45, 0.008)
-    slate = wear(surface("Gestein", (0.17, 0.21, 0.25)), 4, 0.035)
-    leaf = wear(surface("Laub", (0.065, 0.24, 0.047), rough=0.67), 19, 0.008)
-    wood = wear(surface("Holz", (0.32, 0.14, 0.055)), 14, 0.009)
-    water = surface("Wasser", (0.035, 0.19, 0.26), 0.22, 0.16, transmission=0.28)
-    glow = surface("Leuchtfuge", (0.98, 0.42, 0.09), rough=0.35, emission=3)
-    fabric = wear(surface("Gewebe", (0.35, 0.12, 0.07), rough=0.79), 180, 0.003)
+    slate = wear(surface("Rock", (0.17, 0.21, 0.25)), 4, 0.035)
+    leaf = wear(surface("Foliage", (0.065, 0.24, 0.047), rough=0.67), 19, 0.008)
+    wood = wear(surface("Wood", (0.32, 0.14, 0.055)), 14, 0.009)
+    water = surface("Water", (0.035, 0.19, 0.26), 0.22, 0.16, transmission=0.28)
+    glow = surface("Glowing seam", (0.98, 0.42, 0.09), rough=0.35, emission=3)
+    fabric = wear(surface("Fabric", (0.35, 0.12, 0.07), rough=0.79), 180, 0.003)
     if look not in ("orbital", "meer", "makro", "optikvergleich"):
         block("Ground", (0, 2, -0.10), (150, 150, 0.2), leaf if look in ("wald", "wiese") else slate)
     if look == "nacht":
@@ -325,7 +325,7 @@ def stages():
             "Rear sample",
             (0.65, 0.7, 1.03),
             0.36,
-            surface("Glas", (0.83, 0.94, 0.99), 0.0, 0.10, transmission=0.94),
+            surface("Glass", (0.83, 0.94, 0.99), 0.0, 0.10, transmission=0.94),
         )
         for i in range(7):
             block("Window mullion", (-2.1, 0.05 + i * 0.38, 2.0), (0.10, 0.055, 2.0), wood)
@@ -351,7 +351,7 @@ def stages():
                 (1.3, 0.75, 0.62),
             )
     if look == "meer":
-        ocean(water, surface("Schaum", (0.88, 0.92, 0.94), rough=0.67))
+        ocean(water, surface("Foam", (0.88, 0.92, 0.94), rough=0.67))
         for i in range(5):
             ball("Cliff", (i * 0.7 - 2, 1 + i * 0.35, 0.08), 0.8, slate, (0.7, 0.85, 1.1 - i * 0.12))
         bolt = light("Lightning", (2, 2, 5), (0, 2, 0), 0, (0.67, 0.79, 1), 4)
@@ -443,8 +443,8 @@ def stages():
         dof = camera.data.dof
         dof.use_dof = True
         dof.aperture_fstop = 1.4
-        white = surface("Makro Weiß", (0.9, 0.9, 0.9), emission=1)
-        black = surface("Makro Schwarz", (0.004, 0.004, 0.004))
+        white = surface("Macro white", (0.9, 0.9, 0.9), emission=1)
+        black = surface("Macro black", (0.004, 0.004, 0.004))
         for idx, (distance, lateral) in enumerate(((0.4, -0.068), (0.54, 0.094))):
             block("Test field", (lateral, distance, 0), (0.116, 0.004, 0.095), black)
             for j in range(11):
@@ -466,7 +466,7 @@ def stages():
         camera.data.sensor_width = 36
         camera.data.dof.use_dof = True
         camera.data.dof.aperture_fstop = 1.8
-        chart = bpy.data.materials.new("Schachbrett")
+        chart = bpy.data.materials.new("Checkerboard")
         chart.use_nodes = True
         nt = chart.node_tree
         coords = nt.nodes.new("ShaderNodeTexCoord")

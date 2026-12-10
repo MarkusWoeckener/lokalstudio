@@ -9,12 +9,13 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
 from look import load_material_asset
+from material_library import canonical
 
 action, dest, library, *extra = sys.argv[sys.argv.index("--") + 1 :]
 out, library = Path(dest), Path(library)
-palette = json.loads((library / "werkstoffe.json").read_text("utf8"))
+palette = json.loads((library / "materials.json").read_text("utf8"))
 cache = {}
-if action == "muster":
+if action == "sample":
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -22,7 +23,7 @@ def material(name):
     if name in cache:
         return cache[name]
     spec = palette[name]
-    if action == "zuweisen" and spec.get("blender_asset"):
+    if action == "assign" and spec.get("blender_asset"):
         cache[name] = load_material_asset(name)
         return cache[name]
     mat = bpy.data.materials.new("Lokalstudio · " + name)
@@ -34,13 +35,13 @@ def material(name):
 
     def texture(suffix, srgb):
         node = nodes.new("ShaderNodeTexImage")
-        image = bpy.data.images.load(str(library / "werkstoffkarten" / f"{name}-{suffix}.png"))
+        image = bpy.data.images.load(str(library / "material-maps" / f"{name}-{suffix}.png"))
         image.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
         image.pack()
         node.image = image
         return node.outputs["Color"]
 
-    link(texture("farbe", True), bs.inputs["Base Color"])
+    link(texture("color", True), bs.inputs["Base Color"])
     channels = nodes.new("ShaderNodeSeparateColor")
     link(texture("orm", False), channels.inputs["Color"])
     for channel, socket in (("Green", "Roughness"), ("Blue", "Metallic")):
@@ -49,17 +50,17 @@ def material(name):
     link(texture("normal", False), normal.inputs["Color"])
     link(normal.outputs["Normal"], bs.inputs["Normal"])
     bs.inputs["IOR"].default_value = spec.get("ior", 1.5)
-    bs.inputs["Coat Weight"].default_value = spec.get("klarlack", 0)
+    bs.inputs["Coat Weight"].default_value = spec.get("clearcoat", 0)
     bs.inputs["Transmission Weight"].default_value = spec.get("transmission", 0)
     if spec.get("emission"):
-        link(texture("licht", True), bs.inputs["Emission Color"])
+        link(texture("emission", True), bs.inputs["Emission Color"])
         bs.inputs["Emission Strength"].default_value = spec["emission"]
     cache[name] = mat
     return mat
 
 
 s = bpy.context.scene
-if action == "muster":
+if action == "sample":
     rows = (len(palette) + 5) // 6
     native_samples = []
     for i, name in enumerate(palette):
@@ -72,14 +73,14 @@ if action == "muster":
         mesh.data.materials.append(material(name))
         if palette[name].get("blender_asset"):
             native_samples.append((mesh, name))
-    bpy.ops.export_scene.gltf(filepath=str(out / "werkstoffe.glb"), export_format="GLB")
+    bpy.ops.export_scene.gltf(filepath=str(out / "materials.glb"), export_format="GLB")
     for mesh, name in native_samples:
         portable = cache[name]
         portable.name += " · PBR"
         cache[name] = load_material_asset(name)
         mesh.data.materials[0] = cache[name]
         bpy.data.materials.remove(portable)
-    s.world = bpy.data.worlds.new("Studiolicht")
+    s.world = bpy.data.worlds.new("Studio light")
     s.world.use_nodes = True
     bg = s.world.node_tree.nodes.get("Background")
     bg.inputs[0].default_value = (0.40, 0.40, 0.40, 1)
@@ -99,9 +100,9 @@ if action == "muster":
     s.render.resolution_x = 660
     s.render.resolution_y = max(350, round(rows * 1.12 * 660 / 7) + 28)
     s.render.resolution_percentage = 100
-    s.render.filepath = "//werkstoffe.png"
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "werkstoffe.blend"), compress=True)
-    s.render.filepath = str(out / "werkstoffe.png")
+    s.render.filepath = "//materials.png"
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "materials.blend"), compress=True)
+    s.render.filepath = str(out / "materials.png")
     bpy.ops.render.render(write_still=True)
 else:
     plan = plan_fields(json.loads(Path(extra[0]).read_text("utf-8-sig")), 'material')
@@ -113,8 +114,9 @@ else:
         slot = row.get("slot", 0)
         if not obj or obj.type != "MESH":
             raise ValueError("Missing mesh: " + row["objekt"])
+        row["material"] = canonical(row["material"], palette)
         spec = palette[row["material"]]
-        if not obj.data.uv_layers.active and (spec.get("braucht_uv") or not spec.get("blender_asset")):
+        if not obj.data.uv_layers.active and (spec.get("needs_uv") or not spec.get("blender_asset")):
             raise ValueError("Missing UV map: " + obj.name)
         if not isinstance(slot, int) or slot < 0 or slot >= max(1, len(obj.material_slots)):
             raise ValueError("Invalid material slot")
@@ -130,13 +132,13 @@ else:
             obj.material_slots[slot].link = "OBJECT"
             obj.material_slots[slot].material = mat
     bpy.ops.file.make_paths_absolute()
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "szene.blend"), compress=True)
-(out / "materialien.json").write_text(
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "scene.blend"), compress=True)
+(out / "report.json").write_text(
     json.dumps(
         dict(
-            materialien=list(cache),
-            zugewiesen=plan if action == "zuweisen" else [],
-            gepackte_karten=sum(len(i.packed_files) for i in bpy.data.images),
+            materials=list(cache),
+            assigned=plan if action == "assign" else [],
+            packed_maps=sum(len(i.packed_files) for i in bpy.data.images),
         ),
         ensure_ascii=False,
         indent=2,

@@ -1,0 +1,957 @@
+{
+  "oak": {
+    "color": "A78658",
+    "pattern": "wood",
+    "metallic": 0,
+    "roughness": 0.62,
+    "aliases": ["eiche"]
+  },
+  "walnut": {
+    "color": "61432F",
+    "pattern": "wood",
+    "metallic": 0,
+    "roughness": 0.46,
+    "aliases": ["nussbaum"]
+  },
+  "brass": {
+    "color": "BD955B",
+    "pattern": "metal",
+    "metallic": 0.91,
+    "roughness": 0.36,
+    "aliases": ["messing"]
+  },
+  "steel": {
+    "color": "AAB6BE",
+    "pattern": "metal",
+    "metallic": 0.95,
+    "roughness": 0.3,
+    "aliases": ["stahl"]
+  },
+  "bronze": {
+    "color": "86562D",
+    "pattern": "metal",
+    "metallic": 0.86,
+    "roughness": 0.52
+  },
+  "painted_iron": {
+    "color": "384852",
+    "pattern": "lacquer",
+    "metallic": 0.65,
+    "roughness": 0.34,
+    "clearcoat": 0.65,
+    "aliases": ["lackeisen"]
+  },
+  "limestone": {
+    "color": "C6B797",
+    "pattern": "stone",
+    "metallic": 0,
+    "roughness": 0.87,
+    "aliases": ["kalkstein"]
+  },
+  "basalt": {
+    "color": "575B61",
+    "pattern": "stone",
+    "metallic": 0,
+    "roughness": 0.78
+  },
+  "regolith": {
+    "color": "81766C",
+    "pattern": "crater",
+    "metallic": 0,
+    "roughness": 0.96
+  },
+  "linen": {
+    "color": "C5AE88",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.9,
+    "aliases": ["leinen"]
+  },
+  "wool": {
+    "color": "5D8175",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.95,
+    "aliases": ["wolle"]
+  },
+  "foliage": {
+    "color": "527342",
+    "pattern": "leaf",
+    "metallic": 0,
+    "roughness": 0.62,
+    "aliases": ["laub"]
+  },
+  "ceramic": {
+    "color": "47717A",
+    "pattern": "glaze",
+    "metallic": 0,
+    "roughness": 0.27,
+    "clearcoat": 0.9,
+    "aliases": ["keramik"]
+  },
+  "glass": {
+    "color": "D2ECEF",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.075,
+    "transmission": 1,
+    "ior": 1.5,
+    "aliases": ["glas"]
+  },
+  "water": {
+    "color": "7FBDC5",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.1,
+    "transmission": 0.85,
+    "ior": 1.333,
+    "aliases": ["wasser"]
+  },
+  "glowing_seam": {
+    "color": "E7B073",
+    "pattern": "seam",
+    "metallic": 0.42,
+    "roughness": 0.42,
+    "emission": 2.4,
+    "aliases": ["leuchtfuge"]
+  },
+  "window_band": {
+    "color": "ADBDC8",
+    "pattern": "window",
+    "metallic": 0.64,
+    "roughness": 0.36,
+    "emission": 1.6,
+    "aliases": ["fensterband"]
+  },
+  "engraving": {
+    "color": "B79B78",
+    "pattern": "engraving",
+    "metallic": 0.72,
+    "roughness": 0.5,
+    "aliases": ["gravur"]
+  },
+  "alabaster": {
+    "color": "F0E9D8",
+    "pattern": "alabaster",
+    "metallic": 0,
+    "roughness": 0.32,
+    "ior": 1.53,
+    "blender_asset": true
+  },
+  "rose_granite": {
+    "color": "91624E",
+    "pattern": "rose_granite",
+    "metallic": 0,
+    "roughness": 0.647,
+    "ior": 1.54,
+    "blender_asset": true,
+    "aliases": ["rosengranit"]
+  },
+  "quartzite": {
+    "color": "B28C62",
+    "pattern": "quartzite",
+    "metallic": 0,
+    "roughness": 0.393,
+    "ior": 1.54,
+    "blender_asset": true,
+    "aliases": ["quarzit"]
+  },
+  "wall_plaster": {
+    "color": "C3B8A3",
+    "pattern": "wall_plaster",
+    "metallic": 0,
+    "roughness": 0.832,
+    "ior": 1.54,
+    "blender_asset": true,
+    "aliases": ["wandputz"]
+  },
+  "sandstone": {
+    "color": "CEA173",
+    "pattern": "sandstone",
+    "metallic": 0,
+    "roughness": 1.0,
+    "ior": 1.54,
+    "blender_asset": true,
+    "aliases": ["sandstein"]
+  },
+  "pigment_layer": {
+    "color": "B47344",
+    "pattern": "pigment_layer",
+    "metallic": 0,
+    "roughness": 0.802,
+    "ior": 1.54,
+    "blender_asset": true,
+    "aliases": ["pigmentfassung"]
+  },
+  "obsidian": {
+    "color": "0E0C0D",
+    "pattern": "obsidian",
+    "metallic": 0,
+    "roughness": 0.137,
+    "ior": 1.49,
+    "blender_asset": true,
+    "transmission": 0.0
+  },
+  "rock_crystal": {
+    "color": "FBFBFE",
+    "pattern": "rock_crystal",
+    "metallic": 0,
+    "roughness": 0.061,
+    "ior": 1.55,
+    "blender_asset": true,
+    "transmission": 1.0,
+    "aliases": ["bergkristall"]
+  },
+  "gesso": {
+    "color": "DACEB2",
+    "pattern": "gesso",
+    "metallic": 0,
+    "roughness": 0.71,
+    "ior": 1.52,
+    "blender_asset": true,
+    "transmission": 0.0
+  },
+  "skin": {
+    "color": "C38D6D",
+    "pattern": "skin",
+    "metallic": 0,
+    "roughness": 0.49,
+    "ior": 1.42,
+    "blender_asset": true,
+    "aliases": ["haut"]
+  },
+  "eye": {
+    "color": "CDBDA9",
+    "pattern": "eye",
+    "metallic": 0,
+    "roughness": 0.4,
+    "ior": 1.38,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["auge"]
+  },
+  "hair": {
+    "color": "61452F",
+    "pattern": "hair",
+    "metallic": 0,
+    "roughness": 0.42,
+    "ior": 1.55,
+    "blender_asset": true,
+    "aliases": ["haar"]
+  },
+  "gold_leaf": {
+    "color": "D7AB58",
+    "pattern": "metal",
+    "metallic": 1,
+    "roughness": 0.4,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["goldblatt"]
+  },
+  "black_resin": {
+    "color": "181717",
+    "pattern": "lacquer",
+    "metallic": 0,
+    "roughness": 0.47,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["schwarzharz"]
+  },
+  "faience": {
+    "color": "428E87",
+    "pattern": "glaze",
+    "metallic": 0,
+    "roughness": 0.31,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.5,
+    "aliases": ["fayence"]
+  },
+  "ivory": {
+    "color": "DECAA5",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.38,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["elfenbein"]
+  },
+  "ebony": {
+    "color": "221C18",
+    "pattern": "wood",
+    "metallic": 0,
+    "roughness": 0.43,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["ebenholz"]
+  },
+  "rush_weave": {
+    "color": "AC8C57",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.71,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["geflecht"]
+  },
+  "rawhide": {
+    "color": "9F7751",
+    "pattern": "leather",
+    "metallic": 0,
+    "roughness": 0.69,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["rohleder"]
+  },
+  "silver": {
+    "color": "BEBBB3",
+    "pattern": "metal",
+    "metallic": 1,
+    "roughness": 0.37,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["silber"]
+  },
+  "copper": {
+    "color": "D39676",
+    "pattern": "metal",
+    "metallic": 1,
+    "roughness": 0.43,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["kupfer"]
+  },
+  "sealing_clay": {
+    "color": "896F59",
+    "pattern": "clay",
+    "metallic": 0,
+    "roughness": 0.84,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["siegelton"]
+  },
+  "vessel_clay": {
+    "color": "AF7555",
+    "pattern": "clay",
+    "metallic": 0,
+    "roughness": 0.77,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["gefaesston"]
+  },
+  "red_burnish": {
+    "color": "A34C35",
+    "pattern": "clay",
+    "metallic": 0,
+    "roughness": 0.35,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["rotpolitur"]
+  },
+  "gold_sheet": {
+    "color": "E8BE73",
+    "pattern": "metal",
+    "metallic": 1,
+    "roughness": 0.29,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["goldblech"]
+  },
+  "gilded_bronze": {
+    "color": "D9AD63",
+    "pattern": "metal",
+    "metallic": 1,
+    "roughness": 0.34,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["goldbronze"]
+  },
+  "silver_corrosion": {
+    "color": "464245",
+    "pattern": "metal",
+    "metallic": 0.68,
+    "roughness": 0.51,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["silberkorrosion"]
+  },
+  "indigo_glass": {
+    "color": "1C3673",
+    "pattern": "glass",
+    "metallic": 0,
+    "roughness": 0.17,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.51,
+    "transmission": 0.92,
+    "aliases": ["indigoglas"]
+  },
+  "red_glass": {
+    "color": "9C382C",
+    "pattern": "glass",
+    "metallic": 0,
+    "roughness": 0.22,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.51,
+    "transmission": 0.77,
+    "aliases": ["rotglas"]
+  },
+  "turquoise_glass": {
+    "color": "329C9A",
+    "pattern": "glass",
+    "metallic": 0,
+    "roughness": 0.17,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.51,
+    "transmission": 0.88,
+    "aliases": ["tuerkisglas"]
+  },
+  "white_glass": {
+    "color": "DADFD1",
+    "pattern": "glass",
+    "metallic": 0,
+    "roughness": 0.19,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.51,
+    "transmission": 0.81,
+    "aliases": ["weissglas"]
+  },
+  "faience_light_blue": {
+    "color": "69A8C2",
+    "pattern": "glaze",
+    "metallic": 0,
+    "roughness": 0.29,
+    "blender_asset": true,
+    "needs_uv": true,
+    "clearcoat": 0.24,
+    "aliases": ["fayencehellblau"]
+  },
+  "faience_dark_blue": {
+    "color": "244877",
+    "pattern": "glaze",
+    "metallic": 0,
+    "roughness": 0.3,
+    "blender_asset": true,
+    "needs_uv": true,
+    "clearcoat": 0.24,
+    "aliases": ["fayencedunkelblau"]
+  },
+  "fibrous_calcite": {
+    "color": "DCCDB0",
+    "pattern": "stone",
+    "metallic": 0,
+    "roughness": 0.26,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.58,
+    "transmission": 0.24,
+    "aliases": ["faserkalzit"]
+  },
+  "conservation_wax": {
+    "color": "B3A17A",
+    "pattern": "wax",
+    "metallic": 0,
+    "roughness": 0.43,
+    "blender_asset": true,
+    "needs_uv": true,
+    "clearcoat": 0.17,
+    "aliases": ["konservierungswachs"]
+  },
+  "lamp_oil": {
+    "color": "C7A35C",
+    "pattern": "oil",
+    "metallic": 0,
+    "roughness": 0.095,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.47,
+    "transmission": 0.89,
+    "aliases": ["lampenoel"]
+  },
+  "vessel_residue": {
+    "color": "3D332B",
+    "pattern": "coating",
+    "metallic": 0,
+    "roughness": 0.64,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["gefaessrueckstand"]
+  },
+  "red_resin": {
+    "color": "8D4634",
+    "pattern": "resin",
+    "metallic": 0,
+    "roughness": 0.37,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.52,
+    "transmission": 0.18,
+    "aliases": ["rotharz"]
+  },
+  "incense": {
+    "color": "886745",
+    "pattern": "resin",
+    "metallic": 0,
+    "roughness": 0.72,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["raeucherwerk"]
+  },
+  "pigment_blue": {
+    "color": "3A648A",
+    "pattern": "paint",
+    "metallic": 0,
+    "roughness": 0.81,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["pigmentblau"]
+  },
+  "pigment_green": {
+    "color": "4F8269",
+    "pattern": "paint",
+    "metallic": 0,
+    "roughness": 0.81,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["pigmentgruen"]
+  },
+  "pigment_red": {
+    "color": "A3553D",
+    "pattern": "paint",
+    "metallic": 0,
+    "roughness": 0.81,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["pigmentrot"]
+  },
+  "pigment_yellow": {
+    "color": "CEAC59",
+    "pattern": "paint",
+    "metallic": 0,
+    "roughness": 0.81,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["pigmentgelb"]
+  },
+  "pigment_white": {
+    "color": "E0D8BB",
+    "pattern": "paint",
+    "metallic": 0,
+    "roughness": 0.81,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["pigmentweiss"]
+  },
+  "pigment_black": {
+    "color": "3B3936",
+    "pattern": "paint",
+    "metallic": 0,
+    "roughness": 0.81,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["pigmentschwarz"]
+  },
+  "solid_gold": {
+    "color": "E8BF77",
+    "pattern": "metal",
+    "metallic": 1,
+    "roughness": 0.21,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["massivgold"]
+  },
+  "gold_granulation": {
+    "color": "DFB665",
+    "pattern": "metal",
+    "metallic": 1,
+    "roughness": 0.28,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["goldgranulation"]
+  },
+  "dark_resin": {
+    "color": "54352C",
+    "pattern": "resin",
+    "metallic": 0,
+    "roughness": 0.27,
+    "blender_asset": true,
+    "needs_uv": true,
+    "ior": 1.53,
+    "transmission": 0.12,
+    "aliases": ["dunkelharz"]
+  },
+  "excavation_sand": {
+    "color": "BA9F74",
+    "pattern": "excavation_sand",
+    "metallic": 0.0,
+    "roughness": 0.874,
+    "ior": 1.5,
+    "blender_asset": true,
+    "aliases": ["grabungssand"]
+  },
+  "limestone_chips": {
+    "color": "BDAC8C",
+    "pattern": "limestone_chips",
+    "metallic": 0.0,
+    "roughness": 0.812,
+    "ior": 1.53,
+    "blender_asset": true,
+    "aliases": ["kalksteinbruch"]
+  },
+  "backfill": {
+    "color": "93846A",
+    "pattern": "backfill",
+    "metallic": 0.0,
+    "roughness": 0.874,
+    "ior": 1.51,
+    "blender_asset": true,
+    "aliases": ["wiederverfuellung"]
+  },
+  "limestone_bedrock": {
+    "color": "B9AF98",
+    "pattern": "limestone_bedrock",
+    "metallic": 0.0,
+    "roughness": 0.83,
+    "ior": 1.53,
+    "blender_asset": true,
+    "aliases": ["kalkfels"]
+  },
+  "base_plaster": {
+    "color": "987C5C",
+    "pattern": "base_plaster",
+    "metallic": 0.0,
+    "roughness": 0.862,
+    "ior": 1.48,
+    "blender_asset": true,
+    "aliases": ["grundputz"]
+  },
+  "sealing_plaster": {
+    "color": "BFBAAE",
+    "pattern": "sealing_plaster",
+    "metallic": 0.0,
+    "roughness": 0.81,
+    "ior": 1.52,
+    "blender_asset": true,
+    "aliases": ["verschlussgips"]
+  },
+  "statuary_gneiss": {
+    "color": "867E77",
+    "pattern": "statuary_gneiss",
+    "metallic": 0.0,
+    "roughness": 0.4,
+    "ior": 1.55,
+    "blender_asset": true,
+    "aliases": ["statuengneis"]
+  },
+  "statuary_schist": {
+    "color": "404744",
+    "pattern": "statuary_schist",
+    "metallic": 0.0,
+    "roughness": 0.399,
+    "ior": 1.55,
+    "blender_asset": true,
+    "aliases": ["statuenschiefer"]
+  },
+  "diorite": {
+    "color": "777C73",
+    "pattern": "diorite",
+    "metallic": 0.0,
+    "roughness": 0.46,
+    "ior": 1.57,
+    "blender_asset": true,
+    "aliases": ["diorit"]
+  },
+  "black_granite": {
+    "color": "353434",
+    "pattern": "black_granite",
+    "metallic": 0.0,
+    "roughness": 0.37,
+    "ior": 1.55,
+    "blender_asset": true,
+    "aliases": ["schwarzgranit"]
+  },
+  "serpentine": {
+    "color": "363F2B",
+    "pattern": "serpentine",
+    "metallic": 0.0,
+    "roughness": 0.35,
+    "ior": 1.56,
+    "blender_asset": true,
+    "aliases": ["serpentin"]
+  },
+  "lapis_lazuli": {
+    "color": "223D7D",
+    "pattern": "lapis_lazuli",
+    "metallic": 0.002199999988079071,
+    "roughness": 0.302,
+    "ior": 1.5,
+    "blender_asset": true,
+    "aliases": ["lapislazuli"]
+  },
+  "turquoise": {
+    "color": "3AA09A",
+    "pattern": "turquoise",
+    "metallic": 0.0,
+    "roughness": 0.342,
+    "ior": 1.62,
+    "blender_asset": true,
+    "aliases": ["tuerkisstein"]
+  },
+  "carnelian": {
+    "color": "AA4C24",
+    "pattern": "carnelian",
+    "metallic": 0.0,
+    "roughness": 0.237,
+    "ior": 1.54,
+    "blender_asset": true,
+    "transmission": 0.34,
+    "aliases": ["karneol"]
+  },
+  "amethyst": {
+    "color": "7C5394",
+    "pattern": "amethyst",
+    "metallic": 0.0,
+    "roughness": 0.157,
+    "ior": 1.55,
+    "blender_asset": true,
+    "transmission": 0.82
+  },
+  "crystalline_limestone": {
+    "color": "C1BCAC",
+    "pattern": "crystalline_limestone",
+    "metallic": 0.0,
+    "roughness": 0.338,
+    "ior": 1.55,
+    "blender_asset": true,
+    "aliases": ["kristallkalk"]
+  },
+  "cherty_limestone": {
+    "color": "5D6161",
+    "pattern": "cherty_limestone",
+    "metallic": 0.0,
+    "roughness": 0.349,
+    "ior": 1.54,
+    "blender_asset": true,
+    "aliases": ["kieselkalk"]
+  },
+  "limewash": {
+    "color": "D6CFBC",
+    "pattern": "limewash",
+    "metallic": 0.0,
+    "roughness": 0.86,
+    "ior": 1.5,
+    "blender_asset": true,
+    "aliases": ["kalktuenche"]
+  },
+  "limestone_bedrock_pink": {
+    "color": "BBA38F",
+    "pattern": "limestone_bedrock_pink",
+    "metallic": 0.0,
+    "roughness": 0.83,
+    "ior": 1.53,
+    "blender_asset": true,
+    "aliases": ["kalkfels_rosa"]
+  },
+  "twisted_cord": {
+    "color": "B49769",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.78,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["zwirnschnur"]
+  },
+  "bark_veneer": {
+    "color": "A06C4A",
+    "pattern": "wood",
+    "metallic": 0,
+    "roughness": 0.67,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["rindenauflage"]
+  },
+  "furniture_wood_pale": {
+    "color": "C2A078",
+    "pattern": "wood",
+    "metallic": 0,
+    "roughness": 0.55,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["moebelholzhell"]
+  },
+  "furniture_wood_red": {
+    "color": "985A3B",
+    "pattern": "wood",
+    "metallic": 0,
+    "roughness": 0.49,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["moebelholzrot"]
+  },
+  "papyrus_stalk": {
+    "color": "AB905B",
+    "pattern": "wood",
+    "metallic": 0,
+    "roughness": 0.72,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["papyrusstengel"]
+  },
+  "papyrus_sheet": {
+    "color": "B59964",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.79,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["papyrusblatt"]
+  },
+  "dry_leaves": {
+    "color": "8C7546",
+    "pattern": "leaf",
+    "metallic": 0,
+    "roughness": 0.86,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["trockenlaub"]
+  },
+  "brittle_leather": {
+    "color": "302B28",
+    "pattern": "leather",
+    "metallic": 0,
+    "roughness": 0.56,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["lederbruechig"]
+  },
+  "ostrich_feather": {
+    "color": "B0A18A",
+    "pattern": "hair",
+    "metallic": 0,
+    "roughness": 0.65,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["straussenfeder"]
+  },
+  "frayed_linen": {
+    "color": "B5A58A",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.85,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["leinenzerschlissen"]
+  },
+  "linen_pile": {
+    "color": "B7A582",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.84,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["leinenflor"]
+  },
+  "hair_remains": {
+    "color": "514235",
+    "pattern": "hair",
+    "metallic": 0,
+    "roughness": 0.62,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["haarrest"]
+  },
+  "leopard_skin": {
+    "color": "B58A54",
+    "pattern": "hair",
+    "metallic": 0,
+    "roughness": 0.81,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["leopardenfell"]
+  },
+  "shell_jewelry": {
+    "color": "C9B597",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.44,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["schalenschmuck"]
+  },
+  "animal_horn": {
+    "color": "826F54",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.49,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["tierhorn"]
+  },
+  "dried_fruit": {
+    "color": "75513C",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.63,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["trockenfrucht"]
+  },
+  "seed_coat": {
+    "color": "927754",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.6,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["samenschale"]
+  },
+  "bran": {
+    "color": "B4915D",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.85,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["kleie"]
+  },
+  "bread_crumb": {
+    "color": "96734E",
+    "pattern": "crater",
+    "metallic": 0,
+    "roughness": 0.9,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["brotkrume"]
+  },
+  "onion_skin": {
+    "color": "BE9768",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.68,
+    "blender_asset": true,
+    "needs_uv": true,
+    "transmission": 0.19,
+    "aliases": ["zwiebelhaut"]
+  },
+  "lamp_wick": {
+    "color": "BAA484",
+    "pattern": "fabric",
+    "metallic": 0,
+    "roughness": 0.79,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["lampendocht"]
+  },
+  "doum_fruit_shell": {
+    "color": "815931",
+    "pattern": "smooth",
+    "metallic": 0,
+    "roughness": 0.68,
+    "blender_asset": true,
+    "needs_uv": true,
+    "aliases": ["domfruchtschale"]
+  }
+}
