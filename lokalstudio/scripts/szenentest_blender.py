@@ -1,9 +1,10 @@
-import fnmatch, json, sys, time
+import json, sys, time
 from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
+from scene_names import matches
 
 p, out = map(Path, sys.argv[-2:])
 cfg = plan_fields(json.loads(p.read_text("utf-8-sig")), 'lighting')
@@ -26,7 +27,7 @@ glass = [
 
 
 def find(pattern):
-    names = sorted(o.name for o in s.objects if fnmatch.fnmatchcase(o.name, pattern))
+    names = sorted(o.name for o in s.objects if matches(o.name, pattern))
     if not names:
         raise ValueError("No matching object: " + pattern)
     return names

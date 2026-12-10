@@ -12,6 +12,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mesh_topology import preserve_deformation, ring_segments
+from scene_names import find
 from mesh_normals import orient_faces
 from model_surface import finish_surface
 
@@ -67,9 +68,9 @@ def spool(data):
     rings = len(profile)
     quads = [[i*sides+j, i*sides+(j+1)%sides, ((i+1)%rings)*sides+(j+1)%sides,
               ((i+1)%rings)*sides+j] for i in range(rings) for j in range(sides)]
-    obj = object_from_mesh("Spule",vertices,quads,(.27,.115,.052))
+    obj = object_from_mesh("Spool",vertices,quads,(.27,.115,.052))
     orientation = orient_faces(obj.data)
-    uv = obj.data.uv_layers.new(name="Abwicklung")
+    uv = obj.data.uv_layers.new(name="Unwrap")
     lengths = [0]
     for i in range(rings):
         lengths.append(lengths[-1]+math.dist(profile[i],profile[(i+1)%rings]))
@@ -117,7 +118,7 @@ def torso_band(bm, low, high):
 
 def garment(data):
     name, low, high, gap, thickness = data
-    original = bpy.data.objects.get(name)
+    original = find(bpy.data.objects, name)
     if original is None or original.type != "MESH":
         raise ValueError(f"Missing body mesh: {name}")
     low,high,gap,thickness = map(float,(low,high,gap,thickness))
@@ -149,8 +150,8 @@ def garment(data):
         band.free()
     if not boundary:
         raise ValueError("The fabric section has no open hems. Check the height range.")
-    cloth = object_from_mesh("Kleidungsband", vertices, faces, (.12,.24,.36))
-    wall = cloth.modifiers.new("Materialstärke","SOLIDIFY")
+    cloth = object_from_mesh("Garment band", vertices, faces, (.12,.24,.36))
+    wall = cloth.modifiers.new("Material thickness","SOLIDIFY")
     wall.thickness = thickness/meters
     wall.offset = 1.0
     bpy.context.view_layer.update()
@@ -184,7 +185,7 @@ def main():
         bpy.context.scene.unit_settings.scale_length = 1
     if operation == "figur":
         with np.load(data[0], allow_pickle=False) as mesh:
-            obj = object_from_mesh("Figur",mesh["vertices"].tolist(),mesh["faces"].tolist(),(.46,.31,.20))
+            obj = object_from_mesh("Figure",mesh["vertices"].tolist(),mesh["faces"].tolist(),(.46,.31,.20))
         extra = {}
     elif operation == "requisite":
         obj,extra = spool(data)

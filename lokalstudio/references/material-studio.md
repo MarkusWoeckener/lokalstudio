@@ -23,10 +23,10 @@ The six spheres share the same geometry. From left to right, the upper row shows
 Apply a material to existing parts with:
 
 ```powershell
-python "$skill/scripts/look.py" apply work/bogen.blend work/bronze.blend --object "Keil*" --material bronze --wear 0.72
+python "$skill/scripts/look.py" apply work/bogen.blend work/bronze.blend --object "Wedge*" --material bronze --wear 0.72
 ```
 
-`--object` accepts a name or pattern and can be repeated. Here `Keil*` matches names starting with “Keil” (wedge). The tool copies shared mesh data before replacing every material slot on matching meshes in the new file. To retain separate material regions on a part, assign the material to the intended slot in Blender.
+`--object` accepts a name or pattern and can be repeated. Here `Wedge*` matches names starting with “Wedge”. In arches built before the English names, it matches the legacy German `Keil` stones. The tool copies shared mesh data before replacing every material slot on matching meshes in the new file. To retain separate material regions on a part, assign the material to the intended slot in Blender.
 
 For warm white, satin-finished **alabaster**, use `look.py apply … --material alabaster` or the shared library key `alabaster`. The standalone Blender asset is `templates/materialien/alabaster.blend`. Volumetric veining passes through the object. With object scale applied, the material uses meters and a scattering scale of 4.8 mm. It works in Blender without a UV map.
 
@@ -41,13 +41,13 @@ Use the catalog keys with `look.py apply` or `run_tool.py material-families assi
 ## Use surface photographs and PBR textures
 
 ```powershell
-python "$skill/scripts/look.py" apply work/bogen.blend work/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
+python "$skill/scripts/look.py" apply work/bogen.blend work/stein.blend --object "Wedge*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
 ```
 
 Run from the project folder. The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and embeds all images in the new Blender file. For separate grayscale maps use `--roughness-map` and/or `--metal-map`. For a packed ORM texture use the following command. Green supplies roughness, blue supplies metallic, and red (ambient occlusion) is unused. Both workflows read material data and normals as Non-Color.
 
 ```powershell
-python "$skill/scripts/look.py" apply work/bogen.blend work/stein-orm.blend --object "Keil*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
+python "$skill/scripts/look.py" apply work/bogen.blend work/stein-orm.blend --object "Wedge*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
 ```
 
 Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` for −Y maps with either packing. `--tiling` sets repeats per UV unit. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.

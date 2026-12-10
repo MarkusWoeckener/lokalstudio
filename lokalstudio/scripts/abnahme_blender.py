@@ -11,6 +11,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mesh_abstand import fabric_clearance, signed_contact
+from scene_names import find, resolve
 
 
 def surface(ob, graph, geometry):
@@ -51,6 +52,15 @@ def main():
     if not data["frames"] or not data["assets"]:
         raise ValueError("Specify poses and an asset set.")
     scene = bpy.context.scene
+    # A recipe and its scene may spell an object in English or in the legacy German.
+    for item in data.get("stacks", []):
+        item["object"] = resolve(scene.objects, item["object"])
+    for item in data.get("collisions", []) + data.get("alignments", []):
+        for key in ("obstacle", "outside", "first", "second"):
+            if key in item:
+                item[key] = resolve(scene.objects, item[key])
+    for item in data.get("segments", []):
+        item["objects"] = [resolve(scene.objects, name) for name in item["objects"]]
     report = []
     detailed = {item["object"] for item in data.get("stacks", [])}
     detailed.update(item[key] for item in data.get("collisions", []) for key in ("obstacle","outside"))
@@ -67,7 +77,9 @@ def main():
             report.append(dict(frame=frame, check=name, passed=bool(passed), **details))
         members = set()
         for name in data["assets"]:
-            group = bpy.data.collections[name]
+            group = find(bpy.data.collections, name)
+            if group is None:
+                raise KeyError(name)
             active = {o.name for o in group.all_objects if o.type in ("MESH","CURVE","SURFACE","FONT","META")
                       and o.name in scene.objects}
             if not active:

@@ -9,6 +9,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from renderherkunft import RenderProof
+from scene_names import find
 
 collection, target, count = sys.argv[sys.argv.index("--")+1:]
 dest = Path(target)
@@ -16,7 +17,10 @@ count = int(count)
 if not 4 <= count <= 72:
     raise ValueError("Choose 4 to 72 views.")
 scene = bpy.context.scene
-objects = set(bpy.data.collections[collection].all_objects)
+group = find(bpy.data.collections, collection)
+if group is None:
+    raise ValueError("Collection missing from the scene: " + collection)
+objects = set(group.all_objects)
 graph = bpy.context.evaluated_depsgraph_get()
 low,high = Vector((math.inf,)*3),Vector((-math.inf,)*3)
 for obj in objects:
@@ -36,7 +40,7 @@ if not math.isfinite(low.x):
     raise ValueError("The collection contains no geometry.")
 center = (low+high)/2
 radius = (high-low).length/2
-cam = bpy.data.objects.new("Prüfkamera",bpy.data.cameras.new("Prüfkamera"))
+cam = bpy.data.objects.new("Inspection camera",bpy.data.cameras.new("Inspection camera"))
 scene.collection.objects.link(cam)
 cam.data.type = "ORTHO"
 cam.data.shift_x = cam.data.shift_y = 0

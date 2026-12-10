@@ -45,9 +45,9 @@ First model walkable surfaces, building masses and the horizon in the intended u
 `scripts/build_arch.py` defines a parametric voussoir (wedge-shaped arch stone) using inner radius, outer radius and angular interval. For your own object, record the dimensions and reference points on the model. Add small bevels once the silhouette and mating faces are correct.
 
 ```powershell
-python "$skill/scripts/studio.py" asset work/bogen.blend work/modellpruefung --prefix Keil --prefix Pfeiler --views --glb
+python "$skill/scripts/studio.py" asset work/bogen.blend work/modellpruefung --prefix Wedge --prefix Pillar --views --glb
 ```
 
-The command processes mesh objects in the current scene whose names match the given prefixes (`Keil` for arch stones and `Pfeiler` for piers in the example), at the saved frame. Omit the prefixes to include all mesh objects. `modell.json` records world-space bounds after modifiers, triangle count, UV layers, materials, open edges and zero-area polygons. Dimensions are in Blender units. `scale_length` records the configured scale factor. Investigate open edges on solid parts. An intentionally open surface may correctly have them.
+The command processes mesh objects in the current scene whose names match the given prefixes (`Wedge` for arch stones and `Pillar` for piers in the example). Scenes built before the English names still match, because the tool also tries the legacy German spellings such as `Keil` and `Pfeiler`, at the saved frame. Omit the prefixes to include all mesh objects. `modell.json` records world-space bounds after modifiers, triangle count, UV layers, materials, open edges and zero-area polygons. Dimensions are in Blender units. `scale_length` records the configured scale factor. Investigate open edges on solid parts. An intentionally open surface may correctly have them.
 
 `--views` writes four orthographic inspection images under neutral lighting. `--glb` writes the selected mesh objects to `modell.glb`. The helper is intended for static meshes. Before engine export, map procedural Blender shading to exportable material channels and textures where needed. For acceptance, inspect the imported model in the target engine for scale, orientation and visible material differences.

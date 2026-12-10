@@ -1,7 +1,10 @@
-import fnmatch, json, sys
+import json, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scene_names import matches
 
 dest, depth, frame, scale, *pats = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(dest)
@@ -14,7 +17,7 @@ if not cam or cam.data.type != "PERSP":
 if not cam.data.clip_start < depth < cam.data.clip_end:
     raise ValueError("The card is outside the camera range.")
 renderables = [o for o in s.objects if o.type not in ("CAMERA", "LIGHT", "EMPTY", "ARMATURE", "SPEAKER")]
-selected = {o for o in renderables if any(fnmatch.fnmatchcase(o.name, p) for p in pats)}
+selected = {o for o in renderables if any(matches(o.name, p) for p in pats)}
 if not selected:
     raise ValueError("Object selection is empty.")
 old = {o: o.hide_render for o in renderables}
@@ -37,7 +40,7 @@ corners = [v * (depth / -v.z) for v in cam.data.view_frame(scene=s)]
 lo = (min(v.x for v in corners), min(v.y for v in corners))
 hi = (max(v.x for v in corners), max(v.y for v in corners))
 coords = [(lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])]
-me = bpy.data.meshes.new("Ferne Atmosphäre")
+me = bpy.data.meshes.new("Distant atmosphere")
 me.from_pydata([cam.matrix_world @ Vector((x, y, -depth)) for x, y in coords], [], [(0, 1, 2, 3)])
 me.update()
 o = bpy.data.objects.new(me.name, me)

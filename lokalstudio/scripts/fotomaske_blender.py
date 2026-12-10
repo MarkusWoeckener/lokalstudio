@@ -6,12 +6,15 @@ from pathlib import Path
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scene_names import find, resolve
+
 directory = Path(sys.argv[-1])
 recipe = directory / "measurement.json"
 data = json.loads(recipe.read_text("utf8"))
 scene = bpy.context.scene
 scene.frame_set(scene.frame_current if data["frame"] is None else data["frame"])
-camera = scene.objects.get(data["kamera"]) if data["kamera"] else scene.camera
+camera = find(scene.objects, data["kamera"]) if data["kamera"] else scene.camera
 if camera is None or camera.type != "CAMERA":
     raise ValueError("The requested camera is missing.")
 scene.camera = camera
@@ -24,7 +27,7 @@ elif len(enabled) == 1:
     layer = enabled[0]
 else:
     raise ValueError("For multiple render layers, select one with --ebene.")
-targets = set(data["objekte"])
+targets = {resolve(scene.objects, name) for name in data["objekte"]}
 missing = targets - {obj.name for obj in scene.objects}
 if missing:
     raise ValueError("Missing objects: " + ", ".join(sorted(missing)))
@@ -59,7 +62,7 @@ layer.material_override = mat
 for other in scene.view_layers:
     other.use = other == layer
 render.use_single_layer = False
-scene.world = bpy.data.worlds.new("Maskenhintergrund")
+scene.world = bpy.data.worlds.new("Mask background")
 scene.world.color = (0, 0, 0)
 render.engine = "CYCLES"
 scene.cycles.samples = 1

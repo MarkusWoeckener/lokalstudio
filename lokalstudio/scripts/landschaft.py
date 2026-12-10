@@ -54,7 +54,7 @@ def rock_group(group):
              ((-0.4, -2.6, 0.1), (1.05, 0.6, 0.48))]
     for index, (position, axes) in enumerate(rocks):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1, location=position)
-        rock = move_object(bpy.context.object, group, f"Klippe {index+1}")
+        rock = move_object(bpy.context.object, group, f"Cliff {index+1}")
         for vertex in rock.data.vertices:
             direction = vertex.co.copy()
             sample = direction * 2.4 + Vector((4.1*index, 0.2, 1.8))
@@ -91,10 +91,10 @@ def water(group):
     for k, inner in enumerate(outline):
         after = (k+1) % len(outline)
         faces.append((inner, outer+k, outer+after, outline[after]))
-    mesh = bpy.data.meshes.new("Dünung")
+    mesh = bpy.data.meshes.new("Swell")
     mesh.from_pydata(points, [], faces)
     mesh.update()
-    obj = bpy.data.objects.new("Wasserfläche", mesh)
+    obj = bpy.data.objects.new("Water surface", mesh)
     group.objects.link(obj)
     for face in mesh.polygons:
         face.use_smooth = True
@@ -119,12 +119,12 @@ def scale_marker(group):
     for index in range(4):
         bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.075, depth=0.25,
                                            location=(0.9, -1.0, 0.125 + index*0.25))
-        obj = move_object(bpy.context.object, group, f"Messlatte · Abschnitt {index+1}")
+        obj = move_object(bpy.context.object, group, f"Measuring pole · segment {index+1}")
         obj.data.materials.append((red, white)[index % 2])
 
 
 def sky(scene):
-    world = bpy.data.worlds.new("Küste · Tageshimmel")
+    world = bpy.data.worlds.new("Coast · daytime sky")
     world.use_nodes = True
     scene.world = world
     nodes, links = world.node_tree.nodes, world.node_tree.links
@@ -140,7 +140,7 @@ def sky(scene):
 
 def fog(group, density, drift):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 4.0, 1.6))
-    domain = move_object(bpy.context.object, group, "Bodennebel · 3,2 Einheiten hoch")
+    domain = move_object(bpy.context.object, group, "Ground fog · 3.2 units high")
     domain.scale = (30, 28, 3.2)
     domain.display_type = "WIRE"
     mat = bpy.data.materials.new("Küste · Höhennebel")
@@ -195,8 +195,8 @@ def fog(group, density, drift):
 
 
 def camera(scene, group):
-    data = bpy.data.cameras.new("Küstenansicht")
-    obj = bpy.data.objects.new("Küstenansicht", data)
+    data = bpy.data.cameras.new("Coast view")
+    obj = bpy.data.objects.new("Coast view", data)
     group.objects.link(obj)
     obj.location = (8, -13, 3.7)
     obj.rotation_euler = (Vector((0, 2.2, 0.95)) - obj.location).to_track_quat("-Z", "Y").to_euler()
@@ -227,7 +227,7 @@ def main():
     if args.demo:
         bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    group = bpy.data.collections.new("Lokalstudio · Küste")
+    group = bpy.data.collections.new("Lokalstudio · Coast")
     scene.collection.children.link(group)
     if "fels" in parts:
         rock_group(group)

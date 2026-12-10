@@ -42,7 +42,7 @@ python "$skill/scripts/run_tool.py" fit work/angepasst/passform.blend kleidung.j
 ~~~json
 {
   "mode": "garment",
-  "body": "Torso · Passform",
+  "body": "Torso · fit",
   "garment": {"file":"kleider.blend","object":"Jacket"},
   "radius": 0.65,
   "clearance": 0.004,
@@ -55,7 +55,7 @@ python "$skill/scripts/run_tool.py" fit work/angepasst/passform.blend kleidung.j
 }
 ~~~
 
-Set the mode to `garment` and identify the `body`. The fitted copy of an object named `Torso` has the generated suffix ` · Passform`. Under `garment`, specify the garment's `object` and `file`. Omit the file when the garment is already in the scene. For an external garment, choose at least three non-collinear pairs of corresponding points. Under `alignment_points` (fit points), match the `cloth` (fabric) to the body and specify any `offset`. The points align scale, rotation and position, then adjust the shape locally. You can apply clearance to an already aligned mesh without fit points. The closed, outward-facing collision body and the garment can have different topologies.
+Set the mode to `garment` and identify the `body`. The fitted copy of an object named `Torso` has the generated suffix ` · fit`. Plans that still name the legacy suffix ` · Passform` keep working. Under `garment`, specify the garment's `object` and `file`. Omit the file when the garment is already in the scene. For an external garment, choose at least three non-collinear pairs of corresponding points. Under `alignment_points` (fit points), match the `cloth` (fabric) to the body and specify any `offset`. The points align scale, rotation and position, then adjust the shape locally. You can apply clearance to an already aligned mesh without fit points. The closed, outward-facing collision body and the garment can have different topologies.
 
 The solver considers vertices too close to the body, intersecting fabric triangles and narrow gaps between faces or edges. Vertex correction moves nearby layers of fabric outward together. Set `clearance` for the required clearance, `reserve` for the extra margin and `neighborhood` for the neighbourhood range on the body surface. The acceptance check counts body intersections, self-intersections between triangles with no shared vertices, and degenerate triangles. The minimum surface clearance, `min_flaechenabstand`, is the smallest distance between the triangulated surfaces over all vertex–face and edge–edge pairs in the search region. The minimum vertex clearance, `min_vertexabstand`, supplements the inside/outside test. Both distances must meet the required clearance.
 

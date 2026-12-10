@@ -305,7 +305,7 @@ def reference_shots(a, dest):
     if a.basis:
         basis = json.loads(a.basis.read_text("utf-8-sig"))
     else:
-        basis = dict(camera="Filmkamera", position=[0, -4, 1.5], target=[0, 0, 1], lens=40, focus=4, ev=0)
+        basis = dict(camera="Film camera", position=[0, -4, 1.5], target=[0, 0, 1], lens=40, focus=4, ev=0)
     # A flash can trigger two adjacent cut candidates. Verify that the images
     # before and after it actually agree before assigning it to the same shot.
     cuts = set(report["schnitte_s"])

@@ -10,6 +10,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mesh_normals import triangulate_for_tangents, validate_shading
+from scene_names import spellings
 
 
 def runtime_tangent_reason(obj, graph):
@@ -113,7 +114,7 @@ def views(objects, rows, folder, bounds=None):
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = 4
-    scene.world = bpy.data.worlds.new("Prüflicht")
+    scene.world = bpy.data.worlds.new("Inspection light")
     scene.world.color = (0.65, 0.65, 0.65)
     bpy.ops.object.light_add(type="SUN")
     sun = bpy.context.object
@@ -146,7 +147,7 @@ parser.add_argument("--views", action="store_true")
 parser.add_argument("--view-bounds", "--bildraum", dest="bildraum", type=float, nargs=6, help="Shared world-space bounds for comparing construction stages.")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH" and
-           (not args.prefix or obj.name.startswith(tuple(args.prefix)))]
+           (not args.prefix or obj.name.startswith(tuple(s for prefix in args.prefix for s in spellings(prefix))))]
 if not objects:
     parser.error("No matching mesh objects found")
 rows = [measure(obj, bpy.context.evaluated_depsgraph_get()) for obj in objects]

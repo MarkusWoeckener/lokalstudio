@@ -39,10 +39,10 @@ def block(name, center, dimensions, material):
 
 def finish(obj, material):
     obj.data.materials.append(material)
-    bevel = obj.modifiers.new("Kantenradius", "BEVEL")
+    bevel = obj.modifiers.new("Edge radius", "BEVEL")
     bevel.width = 0.018
     bevel.segments = 3
-    obj.modifiers.new("Flächennormalen", "WEIGHTED_NORMAL")
+    obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
 
 
 def wedge(index, total, material):
@@ -54,7 +54,7 @@ def wedge(index, total, material):
     points = [(x, y, z) for y in (-0.42, 0.42) for x, z in profile]
     faces = [(0, 1, 2, 3), (7, 6, 5, 4)]
     faces += [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)]
-    mesh = bpy.data.meshes.new(f"Keil {index + 1:02}")
+    mesh = bpy.data.meshes.new(f"Wedge {index + 1:02}")
     mesh.from_pydata(points, [], faces)
     edit = bmesh.new()
     edit.from_mesh(mesh)
@@ -100,17 +100,17 @@ def main():
         wedge(i, 13, stones[i % 3])
     for side in (-1, 1):
         for level in range(3):
-            block(f"Pfeiler {side} Lage {level+1}", (side * 1.455, 0, (level + 0.5) * 0.45),
+            block(f"Pillar {side} course {level+1}", (side * 1.455, 0, (level + 0.5) * 0.45),
                   (0.41, 0.84, 0.442), stones[level])
     ground = surface("Boden", (0.23, 0.17, 0.12), 0.85, 120)
-    block("Boden", (0, 0, -0.11), (60, 60, 0.20), ground)
+    block("Ground", (0, 0, -0.11), (60, 60, 0.20), ground)
     for i in range(5):
-        block(f"Hintergrund {i+1}", (-5 + i * 2.5, 5 + i * 0.6, 0.6),
+        block(f"Background {i+1}", (-5 + i * 2.5, 5 + i * 0.6, 0.6),
               (2.0, 0.8, 1.2), stones[i % 3])
     if args.mist:
         bpy.ops.mesh.primitive_cube_add(size=2, location=(0, 1, 3))
         volume = bpy.context.object
-        volume.name = "Begrenzter Dunst"
+        volume.name = "Bounded haze"
         volume.scale = (9, 10, 4)
         fog = bpy.data.materials.new("Dunst")
         fog.use_nodes = True
@@ -119,14 +119,14 @@ def main():
         scatter.inputs["Density"].default_value = args.mist
         fog.node_tree.links.new(scatter.outputs["Volume"], fog.node_tree.nodes.get("Material Output").inputs["Volume"])
         volume.data.materials.append(fog)
-    scene.world = bpy.data.worlds.new("Himmel")
+    scene.world = bpy.data.worlds.new("Sky")
     scene.world.color = (0.20, 0.23, 0.28)
-    area("Streiflicht", (-4, -3, 5.5), 1050, 3, (1.0, 0.78, 0.52))
-    area("Himmelslicht", (3, 1, 5), 700, 4, (0.68, 0.80, 1.0))
+    area("Grazing light", (-4, -3, 5.5), 1050, 3, (1.0, 0.78, 0.52))
+    area("Skylight", (3, 1, 5), 700, 4, (0.68, 0.80, 1.0))
     bpy.ops.object.camera_add()
     cam = bpy.context.object
     scene.camera = cam
-    cam.name = "Bogenfahrt"
+    cam.name = "Arch move"
     cam.data.lens = 43
     scene.render.fps = 24
     scene.frame_start, scene.frame_end = 1, 72

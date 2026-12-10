@@ -113,7 +113,7 @@ def main():
             data, proxy = part(obj, graph, scale, args.bounds)
         except ValueError as error:
             raise ValueError(f"{obj.name}: {error}") from error
-        name = ("Hülle " if proxy else "") + obj.name
+        name = ("Bounds " if proxy else "") + obj.name
         if name.startswith("$") or name in tree:
             raise ValueError(f"Invalid or duplicate Rojo name: {name}")
         tree[name] = data

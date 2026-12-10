@@ -28,7 +28,7 @@ python "$skill/scripts/run_tool.py" image-direction reference-direction referenz
 python "$skill/scripts/run_tool.py" film-workshop shot-list work/film --scene kulisse.blend --shots work/regie/shots.json
 ~~~
 
-The report measures cut times, sustained directional image motion, isolated flashes and continuous brightness changes. It generates corresponding keyframes for light movement and brightness changes. Optional image analysis (`--image-analysis`) extracts a visible design idea per shot with evidence from the actual extracted frame. Set `--base camera.json` to supply the starting camera name, position, target, lens, focus and exposure (`camera`, `position`, `target`, `lens`, `focus`, `ev`). The default camera is named `Filmkamera`. A pan, a traveling camera and a moving subject can produce similar image motion. Treat the proposed camera keyframes as an editable draft and inspect very brief or similar-looking shots at the reported timestamps.
+The report measures cut times, sustained directional image motion, isolated flashes and continuous brightness changes. It generates corresponding keyframes for light movement and brightness changes. Optional image analysis (`--image-analysis`) extracts a visible design idea per shot with evidence from the actual extracted frame. Set `--base kamera.json` to supply the starting camera name, position, target, lens, focus and exposure (`camera`, `position`, `target`, `lens`, `focus`, `ev`). The default camera is named `Film camera`. A pan, a traveling camera and a moving subject can produce similar image motion. Treat the proposed camera keyframes as an editable draft and inspect very brief or similar-looking shots at the reported timestamps.
 
 ## 02 · Bake an existing Blender world sky
 

@@ -1,8 +1,9 @@
-import bpy, fnmatch, json, sys
+import bpy, json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
+from scene_names import matches, resolve, spellings
 
 action, p, dest, *extra = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(dest)
@@ -14,7 +15,7 @@ if action == "backen":
     chosen = [
         o
         for o in s.objects
-        if o.type == "MESH" and any(fnmatch.fnmatchcase(o.name, pat) for pat in cfg["objekte"])
+        if o.type == "MESH" and any(matches(o.name, pat) for pat in cfg["objekte"])
     ]
     ratio = cfg.get("grob", 0.25)
     if not chosen or not 0 < ratio <= 1:
@@ -24,7 +25,7 @@ if action == "backen":
         raise ValueError("Fully pack the source file first.")
     cols = []
     numbers = {}
-    for lod in ("Fein", "Grob"):
+    for lod in ("Fine", "Coarse"):
         col = bpy.data.collections.new(lod)
         s.collection.children.link(col)
         cols.append(col)
@@ -35,8 +36,8 @@ if action == "backen":
             ob = bpy.data.objects.new(src.name + " " + lod, mesh)
             col.objects.link(ob)
             ob.matrix_world = ev.matrix_world.copy()
-            if lod == "Grob" and len(mesh.polygons) > 12:
-                mod = ob.modifiers.new("Reduktion", "DECIMATE")
+            if lod == "Coarse" and len(mesh.polygons) > 12:
+                mod = ob.modifiers.new("Reduction", "DECIMATE")
                 mod.ratio = ratio
                 bpy.context.view_layer.update()
                 reduced = bpy.data.meshes.new_from_object(
@@ -53,26 +54,27 @@ if action == "backen":
     )
 else:
     with bpy.data.libraries.load(str(Path(extra[0]) / "baustein.blend"), link=False) as (src, dst):
-        dst.collections = ["Fein", "Grob"]
+        dst.collections = [resolve(src.collections, lod) for lod in ("Fine", "Coarse")]
     if any(c is None for c in dst.collections):
         raise RuntimeError("Cache library incomplete")
     for pat in cfg.get("quelle_aus", []):
-        matches = [o for o in s.objects if fnmatch.fnmatchcase(o.name, pat)]
-        if not matches:
+        found = [o for o in s.objects if matches(o.name, pat)]
+        if not found:
             raise ValueError("Missing source objects: " + pat)
-        for o in matches:
+        for o in found:
             o.hide_render = True
     for i, pos in enumerate(cfg.get("positionen", [[0, 0, 0]])):
-        for lod, col in zip(("Fein", "Grob"), dst.collections):
+        for lod, col in zip(("Fine", "Coarse"), dst.collections):
             inst = bpy.data.objects.new(f"Cache {i + 1} {lod}", None)
             s.collection.objects.link(inst)
             inst.instance_type = "COLLECTION"
             inst.instance_collection = col
             inst.location = pos
             for key in cfg["einstellungen"]:
-                if key["detail"] not in ("Fein", "Grob"):
+                detail = next((d for d in ("Fine", "Coarse") if d in spellings(key["detail"])), None)
+                if detail is None:
                     raise ValueError("Unknown level of detail.")
-                inst.hide_render = key["detail"] != lod
+                inst.hide_render = detail != lod
                 inst.keyframe_insert("hide_render", frame=key["frame"])
     s.frame_set(cfg["einstellungen"][0]["frame"])
     bpy.ops.file.pack_all()

@@ -8,6 +8,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from renderherkunft import RenderProof
+from scene_names import find
 
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
@@ -18,14 +19,14 @@ args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 scene = bpy.context.scene
 cameras = []
 for name in args.camera:
-    camera = scene.objects.get(name)
+    camera = find(scene.objects, name)
     if camera is None or camera.type != "CAMERA":
         parser.error(f"Camera missing from the scene: {name}")
     cameras.append(camera)
 
 if args.collection is not None:
     collections = [scene.collection, *scene.collection.children_recursive]
-    selected = next((c for c in collections if c.name == args.collection), None)
+    selected = find({c.name: c for c in collections}, args.collection)
     if selected is None:
         parser.error(f"Collection missing from the scene: {args.collection}")
     kept = set(selected.all_objects)

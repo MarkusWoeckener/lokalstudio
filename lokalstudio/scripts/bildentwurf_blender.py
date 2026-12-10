@@ -11,14 +11,15 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from animationskanaele_blender import clear_channels
+from scene_names import find
 
 
 def vertices(scene, names):
     deps = bpy.context.evaluated_depsgraph_get()
     blocks = []
     for name in names:
-        source = scene.objects.get(name)
-        if not source or source.type != "MESH" or name not in bpy.context.view_layer.objects:
+        source = find(scene.objects, name)
+        if not source or source.type != "MESH" or source.name not in bpy.context.view_layer.objects:
             raise ValueError(f"Subject mesh missing from the active view layer: {name}")
         obj = source.evaluated_get(deps)
         mesh = obj.to_mesh()
@@ -35,7 +36,7 @@ def vertices(scene, names):
 
 
 def new_camera(scene):
-    cam = bpy.data.objects.new("Entwurfskamera", bpy.data.cameras.new("Entwurfsoptik"))
+    cam = bpy.data.objects.new("Draft camera", bpy.data.cameras.new("Draft optics"))
     scene.collection.objects.link(cam)
     for marker in scene.timeline_markers:
         marker.camera = None
@@ -45,7 +46,7 @@ def new_camera(scene):
 
 
 def optics(scene, plan, points):
-    source = scene.objects.get(plan["kamera"]) if plan["kamera"] else scene.camera
+    source = find(scene.objects, plan["kamera"]) if plan["kamera"] else scene.camera
     if not source or source.type != "CAMERA" or source.data.type != "PERSP":
         raise ValueError("Lens planning requires a perspective camera.")
     source = source.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -118,8 +119,8 @@ def apply_look(scene, card, points):
             clear_channels(obj, {"hide_render"})
             obj.hide_render = True
     for label, direction, color, power, radius in (
-        ("Führung", card["lichtort"], card["licht"], 700, 1.4),
-        ("Füllung", [2, -1, 1], card["fuellung"], 210, 2.3),
+        ("Key", card["lichtort"], card["licht"], 700, 1.4),
+        ("Fill", [2, -1, 1], card["fuellung"], 210, 2.3),
     ):
         lamp = bpy.data.lights.new(label, type="AREA")
         lamp.shape = "DISK"
@@ -129,7 +130,7 @@ def apply_look(scene, card, points):
         scene.collection.objects.link(ob)
         ob.location = center + Vector(direction) * size
         ob.rotation_euler = (center - ob.location).to_track_quat("-Z", "Y").to_euler()
-    scene.world = bpy.data.worlds.new("Entwurfsumgebung")
+    scene.world = bpy.data.worlds.new("Draft environment")
     scene.world.color = tuple(0.09 * v for v in card["fuellung"])
     clear_channels(scene, {"view_settings.exposure"})
     scene.view_settings.exposure = card["ev"]
