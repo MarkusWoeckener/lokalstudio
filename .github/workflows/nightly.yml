@@ -47,9 +47,9 @@ jobs:
         if: steps.version.outputs.tag != ''
         run: |
           set -euo pipefail
-          python3 tools/paket.py --ausgabe dist/Lokalstudio-Windows.zip --changelog "$RUNNER_TEMP/CHANGELOG.md"
+          python3 tools/package.py --output dist/Lokalstudio-Windows.zip --changelog "$RUNNER_TEMP/CHANGELOG.md"
           python3 -m zipfile -e dist/Lokalstudio-Windows.zip "$RUNNER_TEMP/paket"
-          python3 "$RUNNER_TEMP/paket/installieren.py" --ziel "$RUNNER_TEMP/skill/lokalstudio"
+          python3 "$RUNNER_TEMP/paket/install.py" --target "$RUNNER_TEMP/skill/lokalstudio"
           cmp "$RUNNER_TEMP/CHANGELOG.md" "$RUNNER_TEMP/paket/CHANGELOG.md"
 
       - name: Nightly mit ZIP und Changelog freigeben

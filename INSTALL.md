@@ -1,7 +1,5 @@
 # Install Lokalstudio on Windows
 
-[Deutsch](INSTALLATION.md)
-
 Download `Lokalstudio-Windows.zip` from [Releases](https://github.com/MarkusWoeckener/lokalstudio/releases) and choose **Extract All**. Allow about 1.4 GB for the extracted files and the installed copy, in addition to the ZIP. Start in the extracted folder containing `install.py` and `dateien.json`.
 
 ## Install with an agent
@@ -11,7 +9,7 @@ Open that folder as your agent’s workspace. The agent needs access to local fi
 ## Install from PowerShell
 
 1. Run `py -3.11 --version`. The installer requires Python 3.11 or newer. If you have a newer version, substitute its invocation throughout, for example `py -3.12`. If Python is missing, install it for your user account with the Windows launcher. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Run `py -3.11 install.py`. The installer checks the skill files against the SHA-256 manifest and prints the installed skill folder. The default is `%USERPROFILE%\.agents\skills\lokalstudio`. For a different agent or a private copy, specify the complete destination, for example `py -3.11 install.py --destination ".\work\lokalstudio"`.
+2. Run `py -3.11 install.py`. The installer checks the skill files against the SHA-256 manifest and prints the installed skill folder. The default is `%USERPROFILE%\.agents\skills\lokalstudio`. For a different agent or a private copy, specify the complete destination, for example `py -3.11 install.py --target ".\work\lokalstudio"`.
 3. Run `py -3.11 -c "from PIL import Image"`. Success produces no output. If Pillow is missing, run `py -3.11 -m pip install Pillow`. If using a virtual environment, use its `python.exe` for both installation and subsequent commands.
 4. Change to the skill folder printed in step 2. Run `py -3.11 scripts/studio.py --help`. Look for the commands `example`, `render` and `compare`. To use an agent, open **your project folder** and ask it to use Lokalstudio. If it loads instructions by path, give it the installed `SKILL.md`.
 5. With Blender installed, follow [Render your first image](USER-GUIDE.md) to create a scene and a PNG.
