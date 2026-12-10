@@ -16,7 +16,7 @@ On Windows, CPU-based image review runs llama.cpp and Qwen3-VL-2B-Instruct local
 ## 00 and 01 · Select designs against visual goals
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-direction design "$skill/templates/atelier/bildziele.json" arbeit/entscheidung tag.png nacht.png
+python "$skill/scripts/run_tool.py" image-direction design "$skill/templates/atelier/bildziele.json" work/entscheidung tag.png nacht.png
 ~~~
 
 The goal plan combines weighted measurements of image regions with visual yes/no questions in your own words. Define each region in normalized coordinates as x, y, width and height from the top left. In `goals`, set `metric` or `question` and optionally `weight`. Metrics are `brightness` (brightness), `contrast` (contrast), `edges` (edge signal), `warmth` (warmth), `light_clipping` and `dark_clipping` (light and dark clipping fractions). A weight of 2 counts twice. For each design, the report gives the individual findings and weighted goal attainment and reports a tie if applicable. Interpret the result against the stated goals and verify visual model judgments against the images.
@@ -24,16 +24,16 @@ The goal plan combines weighted measurements of image regions with visual yes/no
 ## 01 and 05 · Transfer reference effects to a shot list
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-direction reference-direction referenz.mp4 arbeit/regie --image-analysis
-python "$skill/scripts/run_tool.py" film-workshop shot-list arbeit/film --scene kulisse.blend --shots arbeit/regie/shots.json
+python "$skill/scripts/run_tool.py" image-direction reference-direction referenz.mp4 work/regie --image-analysis
+python "$skill/scripts/run_tool.py" film-workshop shot-list work/film --scene kulisse.blend --shots work/regie/shots.json
 ~~~
 
-The report measures cut times, sustained directional image motion, isolated flashes and continuous brightness changes. It generates corresponding keyframes for light movement and brightness changes. Optional image analysis (`--image-analysis`) extracts a visible design idea per shot with evidence from the actual extracted frame. Set `--base kamera.json` to supply the starting camera name, position, target, lens, focus and exposure (`camera`, `position`, `target`, `lens`, `focus`, `ev`). The default camera is named `Filmkamera`. A pan, a traveling camera and a moving subject can produce similar image motion. Treat the proposed camera keyframes as an editable draft and inspect very brief or similar-looking shots at the reported timestamps.
+The report measures cut times, sustained directional image motion, isolated flashes and continuous brightness changes. It generates corresponding keyframes for light movement and brightness changes. Optional image analysis (`--image-analysis`) extracts a visible design idea per shot with evidence from the actual extracted frame. Set `--base camera.json` to supply the starting camera name, position, target, lens, focus and exposure (`camera`, `position`, `target`, `lens`, `focus`, `ev`). The default camera is named `Filmkamera`. A pan, a traveling camera and a moving subject can produce similar image motion. Treat the proposed camera keyframes as an editable draft and inspect very brief or similar-looking shots at the reported timestamps.
 
 ## 02 · Bake an existing Blender world sky
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" scene-tools sky eigene-szene.blend arbeit/himmel --width 1024 --frame 36
+python "$skill/scripts/run_tool.py" scene-tools sky eigene-szene.blend work/himmel --width 1024 --frame 36
 ~~~
 
 At the selected frame (`--frame`), the command evaluates the active world with a 360° camera and writes a linear, 32-bit EXR with a 2:1 aspect ratio. `--width` is the output width. Objects, compositing and the sequencer are disabled for the background pass. The resulting orientation can be reused as an equirectangular environment texture. Camera-independent light paths and reflection variants from a direction-dependent world shader may require separate settings.
@@ -41,7 +41,7 @@ At the selected frame (`--frame`), the command evaluates the active world with a
 ## 05 · Check motion before rendering
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" scene-tools motion eigene-szene.blend bewegungsplan.json arbeit/vorpruefung
+python "$skill/scripts/run_tool.py" scene-tools motion eigene-szene.blend bewegungsplan.json work/vorpruefung
 ~~~
 
 This plan checks frames `start` (from) through `end` (to). `objects` lists object names, `cuts` lists cuts and `rules` contains rules for `@kamera` (the camera) and each named object. `Wagen` is the example scene’s cart.
@@ -55,18 +55,18 @@ At every frame, the tool reads evaluated world transforms, the active camera and
 ## 07 · Automated review roles
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-direction critique render.png arbeit/kritik
-python "$skill/scripts/run_tool.py" image-direction panel blindplan.json arbeit/prüfrunde
+python "$skill/scripts/run_tool.py" image-direction critique render.png work/kritik
+python "$skill/scripts/run_tool.py" image-direction panel blindplan.json work/prüfrunde
 ~~~
 
-`critique` (single-image critique) takes exactly one image. Separate local model processes assess design, realism and detail. Use `--region 0.3 0.2 0.4 0.6` to review a crop. The three observations in `befund.json` are machine-generated suggestions. Establish historical identity, dimensions and materials from the project’s sources.
+`critique` (single-image critique) takes exactly one image. Separate local model processes assess design, realism and detail. Use `--region 0.3 0.2 0.4 0.6` to review a crop. The three observations in `findings.json` are machine-generated suggestions. Establish historical identity, dimensions and materials from the project’s sources.
 
-The panel uses a [blind review manifest with optional thresholds and crops](abnahme.md#automated-review-of-individual-revisions). It compares a reference with one or more candidates. Each role first describes the visible reference feature and then judges the anonymized candidates separately. `runde` contains the crops actually shown and the individual evidence. `befund.json` lists met, missed and inconclusive criteria per version. With `--binding` (binding), a blocked review round returns exit code 2.
+The panel uses a [blind review manifest with optional thresholds and crops](abnahme.md#automated-review-of-individual-revisions). It compares a reference with one or more candidates. Each role first describes the visible reference feature and then judges the anonymized candidates separately. `round` contains the crops actually shown and the individual evidence. `findings.json` lists passed, failed and recheck criteria per version. With `--binding` (binding), a blocked review round returns exit code 2.
 
 ## 09 · Build a fractured shell and a linked spur gear train
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" scene-tools mechanism "$skill/templates/atelier/mechanik.json" arbeit/mechanik
+python "$skill/scripts/run_tool.py" scene-tools mechanism "$skill/templates/atelier/mechanik.json" work/mechanik
 ~~~
 
 Under `shell`, set `opening_degrees` (opening angle in degrees), `radius_m` (radius) and `wall_m` (wall thickness in meters). The plan also controls sampling. The open edges have modeled wall faces. Under `gear_train` (gear train), list the tooth counts in `teeth`. Module (`module_m`), face width (`width_m`) and bore radius (`bore_radius_m`) are in meters. The generator calculates tooth flanks with a 20° pressure angle, center distances and opposing rotation ratios. The first gear drives the others through Blender drivers. Use the model for 3D design and motion checks.

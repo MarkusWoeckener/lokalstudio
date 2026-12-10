@@ -77,4 +77,4 @@ if "halbieren" in cfg:
 
     draw("gruppenbasis", [], {})
     bisect(root, cfg.get("tiefe", 1), "gruppe")
-(out / "messung.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")
+(out / "measurement.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")

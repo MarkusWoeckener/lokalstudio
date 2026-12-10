@@ -169,7 +169,7 @@ def test_roundtrip(folder, python):
         dest = folder / name
         objects = [part for name in names for part in ("--objekt", name)]
         actual = cli("modellbau.py", ["rueckimport", source, file, dest, *objects])
-        report = json.loads((dest / "befund.json").read_text(encoding="utf8"))
+        report = json.loads((dest / "findings.json").read_text(encoding="utf8"))
         assert actual == code, report
         return report["pruefung"][0]
     good = compare(glb, "good", 0)

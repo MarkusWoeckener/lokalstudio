@@ -11,9 +11,9 @@ Blender runs in the background. Choose a new output filename.
 ```powershell
 $blender = $env:LOKALSTUDIO_BLENDER
 if (-not $blender) { $blender = "blender" }
-& $blender -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python "$skill/scripts/landscape.py" -- --demo --output arbeit/kueste.blend
-python "$skill/scripts/studio.py" render arbeit/kueste.blend arbeit/kueste-start --start 1 --end 1 --scale 50 --samples 8
-python "$skill/scripts/studio.py" render arbeit/kueste.blend arbeit/kueste-ende --start 96 --end 96 --scale 50 --samples 8
+& $blender -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python "$skill/scripts/landscape.py" -- --demo --output work/kueste.blend
+python "$skill/scripts/studio.py" render work/kueste.blend work/kueste-start --start 1 --end 1 --scale 50 --samples 8
+python "$skill/scripts/studio.py" render work/kueste.blend work/kueste-ende --start 96 --end 96 --scale 50 --samples 8
 ```
 
 The exercise has 96 frames at 24 fps. The fixed camera makes it possible to attribute the change from start to finish to the fog banks. For a comparison using the same colors in clear air, run the creation command again with a new output name and `--density 0`. Compare renders at the same frame, resolution and sample count.
@@ -21,7 +21,7 @@ The exercise has 96 frames at 24 fps. The fixed camera makes it possible to attr
 ## Add selected parts to your project
 
 ```powershell
-& $blender -b --factory-startup --disable-autoexec --threads 4 arbeit/eigene.blend --python-exit-code 1 --python "$skill/scripts/landscape.py" -- --parts fog,scale-marker --density 0.09 --output arbeit/eigene-mit-nebel.blend
+& $blender -b --factory-startup --disable-autoexec --threads 4 work/eigene.blend --python-exit-code 1 --python "$skill/scripts/landscape.py" -- --parts fog,scale-marker --density 0.09 --output work/eigene-mit-nebel.blend
 ```
 
 The new file contains a collection named **Lokalstudio · Küste** (coast). Choose from `fog`, `rock`, `water`, `sky`, `scale-marker`. Selecting `sky` assigns a new world to the active scene. Use `--camera` to activate the supplied coastal camera. Otherwise an existing scene keeps its camera. Open projects with external textures or libraries using their usual Blender project paths.

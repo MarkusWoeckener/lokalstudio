@@ -111,8 +111,8 @@ def review(args):
         sheet = Image.new("RGB", (a.width * 2, a.height))
         sheet.paste(a, (0, 0))
         sheet.paste(b, (a.width, 0))
-        sheet.save(staged / "vergleich.png")
-        (staged / "vergleich.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        sheet.save(staged / "comparison.png")
+        (staged / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         staged.rename(dest)
     print(json.dumps(report, ensure_ascii=False))
 
@@ -120,13 +120,13 @@ def review(args):
 def camera_views(args):
     dest = new_path(args.output)
     with tempfile.TemporaryDirectory(prefix="studio-", dir=dest.parent) as tmp:
-        staged = Path(tmp) / "ansichten"
+        staged = Path(tmp) / "views"
         staged.mkdir()
         options = [item for camera in args.camera for item in ("--camera", camera)]
         if args.collection is not None:
             options.extend(["--collection", args.collection])
         run_blender("camera_views.py", [staged, "--scale", args.scale, *options], args.blend)
-        manifest = json.loads((staged / "ansichten.json").read_text(encoding="utf-8"))
+        manifest = json.loads((staged / "views.json").read_text(encoding="utf-8"))
         cards = []
         for view in manifest["views"]:
             label = html.escape(view["camera"])
@@ -154,7 +154,17 @@ def number(value, label, lower, upper):
 
 
 def cut_report_path(movie):
-    return movie.with_name(movie.name + ".schnitt.json")
+    return movie.with_name(movie.name + ".cut.json")
+
+
+def legacy_name(path, *older):
+    """Return path, or an existing file with an earlier German name in the same folder."""
+    path = Path(path)
+    if not path.exists():
+        for name in older:
+            if (path.parent / name).exists():
+                return path.parent / name
+    return path
 
 
 def cut_sources_sha256(segments):

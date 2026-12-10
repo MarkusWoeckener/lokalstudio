@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-from studio import digest, ffmpeg, new_path, run_blender
+from studio import digest, ffmpeg, legacy_name, new_path, run_blender
 
 PROFILES = {
     "art-director":"Assess visual hierarchy, subject clarity and composition at a specific location in the image.",
@@ -28,6 +28,7 @@ PROFILES = {
 }
 
 
+MAPPING = "private-mapping.json"
 SEVERITIES = ("minor", "significant", "critical")
 SPECIAL_CHOICES = ("equivalent", "undecidable")
 
@@ -48,7 +49,7 @@ class RenderSet:
     def verify(self, image, view, checksum):
         # A frame and a still use the report written by their respective renderer.
         frames = image.name.startswith("frame-")
-        path = image.parent / ("frames.json" if frames else "ansichten.json")
+        path = image.parent / "frames.json" if frames else legacy_name(image.parent / "views.json", "ansichten.json")
         if path not in self.reports:
             if not path.is_file():
                 raise ValueError(f"{image}: Missing render record ({path.name}).")
@@ -104,7 +105,7 @@ def verified_set(root, model, views, dest, sheet_name=None):
             ImageDraw.Draw(sheet).text((x+8, y+303), view["name"], fill="white", font_size=18)
     if sheet_name:
         sheet.save(dest / sheet_name, quality=90)
-    save(dest / "pruefsatz.json", dict(model=str(model.resolve()), source_sha256=proof.model_sha256,
+    save(dest / "render-set.json", dict(model=str(model.resolve()), source_sha256=proof.model_sha256,
                                        views=rows))
 
 
@@ -116,7 +117,7 @@ def visible_rgb(image):
     return canvas
 
 
-def packets(manifest, output, *, panel=False, english=False):
+def packets(manifest, output, *, panel=False):
     config = plan_fields(read(manifest), 'panel')
     sources = config["candidates"]
     reviewers = config.get("reviewers", (["film-editor","motion"] if "filmframes" in config
@@ -178,8 +179,7 @@ def packets(manifest, output, *, panel=False, english=False):
                 inputs[key] = visible_rgb(image)
             fingerprint = hashlib.sha256(raw).hexdigest()
         secret["sources"][key] = {"file": str(path), "sha256": fingerprint}
-    if english:
-        secret["verdict_file"] = "verdict.json"
+    secret["verdict_file"] = "verdict.json"
     dest = new_path(output)
     dest.mkdir()
     for index, reviewer in enumerate(reviewers, 1):
@@ -189,7 +189,7 @@ def packets(manifest, output, *, panel=False, english=False):
         items = list(sources.items())
         random.SystemRandom().shuffle(items)
         for candidate, source in [("reference", config["reference"]), *items]:
-            code = ("reference" if english else "Vorlage") if candidate == "reference" else secrets.token_hex(3)
+            code = "reference" if candidate == "reference" else secrets.token_hex(3)
             while code in codes:
                 code = secrets.token_hex(3)
             inputs[candidate].save(folder / (code + ".png"))
@@ -198,18 +198,18 @@ def packets(manifest, output, *, panel=False, english=False):
         record = {"reviewer": reviewer, "observations": [
             {"criterion": criterion, "preferred": None, "severity": None, "blocks_preferred": False, "evidence": ""}
             for criterion in criteria]}
-        save(folder / secret.get("verdict_file", "urteil.json"), record)
+        save(folder / "verdict.json", record)
         secret["reviewers"][folder.name] = {"reviewer": reviewer, "codes": codes,
             "sha256": {p.name:digest(p) for p in folder.glob("*.png")}}
-    save(dest / "zuordnung-privat.json", secret)
+    save(dest / MAPPING, secret)
 
 
 def resolve(folder, output):
     folder = Path(folder)
     # Private mappings and reviewer forms from earlier versions may use German keys and values.
-    rules = plan_fields(read(folder / "zuordnung-privat.json"), "panel_report", english=True)
-    english = rules.get("verdict_file") == "verdict.json"
-    verdict_name = "verdict.json" if english else "urteil.json"
+    rules = plan_fields(read(legacy_name(folder / MAPPING, "zuordnung-privat.json")), "panel_report", english=True)
+    # Rounds prepared with the earlier German names keep urteil.json and Vorlage.png.
+    verdict_name = rules.get("verdict_file", "urteil.json")
     panel = "panel_rules" in rules
     grouped = defaultdict(list)
     for packet, entry in rules["reviewers"].items():
@@ -403,7 +403,7 @@ def main():
             parser.add_argument("--binding", "--verbindlich", dest="verbindlich", action="store_true")
     a = cli.parse_args()
     if a.command in ("prepare", "blind"):
-        packets(a.input, a.output, english=a.command == "prepare")
+        packets(a.input, a.output)
     elif a.command in ("evaluate", "auswerten"):
         resolve(a.input, a.output)
     elif a.command == "bildfolge":

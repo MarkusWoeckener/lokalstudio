@@ -104,20 +104,20 @@ def main():
             k: {"datei": str(path.resolve()), "sha256": digest(path)} for k, path in inputs.items()
         }
         public_plan = plan_fields(plan_fields(plan, a.cmd, english=True), "build_record", english=True)
-        (dest / "auftrag.json").write_text(json.dumps(public_plan, ensure_ascii=False, indent=2), encoding="utf8")
+        (dest / "brief.json").write_text(json.dumps(public_plan, ensure_ascii=False, indent=2), encoding="utf8")
         run_blender("modellbau_blender.py", [a.cmd, dest], getattr(a, "szene", None))
-        report = json.loads((dest / "befund.json").read_text(encoding="utf8"))
+        report = json.loads((dest / "findings.json").read_text(encoding="utf8"))
         if a.cmd == "baugruppe":
             dimensions = prepare(a.modellplan)
             if not any(step.get("masse") for step in dimensions["schritte"]):
                 raise ValueError("Include a measured project dimension in the model plan.")
             dimensions.update(frame=None, szene="modell.blend", szene_sha256=digest(dest / "modell.blend"))
-            record = dest / "modellplan.json"
+            record = dest / "model-plan.json"
             record.write_text(json.dumps(plan_fields(dimensions, "model_plan", english=True)), encoding="utf8")
             run_blender("modellplan_blender.py", [record], dest / "modell.blend")
             report["dimensions_passed"] = json.loads(record.read_text("utf8"))["dimensions_passed"]
             report["bestanden"] &= report["dimensions_passed"]
-            (dest / "befund.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf8")
+            (dest / "findings.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf8")
         for item in report.get("kontrollstaende", []):
             folder = dest / item["ordner"]
             run_blender(

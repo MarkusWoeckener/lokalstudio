@@ -7,7 +7,7 @@ from pathlib import Path
 import bpy
 
 directory = Path(sys.argv[-1])
-recipe = directory / "messung.json"
+recipe = directory / "measurement.json"
 data = json.loads(recipe.read_text("utf8"))
 scene = bpy.context.scene
 scene.frame_set(scene.frame_current if data["frame"] is None else data["frame"])

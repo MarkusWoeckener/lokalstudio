@@ -90,7 +90,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         stage = Path(temp) / "plan"
         stage.mkdir()
-        record = stage / "modellplan.json"
+        record = stage / "model-plan.json"
         if a.szene:
             if not any(s.get("masse") for s in data["schritte"]):
                 args.error("To measure the model, include at least one target dimension in the plan.")

@@ -96,7 +96,7 @@ for faulty, case in ((False, "fitting"), (True, "faulty")):
                              plan_path.name, case], cwd=project)
     assert result.returncode == (2 if faulty else 0), result.returncode
     output = project / case
-    report = json.loads((output / "befund.json").read_text("utf8"))
+    report = json.loads((output / "findings.json").read_text("utf8"))
     assert report["bestanden"] == (not faulty)
     socket, pin, tab = (report["parts"][name] for name in ("Socket", "Pin", "Tab"))
     assert socket["closed"] and socket["dimensions_passed"]

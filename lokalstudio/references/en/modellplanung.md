@@ -36,8 +36,8 @@ foreach ($part in 'neck', 'foot', 'belly') {
 `run_tool.py model-plan` orders your modeling steps by dependency. Each step can record sources, design assumptions, target dimensions and an open visual question. Use the same plan to measure the Blender file later.
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" model-plan stuhl.json arbeit/planung
-python "$skill/scripts/run_tool.py" model-plan stuhl.json arbeit/messung --scene stuhl.blend
+python "$skill/scripts/run_tool.py" model-plan stuhl.json work/planung
+python "$skill/scripts/run_tool.py" model-plan stuhl.json work/messung --scene stuhl.blend
 ~~~
 
 ~~~json
@@ -72,8 +72,8 @@ The check projects evaluated mesh vertices onto the chosen world direction and m
 For a flat panel, relief background or plane of known scale, [photo alignment](filmwerkstatt.md#align-a-camera-to-a-photograph) accepts four distinct coplanar fit points when the effective focal length in pixels is known. The points must span an area. Reserve at least one independent check point. For a 3D object with unknown focal length, use at least six fit points distributed in three dimensions. With `--max-check-error-px 3`, each check point must fall within 3 px. Choose the limit for the project. If it is exceeded, the report and check render remain available and the command exits with code 2.
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" photo-mask arbeit/ausrichtung/fotokamera.blend arbeit/ohrmaske --object Ohr --factor 2
-python "$skill/scripts/run_tool.py" photo-contour museum.jpg ohrkontur.json arbeit/kantenpruefung
+python "$skill/scripts/run_tool.py" photo-mask work/ausrichtung/fotokamera.blend work/ohrmaske --object Ohr --factor 2
+python "$skill/scripts/run_tool.py" photo-contour museum.jpg ohrkontur.json work/kantenpruefung
 ~~~
 
 The mask shows the named object as seen by the active camera. Repeat `--object` (object) to form a combined outline. Geometry in front occludes the target. Select the frame, camera and view layer with `--frame`, `--camera` and `--plane`. The mask treats geometry as opaque and captures a sharp instant. Use a separate comparison that accounts for transparency, lens blur, compositing or cropping when these affect the image. The report records the camera, mask dimensions, visible pixel count and checksums of the scene and mask.
@@ -81,7 +81,7 @@ The mask shows the named object as seen by the active camera. Repeat `--object` 
 ~~~json
 {
   "points_px": [[34,21],[31,32],[29,43]],
-  "masks": {"Ohr": "arbeit/ohrmaske/maske.png"},
+  "masks": {"Ohr": "work/ohrmaske/maske.png"},
   "acceptance": {"min_fraction": 0.95, "masks": {"Ohr": {"p95_px": 2}}}
 }
 ~~~

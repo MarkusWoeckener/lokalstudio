@@ -57,10 +57,10 @@ class PanelReportTest(unittest.TestCase):
         """Prepare a panel round and fill each form as the reviewers would."""
         packets(self.root / "plan.json", self.root / folder, panel=True)
         round_dir = self.root / folder
-        mapping_file = round_dir / "zuordnung-privat.json"
+        mapping_file = round_dir / "private-mapping.json"
         mapping = load(mapping_file)
         for packet, entry in mapping["reviewers"].items():
-            form = round_dir / packet / "urteil.json"
+            form = round_dir / packet / "verdict.json"
             data = load(form)
             ratings = [dict(code=code, score=scores[candidate], evidence=f"{candidate} grid")
                        for code, candidate in entry["codes"].items()]
@@ -68,10 +68,17 @@ class PanelReportTest(unittest.TestCase):
                                            evidence="Both show the seat.", reference_description="A grid.",
                                            ratings=ratings)
             if legacy:
+                # Earlier rounds used German keys, values and file names.
                 data = plan_fields(data, "verdict")
+                form.unlink()
+                form = form.with_name("urteil.json")
+                (round_dir / packet / "reference.png").rename(round_dir / packet / "Vorlage.png")
+                entry["sha256"]["Vorlage.png"] = entry["sha256"].pop("reference.png")
             save(form, data)
         if legacy:
-            save(mapping_file, plan_fields(mapping, "panel_report"))
+            del mapping["verdict_file"]
+            mapping_file.unlink()
+            save(round_dir / "zuordnung-privat.json", plan_fields(mapping, "panel_report"))
         resolve(round_dir, self.root / f"{folder}.json")
         report = load(self.root / f"{folder}.json")
         report["model"] = "local-model"
@@ -168,7 +175,7 @@ class CgiReportTest(unittest.TestCase):
                     save(root / f"{name}.json", plan)
                     subprocess.run([sys.executable, SCRIPTS / "cgipruefung.py", "frame.png", f"{name}.json",
                                     f"out-{name}"], cwd=root, check=True, capture_output=True)
-                    report = load(root / f"out-{name}" / "befund.json")
+                    report = load(root / f"out-{name}" / "findings.json")
                     self.assertFalse(report["passed"])
                     self.assertEqual(report["count_by_status"], {"indicator_found": 1})
                     self.assertEqual(report["rules"], [rule])
@@ -176,6 +183,28 @@ class CgiReportTest(unittest.TestCase):
                     self.assertEqual(decision["status"], "indicator_found")
                     self.assertEqual(decision["indicator"]["measurements"][0]["metric"], "contrast")
                     self.assertEqual(report["hit_windows"][0]["rule"], "Flat")
+
+
+class OutputNameTest(unittest.TestCase):
+    def test_sound_search_finds_new_and_legacy_source_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for folder, record in (("new", "source.json"), ("old", "quelle.json")):
+                (root / folder).mkdir()
+                save(root / folder / record, {"titel": f"Door {folder}", "datei": "door.wav"})
+            result = subprocess.run([sys.executable, SCRIPTS / "tonatelier.py", "search", str(root), "door"],
+                                    check=True, capture_output=True, encoding="utf-8")
+            self.assertEqual(sorted(Path(line).parent.name for line in result.stdout.splitlines()), ["new", "old"])
+
+    def test_view_records_fall_back_to_the_legacy_name(self):
+        from studio import legacy_name
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertEqual(legacy_name(root / "views.json", "ansichten.json"), root / "views.json")
+            (root / "ansichten.json").write_text("{}")
+            self.assertEqual(legacy_name(root / "views.json", "ansichten.json"), root / "ansichten.json")
+            (root / "views.json").write_text("{}")
+            self.assertEqual(legacy_name(root / "views.json", "ansichten.json"), root / "views.json")
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ def check_package(archive, project):
     studio("--help")
     poster = "web/interior-poster.jpg"
     studio("compare", poster, poster, project / "comparison")
-    comparison = json.loads((project / "comparison/vergleich.json").read_text())
+    comparison = json.loads((project / "comparison/comparison.json").read_text())
     assert comparison["identical"] is True
     scene = project / "arch.blend"
     frames = project / "frames"

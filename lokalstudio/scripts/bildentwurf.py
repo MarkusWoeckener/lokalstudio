@@ -43,7 +43,7 @@ def reveal(args, stage):
         entry = dict(frame=frame, objekte=args.motiv, ebene=args.ebene, kamera=args.kamera, faktor=1)
         folder = stage / f"bild-{frame}"
         folder.mkdir()
-        save(folder / "messung.json", dict(entry, deckungsprobe=True))
+        save(folder / "measurement.json", dict(entry, deckungsprobe=True))
         run_blender("fotomaske_blender.py", [folder], args.szene)
         counts = []
         for name in ("maske", "ohne_verdeckung"):
@@ -118,13 +118,13 @@ def main():
                 report.update(
                     kamera=a.kamera, frame=a.frame, bildbreite=a.bildbreite, unschaerfe_px=a.unschaerfe_px
                 )
-            save(stage / "entwurf.json", report)
+            save(stage / "draft.json", report)
             if a.szene:
                 run_blender("bildentwurf_blender.py", [stage], a.szene)
-                report = json.loads((stage / "entwurf.json").read_text("utf8"))
-        save(stage / "entwurf.json", report)
+                report = json.loads((stage / "draft.json").read_text("utf8"))
+        save(stage / "draft.json", report)
         stage.rename(target)
-    print(str(target / "entwurf.json"))
+    print(str(target / "draft.json"))
     return 2 if report.get("bestanden") is False else 0
 
 

@@ -7,7 +7,7 @@
 The [camera views](filmwerkstatt.md#render-still-variants-and-prepare-a-handoff) produce transparent PNGs. For an aligned photo mask of the same dimensions with a white subject on black, run:
 
 ```powershell
-python "$skill/scripts/run_tool.py" shape-study compare-contours fotomaske.png render.png --reference-mask light --output arbeit/kontur
+python "$skill/scripts/run_tool.py" shape-study compare-contours fotomaske.png render.png --reference-mask light --output work/kontur
 ```
 
 Here `compare-contours` compares outlines, `--reference-mask light` selects a light reference mask and `--output` sets the output folder. For two transparent images omit the mask option. `konturen.json` reports missing, extra and shared subject pixels, and their intersection divided by their union. The check image shows missing pixels in red, extra pixels in green and shared pixels in white. The threshold is 128 out of 255. Match perspective, scale and position first. Compare interior features, such as a missing eye inlay, in a separate detail view.
@@ -19,13 +19,13 @@ Use `scripts/critique.py` to locate a change from an approved render and identif
 Use two opaque 8-bit images of equal dimensions, from the same camera and with the same color transform. Blender PNGs with fully opaque alpha work. Composite transparent images over the same background first. Deliberately convert higher bit depths or other color spaces before comparing. Measuring different camera positions also measures the camera movement.
 
 ```powershell
-python "$skill/scripts/critique.py" arbeit/referenz.png arbeit/variante.png
+python "$skill/scripts/critique.py" work/referenz.png work/variante.png
 ```
 
 The default grid has nine cells. Each finding includes the pixel location, reference and candidate values, difference and tolerance. A small defect can disappear in a cell average. For acceptance, name a region closely surrounding each feature.
 
 ```powershell
-python "$skill/scripts/critique.py" arbeit/referenz.png arbeit/variante.png --region Bogen:70,26,180,114 --region Kontrollfeld:0,0,30,25 --report arbeit/bildkritik.txt --json arbeit/bildkritik.json
+python "$skill/scripts/critique.py" work/referenz.png work/variante.png --region Bogen:70,26,180,114 --region Kontrollfeld:0,0,30,25 --report work/bildkritik.txt --json work/bildkritik.json
 ```
 
 Coordinates are left, top, width and height in whole pixels from the upper left. Left plus width and top plus height give the exclusive right and bottom edges. The example needs images at least 250 × 140 px and existing output directories. Explicit regions replace the grid. Exit code 0 means all values are within tolerance, 1 indicates measured differences and 2 indicates invalid input. An intentional lighting change may produce code 1. [Convert the crop for a brief or panel](produktionsrunde.md)

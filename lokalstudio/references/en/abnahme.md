@@ -103,16 +103,16 @@ See [film review and follow-up](kritikrunden.md) for reviewing cuts and movement
 
 ```powershell
 python "$skill/scripts/run_tool.py" image-review turnaround figur.blend "Figur" rundum --count 8
-python "$skill/scripts/run_tool.py" image-review views register.json bericht.json
+python "$skill/scripts/run_tool.py" image-review views register.json report.json
 ```
 
 `turnaround` isolates the selected collection and renders evenly spaced horizontal viewpoints from a slight elevation. Evaluated vertices determine the framing. Each direction gets a still and a labeled position on the contact sheet. If the source has no light, add inspection lighting first. `--count` sets the number of views, and `views` evaluates the view register.
 
 ```json
-{"required":["Front","Profile","Rear"],"views":[{"name":"Front","photo":"front.jpg","render":"front/modell.png","camera":"front/kamera.json","maximum_rms_px":10,"observations":["The neck outline is visible."]}],"conflicts":["The available photos obscure the rear."]}
+{"required":["Front","Profile","Rear"],"views":[{"name":"Front","photo":"front.jpg","render":"front/modell.png","camera":"front/camera.json","maximum_rms_px":10,"observations":["The neck outline is visible."]}],"conflicts":["The available photos obscure the rear."]}
 ```
 
-Set the crop and pixel dimensions for each photograph. Fit its camera using separate fit and check points as described in the [film workshop](filmwerkstatt.md#align-a-camera-to-a-photograph), then assign its `kamera.json`. Without a camera file, the view is recorded as a visual comparison. The report shows missing directions, focal length at the search boundary, RMS distance and largest check-point error. The pixel limit applies at the specified resolution. Model shape, camera pose and manual marking all contribute to the error. Hidden depth remains unresolved even when a projection passes.
+Set the crop and pixel dimensions for each photograph. Fit its camera using separate fit and check points as described in the [film workshop](filmwerkstatt.md#align-a-camera-to-a-photograph), then assign its `camera.json`. Without a camera file, the view is recorded as a visual comparison. The report shows missing directions, focal length at the search boundary, RMS distance and largest check-point error. The pixel limit applies at the specified resolution. Model shape, camera pose and manual marking all contribute to the error. Hidden depth remains unresolved even when a projection passes.
 
 For current camera files, view evaluation also verifies the SHA-256 checksums of the reference and rendered image. Substituting an image with the same name fails verification. Older camera results remain readable. Their `camera_evidence` entry shows `sha256_verified` for files with checksums and `legacy_without_checksum` for the others. `all_required_camera_sources_verified` tells you whether every required view is bound to those exact images.
 

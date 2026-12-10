@@ -54,4 +54,4 @@ for index, camera in enumerate(cameras, start=1):
 
 manifest = {**proof.source, "frame": scene.frame_current,
             "collection": args.collection, "scale": args.scale, "views": views}
-(args.output / "ansichten.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+(args.output / "views.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -21,7 +21,7 @@ def main():
         stage = Path(tmp) / "passform"
         stage.mkdir()
         run_blender("passform_blender.py", [args.rezept.resolve(strict=True), stage], args.szene)
-        result = json.loads((stage / "bericht.json").read_text("utf8"))
+        result = json.loads((stage / "report.json").read_text("utf8"))
         recipe = plan_fields(json.loads(args.rezept.read_text("utf-8-sig")), 'fit')
         sources = {"szene": args.szene, "rezept": args.rezept}
         sources.update({name: args.rezept.parent / rel for name, rel in recipe.get("kameras", {}).items()})
@@ -29,7 +29,7 @@ def main():
         if cloth:
             sources["kleidung"] = args.rezept.parent / cloth
         result["quellen_sha256"] = {name: digest(path) for name, path in sources.items()}
-        (stage / "bericht.json").write_text(
+        (stage / "report.json").write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8"
         )
         stage.rename(target)

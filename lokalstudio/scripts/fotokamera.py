@@ -142,8 +142,8 @@ def main():
     dest=new_path(args.ausgabe)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         staged=Path(tmp)/'ergebnis'; staged.mkdir()
-        (staged/'kamera.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-        shutil.copyfile(args.punkte,staged/'passpunkte.json')
+        (staged/'camera.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+        shutil.copyfile(args.punkte,staged/'control-points.json')
         run_blender('fotokamera_blender.py',[staged],args.blend)
         staged.rename(dest)
     print(f"Check points: {report['check']['n']}, RMS {report['check']['rmse_px']:.2f} pixels.")

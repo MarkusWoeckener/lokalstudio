@@ -14,7 +14,7 @@ from PIL import Image
 
 import studiorunden
 from plan_fields import plan_fields
-from studio import CUT_REPORT_SCHEMA, CUT_SOURCES_TAG, cut_report_path, cut_sources_sha256, digest, ffmpeg
+from studio import CUT_REPORT_SCHEMA, CUT_SOURCES_TAG, cut_report_path, cut_sources_sha256, digest, ffmpeg, legacy_name
 
 
 MEDIA = {"bildgroesse": "frame_size", "ton": "audio", "tondauer_s": "audio_duration_s", "ton_rms": "audio_rms"}
@@ -22,7 +22,8 @@ FORMATS = {"frei": "any", "hoch": "portrait", "quer": "landscape", "quadrat": "s
 
 
 def reviewed_cut(path, checksum, keeper):
-    report = cut_report_path(path)
+    # Films exported by earlier versions keep their cut report as FILM.schnitt.json.
+    report = legacy_name(cut_report_path(path), path.name + ".schnitt.json")
     if not report.is_file():
         raise ValueError(f"Missing cut report for {path}. Export it with studio.py cut.")
     raw = report.read_bytes()

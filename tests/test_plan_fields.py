@@ -53,4 +53,4 @@ class PlanFieldsTest(unittest.TestCase):
                     self.assertEqual(film["shots"][0]["end"], 12)
                     subprocess.run([*cmd, "schnittplan", "plan/filmplan.json", "--ausgabe", "edit"],
                                    cwd=project, check=True, capture_output=True)
-                    self.assertEqual(json.loads((project / "edit/schnitt.json").read_text("utf8"))["shots"][0]["end"], 12)
+                    self.assertEqual(json.loads((project / "edit/cut.json").read_text("utf8"))["shots"][0]["end"], 12)

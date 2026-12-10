@@ -115,9 +115,8 @@ def intake(a):
     plan = dict(produkt=product, ziel=a.ziel, motiv=a.motiv, look="Outline and surface detail",
                 bestand=str(asset) if asset else None, referenzen=refs, rundenbudget=4, shots=[dict(id="ansicht", risiko=1,
                 frage="Is the outline distinct from the background?", grenzen={"kontrast": [12, 125]})])
-    filename = "auftrag.json"
+    filename = "brief.json"
     if a.action == "intake":
-        filename = "brief.json"
         plan = brief_fields(plan, english=True)
         plan["shots"][0]["id"] = "view"
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:

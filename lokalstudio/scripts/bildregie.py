@@ -132,18 +132,18 @@ def filmwerte(rule, measures):
 
 
 def panel(a, dest):
-    from abnahme import digest, packets, resolve, PROFILES
+    from abnahme import MAPPING, digest, packets, resolve, PROFILES
 
     config = plan_fields(json.loads(a.plan.read_text("utf-8-sig")), 'panel')
-    packets(a.plan, dest / "runde", panel=True)
-    directory = dest / "runde"
-    mapping_file = directory / "zuordnung-privat.json"
+    packets(a.plan, dest / "round", panel=True)
+    directory = dest / "round"
+    mapping_file = directory / MAPPING
     mapping = plan_fields(json.loads(mapping_file.read_text("utf8")), "panel_report", english=True)
     for packet in sorted(directory.glob("P[0-9]*")):
         hashes = mapping["reviewers"][packet.name]["sha256"]
-        form = packet / "urteil.json"
+        form = packet / "verdict.json"
         data = json.loads(form.read_text("utf8"))
-        files = [packet / "Vorlage.png", *sorted(f for f in packet.glob("*.png") if f.stem != "Vorlage")]
+        files = [packet / "reference.png", *sorted(f for f in packet.glob("*.png") if f.stem != "reference")]
         for index, obs in enumerate(data["observations"], 1):
             criterion = obs["criterion"]
             role = data["reviewer"]
@@ -160,7 +160,7 @@ def panel(a, dest):
             with Image.open(files[0]) as source:
                 ref_crop = crop(source, rule.get("region_vorlage", roi))
                 ref_crop.thumbnail((720, 720))
-                ref_image = packet / f"kriterium-{index}-vorlage.png"
+                ref_image = packet / f"criterion-{index}-reference.png"
                 ref_crop.save(ref_image)
                 hashes[ref_image.name] = digest(ref_image)
             if measure_only:
@@ -181,7 +181,7 @@ def panel(a, dest):
                     region = crop(src, roi)
                     stat = metrics(region)
                     region.thumbnail((720, 720))
-                    sample = packet / f"kriterium-{index}-{candidate.stem}.png"
+                    sample = packet / f"criterion-{index}-{candidate.stem}.png"
                     region.save(sample)
                     hashes[sample.name] = digest(sample)
                 hint = f"Brightness standard deviation in the crop: {stat['kontrast']:.3f} on a scale from 0 to 1. "
@@ -233,8 +233,8 @@ def panel(a, dest):
             )
         write(form, data)
     write(mapping_file, mapping)
-    resolve(directory, dest / "auswertung.json")
-    report = json.loads((dest / "auswertung.json").read_text("utf8"))
+    resolve(directory, dest / "evaluation.json")
+    report = json.loads((dest / "evaluation.json").read_text("utf8"))
     if any(o["preferred"] == "undecidable" for row in report["criteria"] for o in row["observations"]):
         report["stop"] = True
     numeric = [k for k, rule in config.get("panelregeln", {}).items() if rule.get("filmwertung") == "messung"]
@@ -488,7 +488,7 @@ def main():
             "referenzregie": reference_shots,
             "panel": panel,
         }[a.cmd](a, dest)
-        write(dest / "befund.json", data)
+        write(dest / "findings.json", data)
         dest.rename(target)
     if a.cmd == "panel" and a.verbindlich and data["stop"]:
         raise SystemExit(2)

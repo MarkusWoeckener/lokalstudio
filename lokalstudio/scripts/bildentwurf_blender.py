@@ -154,7 +154,7 @@ def apply_look(scene, card, points):
 
 
 dest = Path(sys.argv[-1])
-file = dest / "entwurf.json"
+file = dest / "draft.json"
 config = json.loads(file.read_text("utf8"))
 s = bpy.context.scene
 if s.render.use_border or s.render.use_multiview:
