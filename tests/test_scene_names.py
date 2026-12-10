@@ -32,6 +32,13 @@ class SceneNamesTest(unittest.TestCase):
         self.assertEqual(spellings("Figur Körper"), ["Figur Körper", "Figure body"])
         self.assertEqual(spellings("Figurine"), ["Figurine"])
 
+    def test_words_inside_generated_names(self):
+        self.assertEqual(resolve({"Pillar -1 course 1"}, "Pfeiler -1 Lage 1"), "Pillar -1 course 1")
+        self.assertEqual(resolve({"Pfeiler 1 Lage 2"}, "Pillar 1 course 2"), "Pfeiler 1 Lage 2")
+        self.assertEqual(resolve({"Torso · fit"}, "Torso · Passform"), "Torso · fit")
+        self.assertEqual(resolve({"Torso · angepasst"}, "Torso · fitted"), "Torso · angepasst")
+        self.assertEqual(spellings("Torso · fitted")[:2], ["Torso · fitted", "Torso · angepasst"])
+
     def test_english_is_the_maintained_name(self):
         legacy = [name for names in LEGACY.values() for name in names]
         self.assertEqual(len(legacy), len(set(legacy)))

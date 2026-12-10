@@ -1,5 +1,6 @@
 """English names of generated Blender datablocks and the German spellings older scenes still contain."""
 import fnmatch
+import re
 
 LEGACY = {
     # Objects, cameras and lights
@@ -41,15 +42,28 @@ LEGACY = {
     "Weighted normals": ("Flächennormalen", "Gewichtete Flächennormalen"),
 }
 _GROUPS = {spelling: (english, *old) for english, old in LEGACY.items() for spelling in (english, *old)}
+# Words inside generated names, such as "Pillar 1 course 2" or the suffix of a fitted copy "Torso · fit".
+PARTS = {" course ": " Lage ", " · fit": " · Passform", " · fitted": " · angepasst", " · mounted": " · montiert"}
+
+
+def _parts(name, english):
+    for new, old in PARTS.items():
+        source, target = (old, new) if english else (new, old)
+        name = re.sub(re.escape(source) + r"(?![A-Za-zäöüß])", target, name)
+    return name
 
 
 def spellings(name):
     """Return name, then its other known spellings. A numbered or .001 suffix and glob characters stay."""
     stem = max((s for s in _GROUPS if name == s or name.startswith(s) and name[len(s)] in " ._*?["),
                key=len, default=None)
-    if stem is None:
-        return [name]
-    return [name, *(s + name[len(stem):] for s in _GROUPS[stem] if s != stem)]
+    forms = [name] if stem is None else [name, *(s + name[len(stem):] for s in _GROUPS[stem] if s != stem)]
+    result = []
+    for f in forms:
+        for v in (f, _parts(f, True), _parts(f, False)):
+            if v not in result:
+                result.append(v)
+    return result
 
 
 def resolve(items, name):
