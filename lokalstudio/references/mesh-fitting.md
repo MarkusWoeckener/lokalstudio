@@ -5,7 +5,7 @@
 ## Fit a character to registered views
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" fit figure.blend figur.json arbeit/angepasst
+python "$skill/scripts/run_tool.py" fit figure.blend figur.json work/angepasst
 ~~~
 
 Choose photo and mesh points that identify the same visible feature. The command triangulates each target position from the registered views, deforms the selected meshes around the fit points and saves a Blender file and a measurement report. Under `cameras`, enter relative paths to the outputs of `run_tool.py photo-camera`. For an orthographic camera, you can supply two affine projection rows in `orthographic_px` (orthographic projection in pixels). Each row multiplies `[world X, world Y, world Z, 1]` to give one photo coordinate in pixels, measured from the top left.
@@ -14,7 +14,7 @@ Choose photo and mesh points that identify the same visible feature. The command
 {
   "mode": "character",
   "objects": ["Head", "Eyes"],
-  "cameras": {"front": "front/kamera.json", "side": "seite/kamera.json"},
+  "cameras": {"front": "front/camera.json", "side": "seite/camera.json"},
   "radius": 0.09,
   "max_rms_px": 8,
   "landmarks": [
@@ -36,7 +36,7 @@ Fixed points (`role` set to `fixed`) hold registered locations in place. Give ea
 ## Fit a separate garment mesh to the body
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" fit arbeit/angepasst/passform.blend kleidung.json arbeit/angezogen
+python "$skill/scripts/run_tool.py" fit work/angepasst/passform.blend kleidung.json work/angezogen
 ~~~
 
 ~~~json
@@ -64,7 +64,7 @@ Both modes save an editable static mesh copy of the evaluated pose. The source f
 ## Define measurements for Unreal or Unity captures
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" engine-measure messplan.json arbeit/abnahme.json
+python "$skill/scripts/run_tool.py" engine-measure messplan.json work/abnahme.json
 ~~~
 
 Use your own PNG, JPEG or other Pillow-readable image, or a frame from a film that FFmpeg can read. Choose the source and frame independently for each measurement. Frame numbers start at 0. A SHA-256 entry in the measurement plan pins a capture to a particular file version. The report records the hashes actually checked. A mismatch with a pinned hash stops the tool before image scoring.

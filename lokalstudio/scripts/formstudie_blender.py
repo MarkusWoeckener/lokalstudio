@@ -43,10 +43,10 @@ def describe(obj):
         bm.from_mesh(mesh)
         bm.transform(evaluated.matrix_world)
         verts = list(bm.verts)
-        return {"name":obj.name, "punkte":len(verts), "flaechen":len(bm.faces),
-                "nicht_mannigfaltige_kanten":sum(not e.is_manifold for e in bm.edges),
-                "flaechen_ohne_inhalt":sum(f.calc_area()<1e-14 for f in bm.faces),
-                "abmessungen_blender_einheiten":[max(v.co[i] for v in verts)-min(v.co[i] for v in verts)
+        return {"name":obj.name, "vertices":len(verts), "faces":len(bm.faces),
+                "non_manifold_edges":sum(not e.is_manifold for e in bm.edges),
+                "zero_area_faces":sum(f.calc_area()<1e-14 for f in bm.faces),
+                "dimensions_blender_units":[max(v.co[i] for v in verts)-min(v.co[i] for v in verts)
                                                  for i in range(3)]}
     finally:
         bm.free()
@@ -82,7 +82,7 @@ def spool(data):
     # Cardinal vertices preserve all three dimensions. Radial sagitta bounds the
     # distance to the ideal lathe surface and its orthographic projection.
     sagitta = 2*radius*math.sin(math.pi/(2*sides))**2
-    return obj, {"bohrungsdurchmesser_m":bore*2, "umfangssegmente":sides, "orientierung":orientation,
+    return obj, {"bore_diameter_m":bore*2, "ring_segments":sides, "orientierung":orientation,
                  "topologie":{"entscheidung":"profil_generiert", "dreiecke_nach":triangles,
                               "konturvorgabe_m":contour_error, "oberflaechen_schranke_m":sagitta,
                               "silhouetten_schranke_m":sagitta, "mass_m":0}}
@@ -168,10 +168,10 @@ def garment(data):
         shell.free()
         visible.to_mesh_clear()
     clear = not overlaps and min(distances) > 0
-    return cloth, {"koerper":name, "vorgabe_abstand_m":gap, "staerke_m":thickness,
-                   "kleinster_signierter_punktabstand_m":min(distances),
-                   "ueberlappende_flaechenpaare":overlaps, "saumkanten_vor_solidify":boundary,
-                   "statische_passform":"durchdringungsfrei" if clear else "überarbeiten",
+    return cloth, {"body":name, "target_clearance_m":gap, "thickness_m":thickness,
+                   "min_signed_vertex_distance_m":min(distances),
+                   "overlapping_face_pairs":overlaps, "hem_edges_before_solidify":boundary,
+                   "static_fit":"clear" if clear else "revise",
                    "finding":"The garment clears the body." if clear else "Revise the garment fit at the contact points."}
 
 

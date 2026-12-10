@@ -15,7 +15,7 @@ In the normal blind-review manifest, set `film_frames` to two to eight increasin
 ~~~
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-direction panel filmplan.json arbeit/filmkritik --binding
+python "$skill/scripts/run_tool.py" image-direction panel filmplan.json work/filmkritik --binding
 ~~~
 
 In `panel_rules` (panel rules), `severity` sets severity and `critical` means critical. Each entry in `film_limits` (frame limits) gives a frame, a metric (`metric`, here `grayscale` for grayscale level) and an allowed range (`range`).
@@ -24,12 +24,12 @@ The default film reviewers are `film-editor` and `motion`. For stills they are `
 
 Set `film_region` to the same normalized crop for every image as x, y, width and height. For each sampled frame, the report gives mean grayscale level and mean absolute RGB change from the preceding sampled frame on a 0–255 scale. It measures the reduced crop before labels are added. Missing a frame limit sets the criterion score to zero and records the discrepancy. The first frame has no previous RGB measurement.
 
-For a criterion fully defined by these numbers, add `"film_scoring":"measurement"` (score by measurement) to its rule. The reference must then also meet the limits. The tool applies the measurement decision to every candidate and identifies these criteria in `reine_messkriterien`. The same objective reading repeated on both review sheets counts as one piece of evidence. A measurement-only round contains no image-model judgments.
+For a criterion fully defined by these numbers, add `"film_scoring":"measurement"` (score by measurement) to its rule. The reference must then also meet the limits. The tool applies the measurement decision to every candidate and identifies these criteria in `measurement_only_criteria`. The same objective reading repeated on both review sheets counts as one piece of evidence. A measurement-only round contains no image-model judgments.
 
 ## Check an indicator and its intended replacement throughout the film
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" cgi-review materialfilm.mkv merkmale.json arbeit/filmcheck --width 640 --binding
+python "$skill/scripts/run_tool.py" cgi-review materialfilm.mkv merkmale.json work/filmcheck --width 640 --binding
 ~~~
 
 This example checks whether a high-contrast pattern repeats exactly every eight pixels and whether there is visible local variation in its place.
@@ -51,20 +51,20 @@ The metrics are mean brightness (`brightness`), standard deviation of brightness
 ## Determine the next review step
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" review-rounds folge.json arbeit/korrektur.json --binding
+python "$skill/scripts/run_tool.py" review-rounds folge.json work/korrektur.json --binding
 ~~~
 
 ~~~json
-{"rounds":[{"report":"runde1/befund.json","candidate":"Blockout"},
-           {"report":"runde2/befund.json","candidate":"Revision"}],
+{"rounds":[{"report":"runde1/findings.json","candidate":"Blockout"},
+           {"report":"runde2/findings.json","candidate":"Revision"}],
  "calibration":[
-    {"report":"kontrollen/befund.json","candidate":"Visible grid","expected":{"Seat grid visible":"met"}},
-    {"report":"kontrollen/befund.json","candidate":"Smooth panel","expected":{"Seat grid visible":"missed"}}],
+    {"report":"kontrollen/findings.json","candidate":"Visible grid","expected":{"Seat grid visible":"passed"}},
+    {"report":"kontrollen/findings.json","candidate":"Smooth panel","expected":{"Seat grid visible":"failed"}}],
  "upper_limits":{"Seat grid visible":1},"change_tolerance":0}
 ~~~
 
 List the rounds in `rounds` with their report (`report`) and candidate (`candidate`). The sequence uses absolute panel assessments from earlier runs. To compare rounds, match the reference, criteria, minimum scores, model, reviewer roles and crops. The report identifies changed findings and the next correction. It ranks missed features first by agreed severity, then by distance from the required score. With `upper_limits` (score caps), a failed requirement can limit the combined score on the local 0–3 scale. The overall score remains open when evidence is unclear. A high average cannot override a failed mandatory check.
 
-For optional calibration (`calibration`), define beforehand which features independent control samples must show or lack. Enter the expected outcome in `expected` as `met` or `missed`. Calibration checks each role against a positive and a negative control for each criterion. Missing controls and incorrect judgments remain visible and require a calibration recheck.
+For optional calibration (`calibration`), define beforehand which features independent control samples must show or lack. Enter the expected outcome in `expected` as `passed` or `failed`. Calibration checks each role against a positive and a negative control for each criterion. Missing controls and incorrect judgments remain visible and require a calibration recheck.
 
-If two different revisions have the same unresolved findings and no role score changes beyond `change_tolerance` (change tolerance), the tool reports “Kein belegter Fortschritt” (no demonstrated progress). It distinguishes this from a repeated check of identical files and from disagreement between reviewers. “Pflichtmerkmale erfüllt” (required features met) applies to the named image criteria. The person responsible decides historical attribution and artistic approval.
+If two different revisions have the same unresolved findings and no role score changes beyond `change_tolerance` (change tolerance), the tool reports the decision `no_measurable_progress`. It distinguishes this from a repeated check of identical files (`same_revision_measured_again`) and from disagreement between reviewers (`recheck_panel_conflict`). The decision `required_features_passed` applies to the named image criteria. The person responsible decides historical attribution and artistic approval.

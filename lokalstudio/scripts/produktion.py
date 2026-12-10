@@ -109,9 +109,9 @@ def cut_plan(args, staging):
     if not shots:
         raise ValueError("The shot list is empty.")
     audio = [dict(cue, file=str((path.parent / cue["file"]).resolve())) for cue in film.get("audio", [])]
-    save_json(staging / "schnitt.json", {"fps":fps, "shots":shots, "audio":audio})
+    save_json(staging / "cut.json", {"fps":fps, "shots":shots, "audio":audio})
     design = plan_fields({"gestaltung": film["gestaltung"]}, "film", english=True)["design"]
-    save_json(staging / "zeitplan.json", {"title":film["titel"], "design":design,
+    save_json(staging / "schedule.json", {"title":film["titel"], "design":design,
               "fps":fps, "frame_count":frame, "duration_s":round(frame/fps, 6), "shots":timeline})
 
 
@@ -134,7 +134,7 @@ def benchmark(args, staging):
     if args.bild is not None:
         options += ["--frame", args.bild]
     run_blender("produktion_blender.py", options, args.blend)
-    path = staging / "bericht.json"
+    path = staging / "report.json"
     report = json.loads(path.read_text(encoding="utf-8"))
     for row in report["vergleich"]:
         with Image.open(staging/"basis.png") as a, Image.open(staging/row["datei"]) as b:
@@ -227,7 +227,7 @@ def reference(args, staging):
             frames[index]["verschiebung"] = None
     if not frames or any("zeit_s" not in f for f in frames):
         raise ValueError("Frame count does not match the timeline.")
-    save_json(staging/"referenz.json", {"quelle":str(source), "analyseraster":[width,height],
+    save_json(staging/"reference.json", {"quelle":str(source), "analyseraster":[width,height],
         "schnittschwelle":args.schwelle, "schnittkandidaten":cuts, "bilder":frames})
 
 

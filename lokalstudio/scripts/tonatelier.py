@@ -305,7 +305,7 @@ def arrange(path, sections, dest, beats_per_bar, downbeat, fade_ms, tempo):
         abschnitte=edits,
         dauer_s=position / RATE,
     )
-    (dest / "schnitt.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")
+    (dest / "cut.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")
     print(json.dumps(report, ensure_ascii=False))
 
 
@@ -386,7 +386,7 @@ def main():
             for row in json.loads((root / "bank.json").read_text("utf8")):
                 if word in (row["material"] + " " + row["ereignis"]).casefold():
                     print(a.bank / row["datei"])
-        for manifest in sorted(root.rglob("quelle.json")):
+        for manifest in sorted([*root.rglob("source.json"), *root.rglob("quelle.json")]):
             row = json.loads(manifest.read_text("utf8"))
             if word in " ".join(str(row.get(k, "")) for k in ("titel", "urheber", "lizenz")).casefold():
                 print(manifest.parent / row["datei"])

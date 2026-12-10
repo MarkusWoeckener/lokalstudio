@@ -1,7 +1,7 @@
 """Review a frame locally, compare it with targets or extract effects and shots from a reference film."""
 
 from cli_help import ArgumentParser
-from plan_fields import plan_fields
+from plan_fields import SEVERITIES, plan_fields
 import json
 import math
 import re
@@ -122,8 +122,9 @@ def filmwerte(rule, measures):
     details = []
     for gate in rule.get("filmgrenzen", []):
         marker = next(m for m in measures if m["frame"] == gate["frame"])
-        value = marker[gate["merkmal"]]
-        label = {"grauwert": "gray level", "rgb_aenderung": "RGB change"}[gate["merkmal"]]
+        metric = {"grauwert": "grayscale", "rgb_aenderung": "rgb_change"}[gate["merkmal"]]
+        value = marker[metric]
+        label = {"grayscale": "gray level", "rgb_change": "RGB change"}[metric]
         lo, hi = gate["bereich"]
         details.append((value is not None and lo <= value <= hi,
                         f"Frame {gate['frame']}, {label}: {value}, required range [{lo}, {hi}]"))
@@ -131,18 +132,18 @@ def filmwerte(rule, measures):
 
 
 def panel(a, dest):
-    from abnahme import digest, packets, resolve, PROFILES
+    from abnahme import MAPPING, digest, packets, resolve, PROFILES
 
     config = plan_fields(json.loads(a.plan.read_text("utf-8-sig")), 'panel')
-    packets(a.plan, dest / "runde", panel=True)
-    directory = dest / "runde"
-    mapping_file = directory / "zuordnung-privat.json"
-    mapping = json.loads(mapping_file.read_text("utf8"))
+    packets(a.plan, dest / "round", panel=True)
+    directory = dest / "round"
+    mapping_file = directory / MAPPING
+    mapping = plan_fields(json.loads(mapping_file.read_text("utf8")), "panel_report", english=True)
     for packet in sorted(directory.glob("P[0-9]*")):
         hashes = mapping["reviewers"][packet.name]["sha256"]
-        form = packet / "urteil.json"
+        form = packet / "verdict.json"
         data = json.loads(form.read_text("utf8"))
-        files = [packet / "Vorlage.png", *sorted(f for f in packet.glob("*.png") if f.stem != "Vorlage")]
+        files = [packet / "reference.png", *sorted(f for f in packet.glob("*.png") if f.stem != "reference")]
         for index, obs in enumerate(data["observations"], 1):
             criterion = obs["criterion"]
             role = data["reviewer"]
@@ -153,17 +154,17 @@ def panel(a, dest):
                 "Refer to visible differences between specific frames and to their order. "
                 if "filmframes" in config else ""
             )
-            lens = PROFILES.get(mapping["rollenprofile"][role], "")
+            lens = PROFILES.get(mapping["role_profiles"][role], "")
             context = sequence + lens + " "
             roi = rule.get("region", [0, 0, 1, 1])
             with Image.open(files[0]) as source:
                 ref_crop = crop(source, rule.get("region_vorlage", roi))
                 ref_crop.thumbnail((720, 720))
-                ref_image = packet / f"kriterium-{index}-vorlage.png"
+                ref_image = packet / f"criterion-{index}-reference.png"
                 ref_crop.save(ref_image)
                 hashes[ref_image.name] = digest(ref_image)
             if measure_only:
-                checks = filmwerte(rule, mapping["filmproben"]["reference"]["zeitmarken"])
+                checks = filmwerte(rule, mapping["film_samples"]["reference"]["timestamps"])
                 if not all(ok for ok,_ in checks):
                     raise ValueError("The reference film falls outside the specified measurement limits: " + criterion)
                 ref = "Pixel measurement · " + " / ".join(text for _,text in checks)
@@ -180,21 +181,21 @@ def panel(a, dest):
                     region = crop(src, roi)
                     stat = metrics(region)
                     region.thumbnail((720, 720))
-                    sample = packet / f"kriterium-{index}-{candidate.stem}.png"
+                    sample = packet / f"criterion-{index}-{candidate.stem}.png"
                     region.save(sample)
                     hashes[sample.name] = digest(sample)
                 hint = f"Brightness standard deviation in the crop: {stat['kontrast']:.3f} on a scale from 0 to 1. "
                 if sequence:
                     key = mapping["reviewers"][packet.name]["codes"][candidate.stem]
-                    measures = mapping["filmproben"][key]["zeitmarken"]
+                    measures = mapping["film_samples"][key]["timestamps"]
                     checks = filmwerte(rule, measures)
                     if measure_only:
-                        rated.append(dict(code=candidate.stem, wert=3 if all(ok for ok,_ in checks) else 0,
-                                          beleg="Pixel measurement · " + " / ".join(text for _,text in checks)))
+                        rated.append(dict(code=candidate.stem, score=3 if all(ok for ok,_ in checks) else 0,
+                                          evidence="Pixel measurement · " + " / ".join(text for _,text in checks)))
                         continue
                     hint += "Measured mean gray level per frame (0 is black, 255 is white): " + ", ".join(
-                        f"#{r['frame']}={r['grauwert']}" for r in measures) + ". "
-                    if all(r["rgb_aenderung"] == 0 for r in measures[1:]):
+                        f"#{r['frame']}={r['grayscale']}" for r in measures) + ". "
+                    if all(r["rgb_change"] == 0 for r in measures[1:]):
                         hint += "All frame crops shown have identical pixels. "
                 if stat["kontrast"] < 0.001:
                     hint += "The candidate image is uniform and shows no object outlines. "
@@ -215,32 +216,32 @@ def panel(a, dest):
                 if findings:
                     score = 0
                     answer += " · Outside measurement limits: " + " / ".join(findings)
-                rated.append(dict(code=candidate.stem, wert=score, beleg=answer))
-            preferred = "unentscheidbar"
-            if all(row["wert"] is not None for row in rated):
-                best = max(row["wert"] for row in rated)
-                winners = [row["code"] for row in rated if row["wert"] == best]
+                rated.append(dict(code=candidate.stem, score=score, evidence=answer))
+            preferred = "undecidable"
+            if all(row["score"] is not None for row in rated):
+                best = max(row["score"] for row in rated)
+                winners = [row["code"] for row in rated if row["score"] == best]
                 if best > 0:
-                    preferred = winners[0] if len(winners) == 1 else "gleichwertig"
+                    preferred = winners[0] if len(winners) == 1 else "equivalent"
             obs.update(
                 preferred=preferred,
-                severity=rule.get("schweregrad", "erheblich"),
-                evidence=" | ".join(f"{row['code']}: {row['beleg']}" for row in rated),
+                severity=SEVERITIES[rule.get("schweregrad", "erheblich")],
+                evidence=" | ".join(f"{row['code']}: {row['evidence']}" for row in rated),
                 blocks_preferred=False,
-                referenzbeschreibung=ref,
-                einzelbewertungen=rated,
+                reference_description=ref,
+                ratings=rated,
             )
         write(form, data)
     write(mapping_file, mapping)
-    resolve(directory, dest / "auswertung.json")
-    report = json.loads((dest / "auswertung.json").read_text("utf8"))
-    if any(o["preferred"] == "unentscheidbar" for row in report["criteria"] for o in row["observations"]):
+    resolve(directory, dest / "evaluation.json")
+    report = json.loads((dest / "evaluation.json").read_text("utf8"))
+    if any(o["preferred"] == "undecidable" for row in report["criteria"] for o in row["observations"]):
         report["stop"] = True
     numeric = [k for k, rule in config.get("panelregeln", {}).items() if rule.get("filmwertung") == "messung"]
     only_numeric = set(numeric) == set(config["criteria"])
-    return dict(modell=None if only_numeric else MODEL,
-                quelle="Pixelmessung" if only_numeric else "Separate runs of the same local vision model",
-                reine_messkriterien=numeric, **report)
+    return dict(model=None if only_numeric else MODEL,
+                source="pixel_measurement" if only_numeric else "Separate runs of the same local vision model",
+                measurement_only_criteria=numeric, **report)
 
 
 def choose(a, dest):
@@ -487,7 +488,7 @@ def main():
             "referenzregie": reference_shots,
             "panel": panel,
         }[a.cmd](a, dest)
-        write(dest / "befund.json", data)
+        write(dest / "findings.json", data)
         dest.rename(target)
     if a.cmd == "panel" and a.verbindlich and data["stop"]:
         raise SystemExit(2)

@@ -91,7 +91,7 @@ python "$skill/scripts/run_tool.py" image-direction panel pruefplan.json pruefru
 
 Under `panel_rules` (panel rules), `region` gives left, top, width and height as fractions of the image width and height measured from the top left. The tool rounds the four edges to whole pixels and excludes the right and bottom edges. If the reference framing differs, set its crop independently with `reference_region`. Omitting crops uses the full view. For each criterion, reviewers receive their own description of the reference crop and score each visible candidate crop separately. The review folders retain the actual crops shown. [Convert the crop for a brief or pixel comparison](production-rounds.md)
 
-The default minimum score is 3 (clear). Use 2 (partial) or 1 (weak) where the visual goal permits it. Every role must reach the threshold. If all roles rate the feature too weak, the candidate shows `verfehlt` (missed). Disagreement on the threshold or an unclear answer gives the criterion `Nachprüfung` (recheck). The `kandidaten` section gives the required criteria and overall outcome per candidate. The separate `criteria` section records comparative preference. A preferred candidate can still fail a requirement.
+The default minimum score is 3 (clear). Use 2 (partial) or 1 (weak) where the visual goal permits it. Every role must reach the threshold. If every role reaches the threshold, the criterion shows `passed`. If all roles rate the feature too weak, it shows `failed`. Disagreement on the threshold or an unclear answer gives the criterion `recheck`. The `candidates` section gives the required criteria and overall outcome per candidate. The separate `criteria` section records comparative preference. A preferred candidate can still fail a requirement.
 
 `--binding` (enforce the decision) retains the report and exits with code 2 if the decision is blocked or no candidate meets every criterion. A clear decision with at least one suitable candidate gives code 0. Reviewers use the same image model and may share subject-recognition or attribution errors. For measurable requirements, use the [regional pixel comparison](image-review.md) or [custom measurement rules](mesh-fitting.md).
 
@@ -103,18 +103,18 @@ See [film review and follow-up](critique-rounds.md) for reviewing cuts and movem
 
 ```powershell
 python "$skill/scripts/run_tool.py" image-review turnaround figur.blend "Figur" rundum --count 8
-python "$skill/scripts/run_tool.py" image-review views register.json bericht.json
+python "$skill/scripts/run_tool.py" image-review views register.json report.json
 ```
 
 `turnaround` isolates the selected collection and renders evenly spaced horizontal viewpoints from a slight elevation. Evaluated vertices determine the framing. Each direction gets a still and a labeled position on the contact sheet. If the source has no light, add inspection lighting first. `--count` sets the number of views, and `views` evaluates the view register.
 
 ```json
-{"required":["Front","Profile","Rear"],"views":[{"name":"Front","photo":"front.jpg","render":"front/modell.png","camera":"front/kamera.json","maximum_rms_px":10,"observations":["The neck outline is visible."]}],"conflicts":["The available photos obscure the rear."]}
+{"required":["Front","Profile","Rear"],"views":[{"name":"Front","photo":"front.jpg","render":"front/modell.png","camera":"front/camera.json","maximum_rms_px":10,"observations":["The neck outline is visible."]}],"conflicts":["The available photos obscure the rear."]}
 ```
 
-Set the crop and pixel dimensions for each photograph. Fit its camera using separate fit and check points as described in the [film workshop](film-workshop.md#align-a-camera-to-a-photograph), then assign its `kamera.json`. Without a camera file, the view is recorded as a visual comparison. The report shows missing directions, focal length at the search boundary, RMS distance and largest check-point error. The pixel limit applies at the specified resolution. Model shape, camera pose and manual marking all contribute to the error. Hidden depth remains unresolved even when a projection passes.
+Set the crop and pixel dimensions for each photograph. Fit its camera using separate fit and check points as described in the [film workshop](film-workshop.md#align-a-camera-to-a-photograph), then assign its `camera.json`. Without a camera file, the view is recorded as a visual comparison. The report shows missing directions, focal length at the search boundary, RMS distance and largest check-point error. The pixel limit applies at the specified resolution. Model shape, camera pose and manual marking all contribute to the error. Hidden depth remains unresolved even when a projection passes.
 
-For current camera files, view evaluation also verifies the SHA-256 checksums of the reference and rendered image. Substituting an image with the same name fails verification. Older camera results remain readable. Their `kameranachweis` (camera evidence) entry shows which files have checksums. `all_required_camera_sources_verified` tells you whether every required view is bound to those exact images.
+For current camera files, view evaluation also verifies the SHA-256 checksums of the reference and rendered image. Substituting an image with the same name fails verification. Older camera results remain readable. Their `camera_evidence` entry shows `sha256_verified` for files with checksums and `legacy_without_checksum` for the others. `all_required_camera_sources_verified` tells you whether every required view is bound to those exact images.
 
 `views --binding` exits with code 2 for a missing required view, unsupported pairing, exceeded RMS or stored camera check-point limit, or unresolved register conflict. The measurement report is retained. A mismatch between an existing hash and the file stops evaluation before it creates the report.
 

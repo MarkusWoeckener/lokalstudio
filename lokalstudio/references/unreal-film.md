@@ -11,7 +11,7 @@ The example command builds a map with a light, a camera and an animated cube, a 
 ```powershell
 python "$skill/scripts/unreal_example.py" `
   --editor (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source `
-  --directory "arbeit/Mein neuer Testfilm" `
+  --directory "work/Mein neuer Testfilm" `
   --ffmpeg (Get-Command ffmpeg -ErrorAction Stop).Source
 ```
 
@@ -28,11 +28,11 @@ Substitute the project, asset paths and log file for your job.
 ```powershell
 python "$skill/scripts/unreal_render.py" `
   --editor (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source `
-  --project "arbeit/MeinFilm.uproject" `
+  --project "work/MeinFilm.uproject" `
   --map /Game/Film/Set `
   --sequence /Game/Film/Clip.Clip `
   --preset /Game/Film/PNG.PNG `
-  --log "arbeit/Ausgaben/Runde-01/render.log"
+  --log "work/Ausgaben/Runde-01/render.log"
 ```
 
 The launcher creates a separate Windows desktop for the process, leaves the active desktop in place and sets `-RenderOffscreen`. Rendering requires a working graphics interface. Reserve `-nullrhi` for commandlets that create assets. If Windows refuses to create the private desktop, the launcher exits before starting the engine.

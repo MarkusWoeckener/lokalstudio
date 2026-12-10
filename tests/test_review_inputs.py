@@ -29,7 +29,7 @@ class ReviewInputsTest(unittest.TestCase):
                     subprocess.run([sys.executable, SCRIPTS / "filmjournal.py", Path(tmp) / "journal.db",
                                     "aufnahme", dest, "--ziel", goal, "--produkt", product],
                                    check=True, capture_output=True)
-                    brief = json.loads((dest / "auftrag.json").read_text(encoding="utf8"))
+                    brief = json.loads((dest / "brief.json").read_text(encoding="utf8"))
                     self.assertEqual(brief["produkt"], expected)
 
     def test_three_review_paths_select_the_same_marked_pixels(self):

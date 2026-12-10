@@ -23,7 +23,7 @@ python "$skill/scripts/run_tool.py" model-builder print-export assembly.blend pr
 
 Each binary STL contains one evaluated part at its saved world position. The export converts the scene's unit scale to millimetres. Select millimetres when opening the files in a slicer. The requested dimensions are acceptance limits, so a wrong-size model remains visible in the report.
 
-Open `print-output/befund.json` for the file and SHA-256 of each named part. The tool reimports each STL into an empty project before measuring outside dimensions and checking that every triangle edge has an oppositely wound neighbour. On closed parts it measures the smallest distance along a triangle's inward normal across the overlapping area of an opposing triangle. Pointed edges can taper to zero. An open part has no verified thickness. For joints the report gives the closest surface distance in assembly position, with zero clearance for interference. A failed geometry check keeps the STLs and report and returns exit code 2.
+Open `print-output/findings.json` for the file and SHA-256 of each named part. The tool reimports each STL into an empty project before measuring outside dimensions and checking that every triangle edge has an oppositely wound neighbour. On closed parts it measures the smallest distance along a triangle's inward normal across the overlapping area of an opposing triangle. Pointed edges can taper to zero. An open part has no verified thickness. For joints the report gives the closest surface distance in assembly position, with zero clearance for interference. A failed geometry check keeps the STLs and report and returns exit code 2.
 
 ## Pose a humanoid body
 
@@ -37,7 +37,7 @@ The [practice sculpt](examples/body-poses/standing.blend) and [complete example 
 
 Open `posed/modell.blend`. The new **Body poses** scene contains the skinned mesh and armature. Frame 1 is **Standing**, frame 2 is **Seated**. Select the armature in Pose Mode to edit the keyed joints. Use Weight Paint on the body to refine a particular sculpt.
 
-The tool reopens the file and renders both poses from the same front and oblique cameras. In `befund.json`, `neutral_max_distance` measures the greatest distance between corresponding standing and sculpt vertices. It must be within `neutral_tolerance` in Blender units. The copied surface retains the source topology.
+The tool reopens the file and renders both poses from the same front and oblique cameras. In `findings.json`, `neutral_max_distance` measures the greatest distance between corresponding standing and sculpt vertices. It must be within `neutral_tolerance` in Blender units. The copied surface retains the source topology.
 
 Set `joint_radii` wide enough to cover the joint surface. Each region comprises the rest polygons whose centers lie within its radius. The volume check closes that surface patch to the moving joint pivot, then compares its enclosed volume with the same patch at rest. A `volume_tolerance` of 0.20 accepts a volume ratio from 0.80 to 1.20. If any evaluated pose triangle falls to or below `min_face_area_ratio` of its original area, the report lists its polygon index under the affected joint or under `other_collapsed_faces`. A failed tolerance keeps the file, views and report and returns exit code 2.
 
@@ -62,7 +62,7 @@ Give each part its absolute world position in metres and XYZ Euler rotation in d
 }
 ```
 
-Open `output/modell.blend` for the assembly. For each join, `befund.json` identifies the parts, the greatest distance between corresponding corners and the textured PNG. Exit code 2 retains the measurements and views when a join exceeds tolerance. Inspect the images for texture continuity independently of the geometric result.
+Open `output/modell.blend` for the assembly. For each join, `findings.json` identifies the parts, the greatest distance between corresponding corners and the textured PNG. Exit code 2 retains the measurements and views when a join exceeds tolerance. Inspect the images for texture continuity independently of the geometric result.
 
 ## Edit railing length and post spacing
 
@@ -155,11 +155,11 @@ Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge plan.json b
 
 To widen a ledge, change `ledge_width_mm` in a copy of the plan. Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge wider.json wider --scene build/modell.blend`. This moves the original cage loops by the dimensional change and preserves local vertex adjustments. Keep the same object name, outline stations and topology. For direct edits, select a named loop via Vertex Groups in Edit Mode. Inspect the lip and root from a fixed three-quarter view under a broad grazing light. Toggle the modifier and wire overlay to compare cage and surface. Hold the camera and lighting fixed while changing spacing and crease one at a time.
 
-`befund.json` measures the subdivided surface at eight samples per outline interval. It compares the complete top-view silhouette with the reference along its normals. The width ranges from measurements between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Exit code 2 retains the measured scene and identifies a missed tolerance. See the [editable instrument casing and matched grazing-light views](examples/profile-ledge/README.md) for the measured effect of each edge control.
+`findings.json` measures the subdivided surface at eight samples per outline interval. It compares the complete top-view silhouette with the reference along its normals. The width ranges from measurements between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Exit code 2 retains the measured scene and identifies a missed tolerance. See the [editable instrument casing and matched grazing-light views](examples/profile-ledge/README.md) for the measured effect of each edge control.
 
 ## Build a solid from cross sections
 
-`python "$skill/scripts/run_tool.py" model-builder cross-sections gehaeuse.json arbeit/gehaeuse` creates a mesh, UV layout, Blender file and a report for each stage of construction. Enter ring heights and XY coordinates in meters. Each ring must use the same number of vertices, starting at corresponding points and following a strictly convex contour counterclockwise. Set `xy` on a ring to override its perimeter.
+`python "$skill/scripts/run_tool.py" model-builder cross-sections gehaeuse.json work/gehaeuse` creates a mesh, UV layout, Blender file and a report for each stage of construction. Enter ring heights and XY coordinates in meters. Each ring must use the same number of vertices, starting at corresponding points and following a strictly convex contour counterclockwise. Set `xy` on a ring to override its perimeter.
 
 ~~~json
 {
@@ -185,7 +185,7 @@ The model builder corrects inconsistent winding separately on each connected she
 
 ## Mount a prop on a hand anchor
 
-`python "$skill/scripts/run_tool.py" model-builder grip quelle.blend griff.json arbeit/montiert` copies the meshes evaluated at the selected frame into a shared grip coordinate system. The output hides the original objects. The mounted prop follows the animated hand anchor.
+`python "$skill/scripts/run_tool.py" model-builder grip quelle.blend griff.json work/montiert` copies the meshes evaluated at the selected frame into a shared grip coordinate system. The output hides the original objects. The mounted prop follows the animated hand anchor.
 
 ~~~json
 {"name":"Instrument grip","objects":["Messgerät"],"hand_anchor":"Handanker","frame":1,
@@ -196,7 +196,7 @@ The model builder corrects inconsistent winding separately on each connected she
 
 ## Add folds to an existing garment mesh
 
-`python "$skill/scripts/run_tool.py" model-builder fold figur.blend stoff.json arbeit/stoff` adds a relative shape key to the named geometry. A value of 0 shows the original shape and 1 applies the full displacement. Use optional vertex-group weights to restrict its influence, for example to pin the waistband.
+`python "$skill/scripts/run_tool.py" model-builder fold figur.blend stoff.json work/stoff` adds a relative shape key to the named geometry. A value of 0 shows the original shape and 1 applies the full displacement. Use optional vertex-group weights to restrict its influence, for example to pin the waistband.
 
 ~~~json
 {"object":"Schürze","group":"Stoff","travel_direction":[1,0,0],"displacement_direction":[0,0,1],
@@ -215,7 +215,7 @@ Position a single-layer garment around a closed body with outward-facing normals
 
 Run `python "$skill/scripts/run_tool.py" model-builder drape cut.blend soft.json result` with a new output folder. The names select objects in the active view layer. Choose a local garment object. Blender simulates its evaluated mesh against the body's current pose. Increasing angular bending stiffness makes the fabric resist folding. The [skirt example](examples/skirt-drape/README.md) includes the cut, two stiffness settings and both editable results.
 
-Open `result/modell.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `befund.json` reports the frame count, residual motion and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
+Open `result/modell.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `findings.json` reports the frame count, residual motion and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
 
 ## Verify a GLB by importing it again
 
@@ -224,8 +224,8 @@ The static export computes normal-map tangents on Blender’s tessellation of ea
 When a material uses a different normal-map UV basis or its node graph leaves that basis ambiguous, the whole GLB uses runtime tangents. Each material then uses its exported normal texture coordinates. The export report lists the triggering objects and reasons under `tangent_export`.
 
 ~~~powershell
-python "$skill/scripts/studio.py" asset quelle.blend arbeit/export --prefix Messgerät --glb --views
-python "$skill/scripts/run_tool.py" model-builder reimport quelle.blend arbeit/export/modell.glb arbeit/pruefung --object Messgerät
+python "$skill/scripts/studio.py" asset quelle.blend work/export --prefix Messgerät --glb --views
+python "$skill/scripts/run_tool.py" model-builder reimport quelle.blend work/export/modell.glb work/pruefung --object Messgerät
 ~~~
 
 Repeat `--object` for every expected mesh. The test imports the GLB into an empty Blender scene and compares the object inventory, world origins, triangle count per material, vertex positions in both directions, triangle winding and per-corner UVs. The positional tolerance (`--tolerance`) defaults to 0.00001 Blender units. The check compares actual corner normals in world space and triangle winding within one degree. The report lists the largest matched corner-normal deviations in both directions under `max_ecknormalen_winkel_grad`. The material check compares directly connected Principled base channels, constants and the image contents of supported color, normal and metallic/roughness maps at 8-bit precision. A mismatched channel or an unresolved node network appears in the findings. Exit code 2 means the comparison completed with discrepancies. This checks static geometry at the current frame. Check animation and appearance in the target renderer separately.
@@ -241,7 +241,7 @@ Add `--region-views views.json` to the reimport command. Each row names the mesh
 ]
 ```
 
-In `befund.json`, each `region_views` row gives the world ray direction from observer to target and the first surface that can block the view (single-sided back faces are skipped until the target). A sample passes when that hit belongs to the requested mesh, lies within `--tolerance` of the target, and presents its geometric front face. Findings are `front`, `back`, `occluded` or `missed`. The check treats mesh geometry as opaque and evaluates winding independently of material shading.
+In `findings.json`, each `region_views` row gives the world ray direction from observer to target and the first surface that can block the view (single-sided back faces are skipped until the target). A sample passes when that hit belongs to the requested mesh, lies within `--tolerance` of the target, and presents its geometric front face. Findings are `front`, `back`, `occluded` or `missed`. The check treats mesh geometry as opaque and evaluates winding independently of material shading.
 
 ## Source precedence in the model plan
 
@@ -257,7 +257,7 @@ Record the observations in `observations`. List each source both in the step and
 
 ## Finish a custom model
 
-Cross-section and fold commands report topology, orientation, atlas candidates and shading in `befund.json`. In a cross-section plan, `topology` accepts tolerances in meters for dimensions (`dimension_m`), the surface (`surface_m`) and the silhouette (`silhouette_m`). The optional `atlas_size` sets the square texture size in pixels (default 512), and `texel_density` sets the target pixels per meter. A fold plan accepts `test_frames` for deformation checks and `front_side` for a known mesh-local front direction.
+Cross-section and fold commands report topology, orientation, atlas candidates and shading in `findings.json`. In a cross-section plan, `topology` accepts tolerances in meters for dimensions (`dimension_m`), the surface (`surface_m`) and the silhouette (`silhouette_m`). The optional `atlas_size` sets the square texture size in pixels (default 512), and `texel_density` sets the target pixels per meter. A fold plan accepts `test_frames` for deformation checks and `front_side` for a known mesh-local front direction.
 
 For a project-specific background Blender script, put the installed skill's `scripts` directory on its Python import path. After creating the object and its materials, call the shared finishing step before saving the new model. Include the returned measurements in the model report.
 
@@ -290,7 +290,7 @@ Supply a separate [model plan](model-planning.md) with a measured extent from th
 python "$skill/scripts/run_tool.py" model-builder assembly original.blend revision.json revised --model-plan dimensions.json
 ```
 
-Open `revised/modell.blend`. Move the middle lattice plane in Edit Mode for a further change. `befund.json` gives the control point error, signed seat distances at vertices, edge midpoints and triangle centres, and maximum fixed connection drift. `modellplan.json` measures the saved mesh. Exit code 2 retains the evidence for a missed tolerance. Render original and revision from the same project camera and frame with `studio.py render`. Check the visible curve and seam alongside the measurements. Repeat the project gauges on reopened geometry after further edits.
+Open `revised/modell.blend`. Move the middle lattice plane in Edit Mode for a further change. `findings.json` gives the control point error, signed seat distances at vertices, edge midpoints and triangle centres, and maximum fixed connection drift. `model-plan.json` measures the saved mesh. Exit code 2 retains the evidence for a missed tolerance. Render original and revision from the same project camera and frame with `studio.py render`. Check the visible curve and seam alongside the measurements. Repeat the project gauges on reopened geometry after further edits.
 
 [Practice assembly, revised drawing, plans and fixed-camera comparison](examples/assembly-lattice/README.md). The seat faces must point toward the base. The report also measures mating area outside the permitted gap band along the seat normals and checks the trim for intrusion into the base.
 ## Grow a hairstyle from guide strands

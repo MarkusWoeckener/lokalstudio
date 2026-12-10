@@ -1,4 +1,4 @@
-"""Deklarierte Bildproben, Auswahl verwendbarer Stände und Fortschritt im Filmjournal."""
+"""Declared image samples, selection of usable versions and progress in the film journal."""
 
 import json
 import hashlib
@@ -115,9 +115,8 @@ def intake(a):
     plan = dict(produkt=product, ziel=a.ziel, motiv=a.motiv, look="Outline and surface detail",
                 bestand=str(asset) if asset else None, referenzen=refs, rundenbudget=4, shots=[dict(id="ansicht", risiko=1,
                 frage="Is the outline distinct from the background?", grenzen={"kontrast": [12, 125]})])
-    filename = "auftrag.json"
+    filename = "brief.json"
     if a.action == "intake":
-        filename = "brief.json"
         plan = brief_fields(plan, english=True)
         plan["shots"][0]["id"] = "view"
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
@@ -208,7 +207,7 @@ def status(db, plan, root):
     open_shots = sorted((s for s in shots if s not in selected or any(n["shot"] == s for n in notes.values())),
                         key=lambda s: -shots[s]["risiko"])
     available = max(0, plan["rundenbudget"] - count)
-    state = "erfüllt" if not open_shots and not stale else "Budget erreicht" if not available else "offen"
+    state = "complete" if not open_shots and not stale else "budget exhausted" if not available else "open"
     return dict(status=state, fokus=open_shots[0] if open_shots else None, runden=count,
                 verbleibend=available, keeper=selected, offene_regie=notes, geaenderte_belege=stale)
 
@@ -310,7 +309,7 @@ def run(db, a):
             raise ValueError("Provide at least one variant as a list.")
         while entries:
             state = status(db,plan,root)
-            if state["status"] != "offen":
+            if state["status"] != "open":
                 break
             i = next((i for i,v in enumerate(entries) if v["shot"] == state["fokus"]), None)
             if i is None:
@@ -322,10 +321,10 @@ def run(db, a):
     display = state
     if a.action == "progress" or (a.action == "probe" and plan.get("brief_language") == "en"):
         display = {
-            "status": {"offen": "open", "erfüllt": "complete", "Budget erreicht": "budget exhausted"}[state["status"]],
+            "status": state["status"],
             "next_shot": state["fokus"], "rounds_used": state["runden"], "rounds_left": state["verbleibend"],
             "accepted_shots": list(state["keeper"]), "open_notes": state["offene_regie"],
             "changed_evidence": state["geaenderte_belege"],
         }
     print(json.dumps(display, ensure_ascii=False, indent=2))
-    return 0 if a.action == "regienotiz" or state["status"] == "erfüllt" else 2
+    return 0 if a.action == "regienotiz" or state["status"] == "complete" else 2

@@ -165,7 +165,7 @@ def download(page_id, dest):
     )
     # Preserve the exact HTML rights fields as well: some authors specify a particular credit line.
     row["rechte_original"] = pages[0]["imageinfo"][0]["extmetadata"]
-    (dest / "quelle.json").write_text(json.dumps(row, ensure_ascii=False, indent=2), "utf8")
+    (dest / "source.json").write_text(json.dumps(row, ensure_ascii=False, indent=2), "utf8")
     author = row["namensnennung"] or row["urheber"]
     (dest / "Credits.txt").write_text(
         f"{row['titel']} — {author}\n{row['lizenz']} · {row['lizenz_url']}\n"

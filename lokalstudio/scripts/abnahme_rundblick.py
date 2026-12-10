@@ -1,4 +1,4 @@
-"""Rendert die gewählte Collection in gleichmäßig verteilten Ansichten."""
+"""Render the chosen collection from evenly spaced views."""
 import math
 import json
 import sys
@@ -62,4 +62,4 @@ for i in range(count):
     cam.rotation_euler = (-direction).to_track_quat("-Z","Y").to_euler()
     scene.render.filepath = str(dest/f"ansicht-{i:02}.png")
     views.append(proof.still(scene))
-(dest / "ansichten.json").write_text(json.dumps({**proof.source, "views": views}), encoding="utf-8")
+(dest / "views.json").write_text(json.dumps({**proof.source, "views": views}), encoding="utf-8")

@@ -17,7 +17,7 @@ def prepare_film(a, stage):
     path = a.shots.resolve(strict=True)
     film = plan_fields(json.loads(path.read_text(encoding="utf-8-sig")), 'film')
     cut_plan(argparse.Namespace(plan=path), stage)
-    cut_file = stage / "schnitt.json"
+    cut_file = stage / "cut.json"
     cut = json.loads(cut_file.read_text(encoding="utf-8"))
     jobs = []
     for index, (shot, clip) in enumerate(zip(film["einstellungen"], cut["shots"]), 1):

@@ -178,6 +178,6 @@ def main():
 
 
 if __name__ == "__main__":
-    # Textberichte funktionieren auch bei Umleitung in älteren Windows-Konsolen.
+    # Keep text reports working when redirected in older Windows consoles.
     sys.stdout.reconfigure(errors="replace")
     raise SystemExit(main())

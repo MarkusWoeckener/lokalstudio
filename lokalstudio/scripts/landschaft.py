@@ -47,7 +47,7 @@ def rock_group(group):
     relief.inputs["Strength"].default_value = 0.28
     links.new(grain.outputs["Fac"], relief.inputs["Height"])
     links.new(relief.outputs["Normal"], shader.inputs["Normal"])
-    # Position, Halbachsen und eigenes Rauschfeld je Fels.
+    # Position, semi-axes and a separate noise field per rock.
     rocks = [((-2.7, 0.8, 0.35), (3.3, 2.6, 1.8)),
              ((2.8, 4.4, 0.65), (2, 1.8, 3.0)),
              ((5.1, 5.7, 0.36), (1.25, 1, 1.45)),
@@ -65,7 +65,7 @@ def rock_group(group):
 
 
 def water(group):
-    # Zuerst geometrische Dünung, danach kleine Shaderwellen mit unabhängiger Richtung.
+    # Geometric swell first, then small shader waves with an independent direction.
     nx, ny = 120, 100
     points, faces = [], []
     for j in range(ny+1):
@@ -79,7 +79,7 @@ def water(group):
             if i and j:
                 end = len(points)-1
                 faces.append((end-nx-2, end-nx-1, end, end-1))
-    # Ein grober Außenring führt das nahe Wellenfeld bis zum Horizont fort.
+    # A coarse outer ring extends the near wave field to the horizon.
     stride = nx+1
     outline = (list(range(nx+1)) + [j*stride+nx for j in range(1, ny+1)] +
                [ny*stride+i for i in range(nx-1, -1, -1)] +

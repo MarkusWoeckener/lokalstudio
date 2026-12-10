@@ -9,9 +9,9 @@ For custom cross sections, seamless joints, cut grooves, grip mounts, folds on a
 ## Build a figure from front and side views
 
 ```powershell
-python "$skill/scripts/run_tool.py" shape-study templates --output arbeit/vorlagen
-python "$skill/scripts/run_tool.py" shape-study figure --front arbeit/vorlagen/front.png --side arbeit/vorlagen/seite.png --height 1.72 --grid 96 --output arbeit/figur
-python "$skill/scripts/studio.py" asset arbeit/figur/modell.blend arbeit/kontrolle --prefix Figur --views
+python "$skill/scripts/run_tool.py" shape-study templates --output work/vorlagen
+python "$skill/scripts/run_tool.py" shape-study figure --front work/vorlagen/front.png --side work/vorlagen/seite.png --height 1.72 --grid 96 --output work/figur
+python "$skill/scripts/studio.py" asset work/figur/modell.blend work/kontrolle --prefix Figur --views
 ```
 
 Generate the practice references with `templates`. For your own figure (`figure`), use two orthographic silhouettes. Match the pixel scale and place the crown and baseline on the same image rows in both views. Image right is +X in the front view and +Y in the side view. Image widths may differ. The default expects a light figure on a dark background. Use `--mask dunkel` for a dark silhouette or `--mask alpha` for a cutout PNG. Register perspective photographs and isolate the figure first. The flags `--side`, `--height` and `--output` select the side view, height and output directory.
@@ -90,7 +90,7 @@ The reference row shows orthographic renders of Lee Perry-Smith’s scan. To reb
 
 ```powershell
 $face = "$skill/references/examples/face-study"
-python "$skill/scripts/run_tool.py" shape-study figure --front "$face/front.png" --side "$face/profile.png" --height 0.33687 --grid 96 --output arbeit/gesichtsblock
+python "$skill/scripts/run_tool.py" shape-study figure --front "$face/front.png" --side "$face/profile.png" --height 0.33687 --grid 96 --output work/gesichtsblock
 ```
 
 The outline overlap is 98.42% in front and 98.57% in profile. The oblique view still shows a shelf across the middle of the face. On **03 Sculpt**, set both shape keys to zero. Raise **Primary planes** first, then **Lips, lids and creases**. The layers start on the blockout surface and use smoothed positions sampled from the scan. This gives the exercise a known depth reference.
@@ -116,19 +116,19 @@ The example and illustrations adapt *Infinite, 3D Head Scan* by Lee Perry-Smith.
 ## Fit a close-fitting garment
 
 ```powershell
-python "$skill/scripts/run_tool.py" shape-study garment arbeit/figur/modell.blend --body Figur --lower 0.50 --upper 0.63 --clearance 0.007 --thickness 0.002 --output arbeit/kleidung
-python "$skill/scripts/studio.py" asset arbeit/kleidung/modell.blend arbeit/passformbilder --prefix Figur --prefix Kleidungsband --views
+python "$skill/scripts/run_tool.py" shape-study garment work/figur/modell.blend --body Figur --lower 0.50 --upper 0.63 --clearance 0.007 --thickness 0.002 --output work/kleidung
+python "$skill/scripts/studio.py" asset work/kleidung/modell.blend work/passformbilder --prefix Figur --prefix Kleidungsband --views
 ```
 
 For `garment` (clothing), name the body with `--body`. Enter the lower and upper limits (`--lower`, `--upper`) as fractions of total height along world Z. The helper cuts a surface band from the evaluated body, keeps the largest connected surface and offsets it along the body normals. Use this to make a broad waist sash on an upright, closed mesh. Offset (`--clearance`) and thickness (`--thickness`) are in meters. A Solidify modifier keeps the thickness editable. The new Blend file contains the original body and the derived garment.
 
-`modellpruefung.json` checks the finished garment against the body surface. A static fit without penetration requires zero overlapping face pairs and a positive minimum signed vertex distance. If the result is `überarbeiten` (revise), adjust the height limits or offset and check again. Arms in contact with the selected band can become part of its connected surface. Recheck collisions after changing the saved pose. [Blender Solidify modifier](https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/solidify.html)
+`modellpruefung.json` checks the finished garment against the body surface. A static fit without penetration requires zero overlapping face pairs and a positive minimum signed vertex distance. If `static_fit` is `revise`, adjust the height limits or offset and check again. Arms in contact with the selected band can become part of its connected surface. Recheck collisions after changing the saved pose. [Blender Solidify modifier](https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/solidify.html)
 
 ## Turn a dimensioned prop
 
 ```powershell
-python "$skill/scripts/run_tool.py" shape-study prop --radius 0.04 --height 0.095 --bore 0.01 --output arbeit/spule
-python "$skill/scripts/studio.py" asset arbeit/spule/modell.blend arbeit/spulenpruefung --prefix Spule --views --glb
+python "$skill/scripts/run_tool.py" shape-study prop --radius 0.04 --height 0.095 --bore 0.01 --output work/spule
+python "$skill/scripts/studio.py" asset work/spule/modell.blend work/spulenpruefung --prefix Spule --views --glb
 ```
 
 The prop (`prop`) is a spool made from a closed radial profile. The profile includes the joins between core and flanges, small bevels and the wall of the through-hole. `--bore` takes the bore **radius**. One UV axis runs around the circumference and the other follows the profile. Adapt the radii and heights at the functional surfaces in `spool()` to make a turned grip or roller. Check the actual diameter, clear opening and edges.

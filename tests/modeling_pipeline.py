@@ -25,7 +25,7 @@ def check_model(scripts):
         recipe.write_text(json.dumps(plan), encoding="utf8")
         model = root / "model"
         run("modellbau.py", "querschnitte", recipe, model)
-        report = json.loads((model / "befund.json").read_text(encoding="utf8"))
+        report = json.loads((model / "findings.json").read_text(encoding="utf8"))
         assert report["bestanden"] and report["uv_atlas"]["selected"], report
         assert sorted(shell["cavity"] for shell in report["orientierung"]["shells"]) == [False, True]
         source = model / "modell.blend"

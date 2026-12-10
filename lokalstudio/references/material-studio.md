@@ -7,8 +7,8 @@ The tools launch Blender in the background. Save each variant to a separate file
 ## Inspect and modify six surfaces
 
 ```powershell
-python "$skill/scripts/look.py" swatches arbeit/materialstudio.blend
-python "$skill/scripts/studio.py" render arbeit/materialstudio.blend arbeit/weich --samples 20
+python "$skill/scripts/look.py" swatches work/materialstudio.blend
+python "$skill/scripts/studio.py" render work/materialstudio.blend work/weich --samples 20
 ```
 
 The six spheres share the same geometry. From left to right, the upper row shows limestone, oak and bronze. The lower row shows glass, glazed ceramic and painted iron. The white line behind the glass reveals refraction. Edit the materials in Blender or use **File → Append → Material** to bring them into another project.
@@ -23,7 +23,7 @@ The six spheres share the same geometry. From left to right, the upper row shows
 Apply a material to existing parts with:
 
 ```powershell
-python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/bronze.blend --object "Keil*" --material bronze --wear 0.72
+python "$skill/scripts/look.py" apply work/bogen.blend work/bronze.blend --object "Keil*" --material bronze --wear 0.72
 ```
 
 `--object` accepts a name or pattern and can be repeated. Here `Keil*` matches names starting with “Keil” (wedge). The tool copies shared mesh data before replacing every material slot on matching meshes in the new file. To retain separate material regions on a part, assign the material to the intended slot in Blender.
@@ -41,13 +41,13 @@ Use the catalog keys with `look.py apply` or `run_tool.py material-families assi
 ## Use surface photographs and PBR textures
 
 ```powershell
-python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
+python "$skill/scripts/look.py" apply work/bogen.blend work/stein.blend --object "Keil*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
 ```
 
 Run from the project folder. The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and embeds all images in the new Blender file. For separate grayscale maps use `--roughness-map` and/or `--metal-map`. For a packed ORM texture use the following command. Green supplies roughness, blue supplies metallic, and red (ambient occlusion) is unused. Both workflows read material data and normals as Non-Color.
 
 ```powershell
-python "$skill/scripts/look.py" apply arbeit/bogen.blend arbeit/stein-orm.blend --object "Keil*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
+python "$skill/scripts/look.py" apply work/bogen.blend work/stein-orm.blend --object "Keil*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
 ```
 
 Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` for −Y maps with either packing. `--tiling` sets repeats per UV unit. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.
@@ -55,9 +55,9 @@ Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` 
 ## Compare lighting
 
 ```powershell
-python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/streif.blend --object "Probe-*" --rig raking
-python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/kontur.blend --object "Probe-*" --rig rim
-python "$skill/scripts/studio.py" render arbeit/streif.blend arbeit/streif --samples 20
+python "$skill/scripts/look.py" apply work/materialstudio.blend work/streif.blend --object "Probe-*" --rig raking
+python "$skill/scripts/look.py" apply work/materialstudio.blend work/kontur.blend --object "Probe-*" --rig rim
+python "$skill/scripts/studio.py" render work/streif.blend work/streif --samples 20
 ```
 
 `Probe-*` matches the sample meshes. Select `weich` (soft light) for broad reflections and soft shadows, `streiflicht` (raking light) to bring out contours from the side, or `gegenlicht` (backlight) to emphasize the silhouette and transparent materials. The rig is positioned relative to the active camera and the extent of the selected meshes. The new file hides the original lights for rendering and uses a studio world. Emissive geometry still contributes. In animated scenes, check the lights and the selection at the frame chosen for comparison.
@@ -65,7 +65,7 @@ python "$skill/scripts/studio.py" render arbeit/streif.blend arbeit/streif --sam
 Embed an equirectangular HDR or EXR panorama as world lighting. The default input color space is Linear Rec.709. For other encodings, pass the creator’s OCIO color space with `--env-space`. Use `--env-rotation` to rotate the panorama around Z and `--env-strength` to scale its brightness. Existing lights remain active if you do not select another rig.
 
 ```powershell
-python "$skill/scripts/look.py" apply arbeit/materialstudio.blend arbeit/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
+python "$skill/scripts/look.py" apply work/materialstudio.blend work/hoflicht.blend --object "Probe-*" --environment licht/hof.exr --env-strength 0.6 --env-rotation 45
 ```
 
 To isolate exposure, copy the same scene with `--exposure -4`. This keeps the camera and lights in place. [Regional image critique](image-review.md)
@@ -85,7 +85,7 @@ For the surface check, these orthographic Cycles renders use the same framing an
 ## Baking and handoff to game engines
 
 ```powershell
-python "$skill/scripts/bake_asset.py" arbeit/materialstudio.blend Probe-2-eiche arbeit/eiche-export --size 512
+python "$skill/scripts/bake_asset.py" work/materialstudio.blend Probe-2-eiche work/eiche-export --size 512
 ```
 
 The tool takes the static mesh with evaluated modifiers and builds a dedicated UV atlas. Cycles bakes albedo, roughness, metallic and tangent-space normals. The output contains three PNGs and `modell.glb` with embedded textures. In the combined map, green stores roughness and blue stores metallic. Import the GLB directly into the target engine.
@@ -102,7 +102,7 @@ Use this handoff when a finished, detailed model needs a light game, web or real
 
 ```powershell
 python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" jar-game --triangles 1500 --size 256 --size 1024
-python "$skill/scripts/game_asset.py" "$skill/references/examples/face-study/face-study.blend" "04 Target - editable cage" arbeit/face-game --triangles 3000 --tolerance 0.003 --regions arbeit/face-regions.json --size 1024
+python "$skill/scripts/game_asset.py" "$skill/references/examples/face-study/face-study.blend" "04 Target - editable cage" work/face-game --triangles 3000 --tolerance 0.003 --regions work/face-regions.json --size 1024
 ```
 
 The source is a mesh or a collection. For a collection, every rendered surface in it is joined in world space, so curves such as the jar handles count as well. Without a budget, the tool searches for the fewest triangles that meet the tolerance. With both, it stays within the budget and reports whether the tolerance holds. Relief, fillets and fine grooves the game mesh drops are baked from the source into the tangent-space normal map. Color, roughness and metal come from the source material, or a neutral gray if the source has none. The ray distance defaults to three times the measured deviation. Set `--ray-distance` in meters when an opposite wall lies closer. Each `--size` gives one baked folder from the same setup.
@@ -170,7 +170,7 @@ Open your project’s blend file and identify the aligned sculpt and game mesh b
 In the [two-sided plate example](examples/relief/engraving.blend), `Plate` supplies the 20 cm outline, square through-hole and opaque material in 324 triangles. The aligned `Engraving` mesh supplies the narrow grooves in 102,240 triangles. Run the bake from your project folder.
 
 ```powershell
-python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engraving.blend" Plate arbeit/plate-export --detail-source Engraving --ray-distance 0.04 --size 1024
+python "$skill/scripts/bake_asset.py" "$skill/references/examples/relief/engraving.blend" Plate work/plate-export --detail-source Engraving --ray-distance 0.04 --size 1024
 ```
 
 Cycles uses *Selected to Active* for the tangent-space normal map. Albedo, roughness and metallic still come from the target. Apply the target’s object scale for predictable distances. Rays start half the specified length outside the target and travel inward along its normal. The length is in Blender units. On this plate, 0.04 spans 0.02 on either side of the surface, enough for the 0.011-deep ring groove. The back is 0.092 away. For another asset, cover the deepest groove and highest ridge while keeping the opposite face outside the ray segment. Keep cutouts and silhouette changes in the target geometry.
@@ -178,7 +178,7 @@ Cycles uses *Selected to Active* for the tangent-space normal map. Albedo, rough
 If that reach picks up a neighboring wall, duplicate the target in place as a projection cage. Move its vertices outward past raised details but keep them inside the gap to the next wall. Keep the evaluated vertex indices, faces and face order identical to the target. Rays start on the cage and point toward the corresponding target surface. Set the distance to reach the groove floor from there. For example, with objects named `Walls`, `Sculpt` and `Projection cage` in your project:
 
 ```powershell
-python "$skill/scripts/bake_asset.py" channel.blend Walls arbeit/channel-export --detail-source Sculpt --cage "Projection cage" --ray-distance 0.16
+python "$skill/scripts/bake_asset.py" channel.blend Walls work/channel-export --detail-source Sculpt --cage "Projection cage" --ray-distance 0.16
 ```
 
 Reimport `modell.glb` and compare both faces under the same raking light. The clipped corner is upper right on the ring side and upper left on the chevron side. Follow each groove across the central UV seam, then check the flat field behind the other face’s motif. The source and the [exported game mesh](examples/relief/engraving.glb) are shown side by side below.

@@ -19,7 +19,7 @@ For an explicitly requested live edit, check the connected session before the fi
 
 ## Set up the specialist examples
 
-Set `$skill` to the installed skill folder printed by the installer and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `arbeit` there if needed with `New-Item -ItemType Directory -Path arbeit -Force`. Relative paths, including `arbeit/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
+Set `$skill` to the installed skill folder printed by the installer and run the examples in PowerShell from the chosen project folder. Use the existing project folder for its input files or a fresh folder for a practice example. Create `work` there if needed with `New-Item -ItemType Directory -Path work -Force`. Relative paths, including `work/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
 
 ## Select a workflow
 

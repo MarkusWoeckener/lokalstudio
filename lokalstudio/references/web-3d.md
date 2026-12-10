@@ -22,22 +22,22 @@ Use Tab to reach **Camera angle**, **Zoom**, **Camera shot** and **Play animatio
 Use the web working copy created above for export. In `$web/world.js`, `buildWaterwheel` creates the geometry. `$web/scene.js` sets the camera position, target and time. The exporter supports a wide shot (`wide`), close-up (`detail`) and timed camera move (`tracking`). Aim a close-up at the feature you want to show. The centre of a large object can be some distance from the intended focus point.
 
 ```powershell
-node "$web/render.mjs" arbeit/web-bilder 48 24
-node "$web/render.mjs" arbeit/fahrt 48 24 tracking meine-szene.glb
-node "$web/render.mjs" arbeit/detail 24 24 detail --samples 8 --shutter 0.5 --aperture 0.035
+node "$web/render.mjs" work/web-bilder 48 24
+node "$web/render.mjs" work/fahrt 48 24 tracking meine-szene.glb
+node "$web/render.mjs" work/detail 24 24 detail --samples 8 --shutter 0.5 --aperture 0.035
 ```
 
 The first example outputs two seconds of motion as 48 PNGs at 960 × 540 pixels. Use a new or empty target folder. One sample is sufficient for preview. With multiple samples, the tool averages exposures in linear RGB. `--shutter` sets exposure time as a fraction of the frame duration. `--aperture` sets lens radius in preview scene units. Multiple offset camera views sharing a focus target approximate depth of field geometrically. Process the resulting sequence with the local film-editing workflow.
 
-The exporter runs Chrome or Edge without a visible window, using software WebGL and a local `playwright-core` package. It reads page data from your `$web/` working copy and any GLB you provide. For an unchanged example, you can also run `node "$skill/web/render.mjs" arbeit/web-bilder 48 24` from the project folder. On other installations, set `STUDIO_CHROMIUM` to the Chromium executable and `STUDIO_PLAYWRIGHT` to the local package directory. The interactive viewer itself only needs the browser. Each export reports load time, triangle count, draw calls, and median and 95th-percentile times for capturing and writing a PNG. These times include image compression.
+The exporter runs Chrome or Edge without a visible window, using software WebGL and a local `playwright-core` package. It reads page data from your `$web/` working copy and any GLB you provide. For an unchanged example, you can also run `node "$skill/web/render.mjs" work/web-bilder 48 24` from the project folder. On other installations, set `STUDIO_CHROMIUM` to the Chromium executable and `STUDIO_PLAYWRIGHT` to the local package directory. The interactive viewer itself only needs the browser. Each export reports load time, triangle count, draw calls, and median and 95th-percentile times for capturing and writing a PNG. These times include image compression.
 
 ### Bake the lighting
 
 The metal axle reflects a locally generated studio environment. PBR material roughness controls the sharpness of the reflection. Moving objects do not reflect one another. The waterwheel floor also uses `floor-indirect.png`, baked in Blender Cycles. It contains the indirect diffuse light contribution from the stationary bearings. You can adjust direct lighting in three.js. The viewer omits the example lightmap for imported models. [three.js material properties](https://threejs.org/docs/pages/MeshStandardMaterial.html) · [Cycles baking](https://docs.blender.org/manual/en/latest/render/cycles/baking.html)
 
 ```powershell
-blender --background --factory-startup --threads 3 --python-exit-code 1 --python "$skill/web/bake_light.py" -- arbeit/boden.png
-blender --background --disable-autoexec meine-szene.blend --python-exit-code 1 --python "$skill/web/bake_light.py" -- arbeit/wand.png --object Wand --size 512 --samples 64
+blender --background --factory-startup --threads 3 --python-exit-code 1 --python "$skill/web/bake_light.py" -- work/boden.png
+blender --background --disable-autoexec meine-szene.blend --python-exit-code 1 --python "$skill/web/bake_light.py" -- work/wand.png --object Wand --size 512 --samples 64
 ```
 
 Replace `blender` with your local Blender executable if necessary. The receiver needs an active, non-overlapping UV map. The helper saves only the new PNG. In your web material, assign the receiver UVs to the lightmap channel. Bake again if the lighting or static geometry changes.
@@ -63,7 +63,7 @@ For a cutscene, add `--studio-cutscene` after `--studio-test` in the same comman
 ## Import a Blender asset into Unity
 
 ```powershell
-python "$skill/scripts/engine_unity.py" arbeit/modell.fbx arbeit/neues-unity-projekt
+python "$skill/scripts/engine_unity.py" work/modell.fbx work/neues-unity-projekt
 ```
 
 The tool creates a separate project with an empty package manifest. The installed editor imports the FBX in batch mode without a graphics window, creates a camera and light, saves `Assets/StudioScene.unity` and reloads the scene. `studio-result.json` records the Unity version, renderer information, triangle count and dimensions in Unity units. Check `studio-unity.log` for import and licensing diagnostics. Existing projects remain intact. If multiple versions are installed, the helper selects the highest version number it finds. Set `LOKALSTUDIO_UNITY` to select a specific editor. Unity requires a valid local activation and access to its licence service. Godot is also available as a free engine. [Unity batch mode](https://docs.unity3d.com/6000.0/Documentation/Manual/EditorCommandLineArguments.html)
@@ -71,7 +71,7 @@ The tool creates a separate project with an empty package manifest. The installe
 ## Generate a Roblox model locally
 
 ```powershell
-blender --background --disable-autoexec bauwerk.blend --python-exit-code 1 --python "$skill/scripts/engine_roblox.py" -- arbeit/bauwerk.rbxmx
+blender --background --disable-autoexec bauwerk.blend --python-exit-code 1 --python "$skill/scripts/engine_roblox.py" -- work/bauwerk.rbxmx
 ```
 
 The helper sends Blender cuboids to the free local Rojo compiler to create a native model with anchored block Parts. Choose human-readable `.rbxmx` or binary `.rbxm` output. World position, rotation, size and basic material colour are preserved. The default scale is 0.28 m per stud. Use `--metres-per-stud` if the project uses a different scale. `--selected` limits the export to selected meshes. [Roblox units](https://create.roblox.com/docs/physics/units) · [Rojo data types](https://rojo.space/docs/v7/properties/)

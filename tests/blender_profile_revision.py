@@ -45,7 +45,7 @@ def exercise(project, python, skill):
     recipe.write_text(json.dumps(plan), encoding="utf8")
     revised = project / "revised"
     result = subprocess.run([*command, str(revised), "--szene", str(source)], env=env)
-    report = json.loads((revised / "befund.json").read_text())
+    report = json.loads((revised / "findings.json").read_text())
     assert result.returncode == 2 and not report["bestanden"], report
     assert report["max_outline_error_mm"] > 5 and report["max_ledge_error_mm"] < 0.25, report
     bpy.ops.wm.open_mainfile(filepath=str(revised / "modell.blend"))
