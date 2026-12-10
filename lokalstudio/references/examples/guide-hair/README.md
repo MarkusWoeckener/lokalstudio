@@ -4,7 +4,7 @@
 
 Open [ponytail.blend](ponytail.blend) in Blender 5.3. Play frames 1–45 at 24 fps. The mannequin turns its head 43 degrees from frames 5 to 14. The free tail continues swinging while the head holds its final pose. The solid crown represents the gathered hair. The hanging section contains 1,701 strands grown from five editable Bézier guides at 48 hairs/cm².
 
-Reveal **Tail guides** with its eye icon in the Outliner, select it and enter Edit Mode. Move a tip, save a copy and use it as the input to the [hairstyle command](../../en/modellbau.md#grow-a-hairstyle-from-guide-strands) with [motion.json](motion.json) and a fresh output directory. The same guide edit affects nearby hairs. Set `simulate` to `false` and generate at frame 1 for the still style.
+Reveal **Tail guides** with its eye icon in the Outliner, select it and enter Edit Mode. Move a tip, save a copy and use it as the input to the [hairstyle command](../../model-building.md#grow-a-hairstyle-from-guide-strands) with [motion.json](motion.json) and a fresh output directory. The same guide edit affects nearby hairs. Set `simulate` to `false` and generate at frame 1 for the still style.
 
 ## Playback measurements
 

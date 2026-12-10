@@ -1,6 +1,6 @@
 # Film production
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Plan the production
 
@@ -89,7 +89,7 @@ Use local WAV files or another audio format that FFmpeg can read. Enter effects,
 
 The mixer resamples to 48 kHz, sums the tracks, limits peaks and stops at the final film frame. Edit the source beforehand if a long sound needs its own fade. Listen to dialogue against music and effects to check intelligibility. You can also measure loudness and peak level in the terminal.
 
-Set `"pan": -1` for left, `1` for right or `0` for center. `"distance_m": 2` attenuates direct sound by about 6 dB compared with one meter. This models free-field attenuation. Use additional recordings or processing for reflections and reverberation. For loudness mastering and the source log, see the [film workshop](filmwerkstatt.md).
+Set `"pan": -1` for left, `1` for right or `0` for center. `"distance_m": 2` attenuates direct sound by about 6 dB compared with one meter. This models free-field attenuation. Use additional recordings or processing for reflections and reverberation. For loudness mastering and the source log, see the [film workshop](film-workshop.md).
 
 ```powershell
 ffmpeg -hide_banner -i film.mp4 -vn -af ebur128=peak=true -f null -

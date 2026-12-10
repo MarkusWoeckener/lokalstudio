@@ -1,6 +1,6 @@
 # Image, space and model
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Composition
 
@@ -12,7 +12,7 @@ Before the first shot, decide which detail the viewer should recognize and which
 - **Architecture in raking light.** Place a perspective camera at the documented viewpoint and apply `streiflicht` (raking light) to the facade. With the example’s 36 mm sensor, first compare 35 and 55 mm lenses from the same position. Then use the reference to choose the crop and check whether the shadowed side of the joint is readable. Moving the camera also changes perspective.
 - **Transparent close-up.** Place one bright and one dark shape behind the object and use `gegenlicht` (backlighting). The shapes help distinguish refraction from the outline. In Blender’s perspective camera data, enable **Depth of Field** and focus on the front surface. Start by comparing f/2.8 and f/8 with the same lens. The smaller aperture (f/8) extends the depth of field. At the final output size, check that you can see the entire detail under review.
 
-Use the [material studio](materialstudio.md) to apply lighting setups to your own named objects. The [film workshop](filmwerkstatt.md) compares focal lengths on a perspective camera and generates the shot list.
+Use the [material studio](material-studio.md) to apply lighting setups to your own named objects. The [film workshop](film-workshop.md) compares focal lengths on a perspective camera and generates the shot list.
 
 ## Materials and light
 

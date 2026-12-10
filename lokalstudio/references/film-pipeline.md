@@ -1,12 +1,12 @@
 # Local film production
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 Choose unused output paths for new deliverables. The installed package includes the same programs and templates. The examples use Python 3.11 with NumPy, Pillow and SciPy and the configured paths to Blender and FFmpeg.
 
 ## Record production decisions
 
-For a new or inherited project, the [guided production round](produktionsrunde.md) proposes a workflow, tests the shot with the greatest technical uncertainty first and tracks usable images, direction notes, quality measurements and the remaining review budget.
+For a new or inherited project, the [guided production round](production-rounds.md) proposes a workflow, tests the shot with the greatest technical uncertainty first and tracks usable images, direction notes, quality measurements and the remaining review budget.
 
 `filmjournal.py` saves progress in SQLite. If the idea is still open, `ideas` proposes three lighting and camera concepts with specific review questions. Render sketches with `run_tool.py film-workshop` before writing the shot list. For each round (`round`), record the question, visible differences and decision. Supply `--evidence` (evidence) as often as needed, with optional `--open` (open issues) and `--feedback`. With a free-form goal, handoff (`handoff`) records a technical file check. Select `quer` for landscape format. Confirm `--privacy-reviewed` only after personally reviewing the content for privacy. The tool also checks location fields.
 
@@ -22,7 +22,7 @@ python "$skill/scripts/filmjournal.py" work/film.db handoff work/tag/vorschau.pn
 
 ## Sets, cameras and materials
 
-For a project with shot durations, existing cameras and a planned edit, see [brief and shooting plan](filmwerkstatt.md#turn-a-brief-into-a-blender-scene). For custom camera moves, `shot-list` accepts an optional `fps` alongside `shots` in the JSON. It defaults to the scene frame rate. Give camera positions and targets in world coordinates. The transfer replaces intermediate keyframes of the planned channels within each shot and checks the requested poses after Blender evaluates them. Without `--frame` (frame), the preview shows the first planned frame.
+For a project with shot durations, existing cameras and a planned edit, see [brief and shooting plan](film-workshop.md#turn-a-brief-into-a-blender-scene). For custom camera moves, `shot-list` accepts an optional `fps` alongside `shots` in the JSON. It defaults to the scene frame rate. Give camera positions and targets in world coordinates. The transfer replaces intermediate keyframes of the planned channels within each shot and checks the requested poses after Blender evaluates them. Without `--frame` (frame), the preview shows the first planned frame.
 
 `run_tool.py film-workshop` builds editable sets for an interior, night scene, forest, meadow, sea and orbital station. `material` adds material samples. `macro` adds two matching test charts at different distances. World lighting is supplied as a packed HDR environment and as an EXR. Select a preview frame with `--frame`. In the macro study, focus moves from 40 to 54 cm. Apply a complete move with focus, focal length and exposure to an existing perspective camera.
 

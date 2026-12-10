@@ -1,6 +1,6 @@
 # A cutscene for Unity and Unreal
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 Two characters pass a gold ball. The left hand reaches the ball at frame 13 and holds still through frame 18. The ball then moves to the right, the camera recoils sideways, and the film cuts to a second shot at frame 28. The film runs for two seconds at 24 frames per second. Both engines read the same character dimensions, motion keys and camera data.
 
@@ -28,7 +28,7 @@ The contact sound is synthesized locally and supplied as a WAV and as an audio t
 
 ## Check collision shapes and passages
 
-Start from the game's visible model and a list of the surfaces that should block movement. Export the model as one static, self-contained GLB mesh with its transforms applied at the project origin. Define the collision intent in a separate JSON file. The [arch plan](../examples/collision/arch.json) and [visible arch](../examples/collision/arch.glb) are a working pair.
+Start from the game's visible model and a list of the surfaces that should block movement. Export the model as one static, self-contained GLB mesh with its transforms applied at the project origin. Define the collision intent in a separate JSON file. The [arch plan](examples/collision/arch.json) and [visible arch](examples/collision/arch.glb) are a working pair.
 
 Use the model's glTF axes (X right, Y up, Z toward the viewer) and metres. For each axis-aligned box, set a unique `name`, `center` and full `size`. Name each sphere sweep and set its `start`, `end`, `radius` and expected first `hit`. Use a box name for a blocking surface or `null` for a clear passage. The example requests collision on the two pillars.
 
@@ -48,15 +48,15 @@ Choose a new output directory for each run. Godot 4 can open the generated `proj
 2. Reopen the source model in the authoring tool. Measure the changed feature in project units after modifiers and transforms. If the export includes other objects, compare the properties at risk against the baseline, such as their mesh, transform and material slots.
 3. Import the revision, save the target scene and reopen it from disk. At the intended location, identify the instance mesh and the effective material on the relevant surface, including any instance override. Repeat the original shot. Check that the feature, finish and surrounding objects are visible as intended.
 
-**Enclosure latch.** The latch on the ivory faceplate measured 22 cm wide in the original Blender file and 64 cm in the revised file. The five housing pieces retained their vertices, dimensions, positions and materials. Both saved GLBs were loaded afresh in the [three.js viewer](web-engine.md#interactive-web-scene). In the revised scene the `Latch` instance uses `LatchMesh` with `Ochre`, and the `Faceplate` uses `Ivory`. The wider orange latch is visible left of centre in the same 960 × 540 view.
+**Enclosure latch.** The latch on the ivory faceplate measured 22 cm wide in the original Blender file and 64 cm in the revised file. The five housing pieces retained their vertices, dimensions, positions and materials. Both saved GLBs were loaded afresh in the [three.js viewer](web-3d.md#interactive-web-scene). In the revised scene the `Latch` instance uses `LatchMesh` with `Ochre`, and the `Faceplate` uses `Ivory`. The wider orange latch is visible left of centre in the same 960 × 540 view.
 
-[Original view](../examples/engine-check/before.png) · [Revised view](../examples/engine-check/after.png) · [Original GLB](../examples/engine-check/before.glb) · [Revised GLB](../examples/engine-check/after.glb) · [Measurements, camera and file hashes](../examples/engine-check/inspection.json)
+[Original view](examples/engine-check/before.png) · [Revised view](examples/engine-check/after.png) · [Original GLB](examples/engine-check/before.glb) · [Revised GLB](examples/engine-check/after.glb) · [Measurements, camera and file hashes](examples/engine-check/inspection.json)
 
 ## Replay a reported gameplay route
 
 Use a saved Windows Unreal project with the Python Editor Script Plugin enabled, one local player and a pawn that consumes movement input. Save the project revision and the player's reported start, look and movement. Use the same game mode, camera settings, resolution and scene conditions as the report. The runner starts a separate offscreen `-game` process on a verified non-displayed desktop.
 
-1. Copy the [route JSON](../examples/gameplay-route/route.json). Set `map` to your saved map package. Set `start` to the pawn origin in world centimetres. Each `look` is controller pitch and yaw in degrees. Each leg holds its world-space movement vector (length 0–1) and look for the specified number of game frames. Use zero movement for a pause. Include the actual return movement and look. The possessed pawn handles acceleration and collisions, and its game camera supplies the view.
+1. Copy the [route JSON](examples/gameplay-route/route.json). Set `map` to your saved map package. Set `start` to the pawn origin in world centimetres. Each `look` is controller pitch and yaw in degrees. Each leg holds its world-space movement vector (length 0–1) and look for the specified number of game frames. Use zero movement for a pause. Include the actual return movement and look. The possessed pawn handles acceleration and collisions, and its game camera supplies the view.
 2. Capture the reported state with the first command below. Inspect the PNG sequence and note the frame where the defect occurs. Save the fix, then repeat the identical route and resolution into a new folder. Give each run its actual project revision, including external assets. The capture also records the saved map's SHA-256.
 3. Compare at the previously failing frame. The result contains a side-by-side PNG at that position and an MP4 covering the whole route, before on the left. The comparison checks each PNG against its capture hash and checks pawn and camera positions to 1 cm, rotation and field of view to 0.1°. Review the images for the reported defect. Viewport rays at the centre, right and top also check projection, including orthographic width. A movement leg with a stationary pawn is flagged.
 
@@ -69,7 +69,7 @@ python "$skill/scripts/compare_routes.py" before after comparison --frame 7
 
 Set `--width` and `--height` on both captures for the reported resolution. Comparison uses FFmpeg with libx264. Each `capture.json` identifies the gameplay camera manager, view target, actual pose, FOV, pawn position and world time per image. The route replays pawn movement input. Projects that implement a custom input scheme must map the reported controls to that pawn's movement, or use their own native gameplay replay.
 
-In the corridor demonstration, both endpoints and the editor view show a clear wall. A red panel appears during both passes before the fix. Frame 7 catches it on the outward journey. [Gameplay comparison](../examples/gameplay-route/comparison.mp4) · [Frame 7](../examples/gameplay-route/checkpoint-00007.png) · [Editor control](../examples/gameplay-route/editor.png) · [Measured evidence](../examples/gameplay-route/comparison.json) · [Before camera track](../examples/gameplay-route/before.json) · [After camera track](../examples/gameplay-route/after.json)
+In the corridor demonstration, both endpoints and the editor view show a clear wall. A red panel appears during both passes before the fix. Frame 7 catches it on the outward journey. [Gameplay comparison](examples/gameplay-route/comparison.mp4) · [Frame 7](examples/gameplay-route/checkpoint-00007.png) · [Editor control](examples/gameplay-route/editor.png) · [Measured evidence](examples/gameplay-route/comparison.json) · [Before camera track](examples/gameplay-route/before.json) · [After camera track](examples/gameplay-route/after.json)
 
 ## Measure the result
 

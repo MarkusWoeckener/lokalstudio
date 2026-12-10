@@ -1,6 +1,6 @@
 # Visual goals, image critique and direction from references
 
-[Set up PowerShell](../../SKILL.md#set-up-the-specialist-examples) and stay in your project folder for all direction commands. Relative input and output paths belong to that project. Use `$skill` only to read installed tools, templates and bundled references.
+[Set up PowerShell](../SKILL.md#set-up-the-specialist-examples) and stay in your project folder for all direction commands. Relative input and output paths belong to that project. Use `$skill` only to read installed tools, templates and bundled references.
 
 To try a direction measurement in a fresh project, copy the practice images and their contour plans together. The plan resolves its masks beside the project copy of the photo.
 
@@ -61,7 +61,7 @@ python "$skill/scripts/run_tool.py" image-direction panel blindplan.json work/pr
 
 `critique` (single-image critique) takes exactly one image. Separate local model processes assess design, realism and detail. Use `--region 0.3 0.2 0.4 0.6` to review a crop. The three observations in `findings.json` are machine-generated suggestions. Establish historical identity, dimensions and materials from the project’s sources.
 
-The panel uses a [blind review manifest with optional thresholds and crops](abnahme.md#automated-review-of-individual-revisions). It compares a reference with one or more candidates. Each role first describes the visible reference feature and then judges the anonymized candidates separately. `round` contains the crops actually shown and the individual evidence. `findings.json` lists passed, failed and recheck criteria per version. With `--binding` (binding), a blocked review round returns exit code 2.
+The panel uses a [blind review manifest with optional thresholds and crops](fidelity-review.md#automated-review-of-individual-revisions). It compares a reference with one or more candidates. Each role first describes the visible reference feature and then judges the anonymized candidates separately. `round` contains the crops actually shown and the individual evidence. `findings.json` lists passed, failed and recheck criteria per version. With `--binding` (binding), a blocked review round returns exit code 2.
 
 ## 09 · Build a fractured shell and a linked spur gear train
 
