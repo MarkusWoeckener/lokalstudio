@@ -122,7 +122,7 @@ python "$skill/scripts/studio.py" asset arbeit/kleidung/modell.blend arbeit/pass
 
 For `garment` (clothing), name the body with `--body`. Enter the lower and upper limits (`--lower`, `--upper`) as fractions of total height along world Z. The helper cuts a surface band from the evaluated body, keeps the largest connected surface and offsets it along the body normals. Use this to make a broad waist sash on an upright, closed mesh. Offset (`--clearance`) and thickness (`--thickness`) are in meters. A Solidify modifier keeps the thickness editable. The new Blend file contains the original body and the derived garment.
 
-`modellpruefung.json` checks the finished garment against the body surface. A static fit without penetration requires zero overlapping face pairs and a positive minimum signed vertex distance. If the result is `überarbeiten` (revise), adjust the height limits or offset and check again. Arms in contact with the selected band can become part of its connected surface. Recheck collisions after changing the saved pose. [Blender Solidify modifier](https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/solidify.html)
+`modellpruefung.json` checks the finished garment against the body surface. A static fit without penetration requires zero overlapping face pairs and a positive minimum signed vertex distance. If `static_fit` is `revise`, adjust the height limits or offset and check again. Arms in contact with the selected band can become part of its connected surface. Recheck collisions after changing the saved pose. [Blender Solidify modifier](https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/solidify.html)
 
 ## Turn a dimensioned prop
 
