@@ -11,13 +11,14 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
 from animationskanaele_blender import clear_channels
+from scene_names import find
 
 
 path, index, output, engine, preview = sys.argv[sys.argv.index("--") + 1:]
 plan = plan_fields(json.loads(Path(path).read_text(encoding="utf-8-sig")), 'film')
 shot = plan["einstellungen"][int(index)]
 scene = bpy.context.scene
-cam = scene.objects.get(shot["kamera"])
+cam = find(scene.objects, shot["kamera"])
 if not cam or cam.type != "CAMERA" or cam.data.type != "PERSP":
     raise ValueError(f'{shot["id"]}: Perspective camera "{shot["kamera"]}" is missing from the scene.')
 for marker in scene.timeline_markers:

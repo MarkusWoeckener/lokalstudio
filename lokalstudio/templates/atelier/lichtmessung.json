@@ -7,20 +7,20 @@
     {
       "name": "ohneGas",
       "disable": [
-        "Gasdomäne"
+        "Gas domain"
       ]
     },
     {
       "name": "ohneSprossen",
       "disable": [
-        "Fenstersprosse*"
+        "Window mullion*"
       ]
     },
     {
       "name": "beideAus",
       "disable": [
-        "Gasdomäne",
-        "Fenstersprosse*"
+        "Gas domain",
+        "Window mullion*"
       ]
     },
     {
@@ -35,7 +35,7 @@
       "name": "eeveeOhne",
       "engine": "BLENDER_EEVEE",
       "disable": [
-        "Gasdomäne"
+        "Gas domain"
       ]
     },
     {
@@ -49,8 +49,8 @@
     }
   ],
   "bisect": [
-    "Tischbein*",
-    "Fenstersprosse*"
+    "Table leg*",
+    "Window mullion*"
   ],
   "depth": 1
 }

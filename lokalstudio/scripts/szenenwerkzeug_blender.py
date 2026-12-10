@@ -11,6 +11,7 @@ from bpy_extras.object_utils import world_to_camera_view
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
 from mesh_topology import ring_segments
+from scene_names import resolve
 
 mode, folder, *args = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(folder)
@@ -96,8 +97,8 @@ def motion(cfg):
     last = cfg.get("bis", s.frame_end)
     if first > last or not s.camera:
         raise ValueError("Check the frame range and camera.")
-    rules = cfg.get("regeln", {})
-    names = cfg.get("objekte", [])
+    rules = {resolve(s.objects, k): v for k, v in cfg.get("regeln", {}).items()}
+    names = [resolve(s.objects, n) for n in cfg.get("objekte", [])]
     if len(set(names)) != len(names) or any(s.objects.get(n) is None for n in names):
         raise ValueError("Check object names.")
     measurement_layer = bpy.context.view_layer
@@ -107,7 +108,7 @@ def motion(cfg):
         )
         if measurement_layer is None:
             # Excluded objects still need evaluated world transforms in this background copy.
-            measurement_layer = s.view_layers.new("Lokalstudio Bewegungsmessung")
+            measurement_layer = s.view_layers.new("Lokalstudio motion measurement")
             measurement_layer.use = False
     previous = {}
     rows = []
@@ -273,7 +274,7 @@ def mechanism(cfg):
             if i:
                 x += mod * (nums[i - 1] + z) / 2
                 phase = math.pi - (math.pi + nums[i - 1] * phase) / z
-            wheel = gear(z, mod, width, p.get("bohrung_radius_m", mod), f"Zahnrad_{i + 1}")
+            wheel = gear(z, mod, width, p.get("bohrung_radius_m", mod), f"Gear_{i + 1}")
             wheel.location.x = x
             wheel.rotation_euler.z = phase
             if i:
@@ -344,7 +345,7 @@ def mechanism(cfg):
         ]
         for a, b in zip(boundary, boundary[1:] + boundary[:1]):
             faces.append((b, a, a + layer, b + layer))
-        shell = mesh("Bruchschale", verts, faces)
+        shell = mesh("Fracture shell", verts, faces)
         shell.location = p.get("position", [0, 0, 0])
         report["schale"] = dict(radius_m=radius, wand_m=t, oeffnung_grad=gap, polygone=len(faces),
                                 umfangssegmente=n, ringintervalle=height, konturvorgabe_m=error)

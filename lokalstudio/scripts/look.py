@@ -2,10 +2,12 @@
 
 import argparse
 import json
-from fnmatch import fnmatchcase
 import math
 from pathlib import Path
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scene_names import matches
 
 
 RECIPES = ("kalkstein", "eiche", "bronze", "glas", "keramik", "lackeisen")
@@ -230,7 +232,7 @@ def studio_rig(scene, objects, style):
         ],
     }
     for label, (offset, size, power) in zip(
-        ("Hauptlicht", "Aufhellung", "Kontur"), setups[style]
+        ("Key light", "Fill light", "Rim light"), setups[style]
     ):
         data = bpy.data.lights.new(label, "AREA")
         data.shape, data.size, data.energy = "DISK", size * span, power * span * span
@@ -238,7 +240,7 @@ def studio_rig(scene, objects, style):
         scene.collection.objects.link(obj)
         obj.location = center + basis @ (span * Vector(offset))
         obj.rotation_euler = (center - obj.location).to_track_quat("-Z", "Y").to_euler()
-    world = bpy.data.worlds.new("Studioraum")
+    world = bpy.data.worlds.new("Studio room")
     world.use_nodes = True
     world.node_tree.nodes.get("Background").inputs["Color"].default_value = (
         0.32,
@@ -295,15 +297,15 @@ def swatches():
         o.name, o.dimensions = name, scale
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         o.data.materials.append(mat)
-        bevel = o.modifiers.new("Kanten", "BEVEL")
+        bevel = o.modifiers.new("Edge bevel", "BEVEL")
         bevel.width, bevel.segments = 0.024, 3
-        o.modifiers.new("Flächennormalen", "WEIGHTED_NORMAL")
+        o.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
 
     wall = matte("Hintergrund", (0.046, 0.064, 0.078))
     shelf = matte("Ablage", (0.13, 0.16, 0.18))
-    box("Rückwand", (0, 1.25, 1.5), (9, 0.25, 5.5), wall)
+    box("Back wall", (0, 1.25, 1.5), (9, 0.25, 5.5), wall)
     for z in (0, 1.60):
-        box("Ablage", (0, 0.13, z - 0.08), (5.75, 1.75, 0.16), shelf)
+        box("Shelf", (0, 0.13, z - 0.08), (5.75, 1.75, 0.16), shelf)
     objects = []
     for i, name in enumerate(RECIPES):
         x, z = ((i % 3) - 1) * 1.8, 2.24 if i < 3 else 0.64
@@ -318,7 +320,7 @@ def swatches():
         objects.append(obj)
     # A light stripe behind the transparent sample gives refraction a visible reference.
     box(
-        "Linie hinter Glas",
+        "Line behind glass",
         (-1.83, 1.07, 0.7),
         (0.13, 0.08, 1.50),
         matte("Kreide", (0.64, 0.58, 0.46)),
@@ -436,7 +438,7 @@ def main():
         targets = [
             o
             for o in bpy.context.scene.objects
-            if o.type == "MESH" and any(fnmatchcase(o.name, pat) for pat in a.object)
+            if o.type == "MESH" and any(matches(o.name, pat) for pat in a.object)
         ]
         if not targets:
             p.error("No matching mesh found.")

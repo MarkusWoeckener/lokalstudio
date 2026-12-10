@@ -14,6 +14,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
+from scene_names import find, resolve
 from mesh_normals import orient_faces
 from mesh_topology import optimize_static
 from model_surface import finish_model, finish_surface
@@ -181,13 +182,13 @@ def build(plan, dest):
     if not math.isfinite(width) or width < 0:
         raise ValueError("Bevel width must be finite and nonnegative.")
     if width:
-        mod = base.modifiers.new("Kantenradius", "BEVEL")
+        mod = base.modifiers.new("Edge radius", "BEVEL")
         mod.width = width
         mod.segments = 3
         mod.harden_normals = True
         for face in base.data.polygons:
             face.use_smooth = True
-        base.modifiers.new("Gewichtete Flächennormalen", "WEIGHTED_NORMAL")
+        base.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
     mat = bpy.data.materials.new(plan.get("material", "Gehäusematerial"))
     mat.use_nodes = True
     mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = (0.14, 0.24, 0.32, 1)
@@ -230,8 +231,8 @@ def grip(plan, dest):
     if "frame" in plan:
         sc.frame_set(plan["frame"])
     frame = sc.frame_current
-    socket = sc.objects.get(plan["handanker"])
-    named = plan["objekte"]
+    socket = find(sc.objects, plan["handanker"])
+    named = [resolve(sc.objects, name) for name in plan["objekte"]]
     if not socket or not named or len(set(named)) != len(named) or socket.name in named:
         raise ValueError("Give each prop part a unique name and specify a separate hand anchor.")
     basis = frame_matrix(plan["ursprung"], plan["vorne"], plan["oben"])
@@ -254,7 +255,7 @@ def grip(plan, dest):
         data.transform(m)
         if m.to_3x3().determinant() < 0:
             data.flip_normals()
-        copy = bpy.data.objects.new(name + " · montiert", data)
+        copy = bpy.data.objects.new(name + " · mounted", data)
         sc.collection.objects.link(copy)
         copy.parent = mount
         copies.append(copy.name)
@@ -282,7 +283,7 @@ def grip(plan, dest):
 
 def folds(plan, dest):
     scene = bpy.context.scene
-    ob = scene.objects.get(plan["objekt"])
+    ob = find(scene.objects, plan["objekt"])
     if ob is None or ob.type != "MESH":
         raise ValueError("Specify an existing garment mesh.")
     wavelength = float(plan["wellenlaenge_m"])
@@ -298,7 +299,7 @@ def folds(plan, dest):
         raise ValueError("Fold direction and displacement must be perpendicular.")
     advance.normalize()
     offset.normalize()
-    name = plan.get("name", "Modellierte Falten")
+    name = plan.get("name", "Modeled folds")
     if ob.data.shape_keys and (
         not ob.data.shape_keys.use_relative or name in ob.data.shape_keys.key_blocks
     ):

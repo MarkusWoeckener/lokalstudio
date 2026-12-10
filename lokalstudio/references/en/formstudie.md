@@ -11,7 +11,7 @@ For custom cross sections, seamless joints, cut grooves, grip mounts, folds on a
 ```powershell
 python "$skill/scripts/run_tool.py" shape-study templates --output work/vorlagen
 python "$skill/scripts/run_tool.py" shape-study figure --front work/vorlagen/front.png --side work/vorlagen/seite.png --height 1.72 --grid 96 --output work/figur
-python "$skill/scripts/studio.py" asset work/figur/modell.blend work/kontrolle --prefix Figur --views
+python "$skill/scripts/studio.py" asset work/figur/modell.blend work/kontrolle --prefix Figure --views
 ```
 
 Generate the practice references with `templates`. For your own figure (`figure`), use two orthographic silhouettes. Match the pixel scale and place the crown and baseline on the same image rows in both views. Image right is +X in the front view and +Y in the side view. Image widths may differ. The default expects a light figure on a dark background. Use `--mask dunkel` for a dark silhouette or `--mask alpha` for a cutout PNG. Register perspective photographs and isolate the figure first. The flags `--side`, `--height` and `--output` select the side view, height and output directory.
@@ -116,8 +116,8 @@ The example and illustrations adapt *Infinite, 3D Head Scan* by Lee Perry-Smith.
 ## Fit a close-fitting garment
 
 ```powershell
-python "$skill/scripts/run_tool.py" shape-study garment work/figur/modell.blend --body Figur --lower 0.50 --upper 0.63 --clearance 0.007 --thickness 0.002 --output work/kleidung
-python "$skill/scripts/studio.py" asset work/kleidung/modell.blend work/passformbilder --prefix Figur --prefix Kleidungsband --views
+python "$skill/scripts/run_tool.py" shape-study garment work/figur/modell.blend --body Figure --lower 0.50 --upper 0.63 --clearance 0.007 --thickness 0.002 --output work/kleidung
+python "$skill/scripts/studio.py" asset work/kleidung/modell.blend work/passformbilder --prefix Figure --prefix "Garment band" --views
 ```
 
 For `garment` (clothing), name the body with `--body`. Enter the lower and upper limits (`--lower`, `--upper`) as fractions of total height along world Z. The helper cuts a surface band from the evaluated body, keeps the largest connected surface and offsets it along the body normals. Use this to make a broad waist sash on an upright, closed mesh. Offset (`--clearance`) and thickness (`--thickness`) are in meters. A Solidify modifier keeps the thickness editable. The new Blend file contains the original body and the derived garment.
@@ -128,7 +128,7 @@ For `garment` (clothing), name the body with `--body`. Enter the lower and upper
 
 ```powershell
 python "$skill/scripts/run_tool.py" shape-study prop --radius 0.04 --height 0.095 --bore 0.01 --output work/spule
-python "$skill/scripts/studio.py" asset work/spule/modell.blend work/spulenpruefung --prefix Spule --views --glb
+python "$skill/scripts/studio.py" asset work/spule/modell.blend work/spulenpruefung --prefix Spool --views --glb
 ```
 
 The prop (`prop`) is a spool made from a closed radial profile. The profile includes the joins between core and flanges, small bevels and the wall of the through-hole. `--bore` takes the bore **radius**. One UV axis runs around the circumference and the other follows the profile. Adapt the radii and heights at the functional surfaces in `spool()` to make a turned grip or roller. Check the actual diameter, clear opening and edges.

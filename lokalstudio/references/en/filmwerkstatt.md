@@ -24,8 +24,8 @@ Enter the film title (`title`), frame rate (`fps`), duration in seconds (`durati
 ~~~json
 {"title":"Plinth detail","fps":24,"duration_s":4,"design":{"goal":"Show the position and the ledge"},
  "shots":[
-   {"id":"uebersicht","subject":"Entire plinth","camera":"Filmkamera","duration_s":2.5,"focal_length_mm":32},
-   {"id":"detail","subject":"Ledge","camera":"Filmkamera","duration_s":1.5,"focal_length_mm":65}]}
+   {"id":"uebersicht","subject":"Entire plinth","camera":"Film camera","duration_s":2.5,"focal_length_mm":32},
+   {"id":"detail","subject":"Ledge","camera":"Film camera","duration_s":1.5,"focal_length_mm":65}]}
 ~~~
 
 ~~~powershell

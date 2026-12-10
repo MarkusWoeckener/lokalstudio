@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
+from scene_names import find
 
 record = Path(sys.argv[-1])
 data = plan_fields(json.loads(record.read_text("utf8")), "model_plan")
@@ -27,8 +28,8 @@ for step in data["schritte"]:
         low, high = np.inf, -np.inf
         for name in rule["objekte"]:
             if name not in vertices:
-                source = scene.objects.get(name)
-                if source is None or name not in bpy.context.view_layer.objects or source.type != "MESH":
+                source = find(scene.objects, name)
+                if source is None or source.name not in bpy.context.view_layer.objects or source.type != "MESH":
                     raise ValueError("Named mesh missing from the current view layer: " + name)
                 obj = source.evaluated_get(graph)
                 mesh = obj.to_mesh()

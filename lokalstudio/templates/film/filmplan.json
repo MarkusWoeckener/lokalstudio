@@ -10,13 +10,13 @@
   "shots": [
     {
       "id": "totale", "subject": "Entire arch and its contact with the floor",
-      "camera": "Bogenfahrt", "focal_length_mm": 43, "sensor_horizontal_mm": 36,
+      "camera": "Arch move", "focal_length_mm": 43, "sensor_horizontal_mm": 36,
       "movement": "Slow lateral move", "continuity": "Arch opening at the right third of the frame",
       "frames": "bilder", "start": 1, "end": 48
     },
     {
       "id": "abschluss", "subject": "End of the camera move at the arch",
-      "camera": "Bogenfahrt", "focal_length_mm": 43, "sensor_horizontal_mm": 36,
+      "camera": "Arch move", "focal_length_mm": 43, "sensor_horizontal_mm": 36,
       "movement": "Ease to a stop", "continuity": "Maintain the previous viewing direction",
       "frames": "bilder", "start": 49, "end": 72
     }

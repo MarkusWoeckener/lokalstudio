@@ -10,6 +10,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
+from scene_names import find
 
 look, dest, engine, still, *shot_file = sys.argv[sys.argv.index("--") + 1 :]
 dest = Path(dest)
@@ -78,10 +79,10 @@ def block(name, pos, dims, mat, edge=0):
     o.dimensions = dims
     if edge:
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        b = o.modifiers.new("Kantenradius", "BEVEL")
+        b = o.modifiers.new("Edge radius", "BEVEL")
         b.width = edge
         b.segments = 3
-        o.modifiers.new("Flächennormalen", "WEIGHTED_NORMAL")
+        o.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
     return o
 
 
@@ -166,7 +167,7 @@ def volume():
         nt.links.new(ramp.outputs["Color"], mul.inputs[0])
         nt.links.new(mul.outputs[0], node.inputs[k])
     nt.links.new(node.outputs["Volume"], output.inputs["Volume"])
-    return block("Gasdomäne", (0.2, 1, 1.6), (6, 3, 3.2), m)
+    return block("Gas domain", (0.2, 1, 1.6), (6, 3, 3.2), m)
 
 
 def sky_map(name, night):
@@ -213,7 +214,7 @@ def blades(material, count, wood, forest):
         if forest and i < 26:
             height = rng.uniform(2.2, 4.3)
             rad = 0.11 + height * 0.025
-            trunk = block("Stamm", (x, y, height / 2), (rad, rad, height), wood, 0.03)
+            trunk = block("Trunk", (x, y, height / 2), (rad, rad, height), wood, 0.03)
             for j in range(3):
                 bpy.ops.mesh.primitive_cone_add(
                     vertices=12,
@@ -222,7 +223,7 @@ def blades(material, count, wood, forest):
                     depth=1.65,
                     location=(x, y, height - 0.95 + j * 0.44),
                 )
-                finish("Nadelkrone", material)
+                finish("Conifer crown", material)
         k = len(vs)
         vs.extend(
             [
@@ -234,7 +235,7 @@ def blades(material, count, wood, forest):
             ]
         )
         fs.extend([(k, k + 1, k + 2, k + 4), (k + 4, k + 2, k + 3)])
-    mesh("Grasfeld", vs, fs, material)
+    mesh("Grass field", vs, fs, material)
 
 
 def ocean(water, foam):
@@ -267,7 +268,7 @@ def ocean(water, foam):
                         ]
                     )
                     ff.append((k, k + 1, k + 2))
-    wave = mesh("Offene See", vs, fs, water)
+    wave = mesh("Open sea", vs, fs, water)
     wave["wellenlaenge_x_m"] = length
     wave["amplitude_hauptwelle_m"] = amplitude
     row = vs[n * (n // 2) : n * (n // 2 + 1)]
@@ -279,7 +280,7 @@ def ocean(water, foam):
         amplitude_am_netz_m=(max(v[2] for v in row) - min(v[2] for v in row)) / 2,
         anzahl_gischt_polygone=len(ff),
     )
-    spray = mesh("Gischtkämme", fv, ff, foam)
+    spray = mesh("Spray crests", fv, ff, foam)
     for o in (wave, spray):
         o.location.x = -0.25
         o.keyframe_insert("location", frame=1)
@@ -290,9 +291,9 @@ def ocean(water, foam):
 
 
 def stages():
-    s.world = bpy.data.worlds.new("Himmel")
+    s.world = bpy.data.worlds.new("Sky")
     s.world.use_nodes = True
-    sky_map("Lokaler Himmel", look in ("nacht", "orbital"))
+    sky_map("Local sky", look in ("nacht", "orbital"))
     s.render.engine = engine
     s.cycles.samples = 6
     s.cycles.use_denoising = True
@@ -310,40 +311,40 @@ def stages():
     glow = surface("Leuchtfuge", (0.98, 0.42, 0.09), rough=0.35, emission=3)
     fabric = wear(surface("Gewebe", (0.35, 0.12, 0.07), rough=0.79), 180, 0.003)
     if look not in ("orbital", "meer", "makro", "optikvergleich"):
-        block("Boden", (0, 2, -0.10), (150, 150, 0.2), leaf if look in ("wald", "wiese") else slate)
+        block("Ground", (0, 2, -0.10), (150, 150, 0.2), leaf if look in ("wald", "wiese") else slate)
     if look == "nacht":
         s.view_settings.exposure = -1.9
     if look in ("zimmer", "nacht", "material"):
-        block("Rückwand", (0, 3, 1.75), (8, 0.12, 3.5), slate)
-        block("Arbeitsplatte", (0, 0.35, 0.60), (3.2, 1.9, 0.14), wood, 0.035)
+        block("Back wall", (0, 3, 1.75), (8, 0.12, 3.5), slate)
+        block("Worktop", (0, 0.35, 0.60), (3.2, 1.9, 0.14), wood, 0.035)
         for x in [-1.25, 1.25]:
             for y in [-0.36, 0.99]:
-                block("Tischbein", (x, y, 0.30), (0.12, 0.12, 0.6), metal, 0.016)
-        ball("Vordere Probe", (-0.55, -0.28, 0.95), 0.28, metal)
+                block("Table leg", (x, y, 0.30), (0.12, 0.12, 0.6), metal, 0.016)
+        ball("Front sample", (-0.55, -0.28, 0.95), 0.28, metal)
         ball(
-            "Hintere Probe",
+            "Rear sample",
             (0.65, 0.7, 1.03),
             0.36,
             surface("Glas", (0.83, 0.94, 0.99), 0.0, 0.10, transmission=0.94),
         )
         for i in range(7):
-            block("Fenstersprosse", (-2.1, 0.05 + i * 0.38, 2.0), (0.10, 0.055, 2.0), wood)
-        light("Fensterprojektion", (-3.8, -0.5, 3.3), (0, 1, 0.3), 2000, (1, 0.81, 0.56), 0.95, "SPOT")
+            block("Window mullion", (-2.1, 0.05 + i * 0.38, 2.0), (0.10, 0.055, 2.0), wood)
+        light("Window projection", (-3.8, -0.5, 3.3), (0, 1, 0.3), 2000, (1, 0.81, 0.56), 0.95, "SPOT")
         volume()
         if look == "material":
             for x in [-0.88, -0.5, -0.12, 0.26, 0.64, 1.02]:
-                block("Paneel", (x, 0.8, 1.45), (0.34, 0.09, 0.58), metal, 0.025)
-                block("Leuchtstreifen", (x, 0.742, 1.53), (0.22, 0.009, 0.019), glow, 0.004)
+                block("Panel", (x, 0.8, 1.45), (0.34, 0.09, 0.58), metal, 0.025)
+                block("Light strip", (x, 0.742, 1.53), (0.22, 0.009, 0.019), glow, 0.004)
             bpy.ops.object.text_add(location=(-1.1, 0.73, 1.68), rotation=(math.pi / 2, 0, 0))
-            label = finish("Kennzeichnung", glow)
+            label = finish("Label", glow)
             label.data.body = "ATELIER  /  04"
             label.data.size = 0.14
-            block("Stoffmuster", (0.98, -0.36, 0.70), (0.6, 0.45, 0.04), fabric, 0.015)
+            block("Fabric swatch", (0.98, -0.36, 0.70), (0.6, 0.45, 0.04), fabric, 0.015)
     if look in ("wald", "wiese"):
         blades(leaf, 1100, wood, look == "wald")
         for i in range(8):
             ball(
-                "Größenreferenz Stein",
+                "Scale reference stone",
                 (rng.uniform(-3, 3), rng.uniform(0, 5), 0.15),
                 0.32,
                 slate,
@@ -352,17 +353,17 @@ def stages():
     if look == "meer":
         ocean(water, surface("Schaum", (0.88, 0.92, 0.94), rough=0.67))
         for i in range(5):
-            ball("Klippe", (i * 0.7 - 2, 1 + i * 0.35, 0.08), 0.8, slate, (0.7, 0.85, 1.1 - i * 0.12))
-        bolt = light("Blitz", (2, 2, 5), (0, 2, 0), 0, (0.67, 0.79, 1), 4)
+            ball("Cliff", (i * 0.7 - 2, 1 + i * 0.35, 0.08), 0.8, slate, (0.7, 0.85, 1.1 - i * 0.12))
+        bolt = light("Lightning", (2, 2, 5), (0, 2, 0), 0, (0.67, 0.79, 1), 4)
         for f, v in [(1, 0), (22, 0), (23, 6500), (24, 600), (25, 0)]:
             bolt.data.energy = v
             bolt.data.keyframe_insert("energy", frame=f)
     if look == "orbital":
         start_objects = set(s.objects)
-        ball("Reaktorkern", (0, 0, 1.6), 0.49, glow)
+        ball("Reactor core", (0, 0, 1.6), 0.49, glow)
         for j in range(4):
             rotor = ring(
-                "Kardanring",
+                "Gimbal ring",
                 (0, 0, 1.6),
                 0.83 + j * 0.23,
                 0.037,
@@ -375,7 +376,7 @@ def stages():
         for j in range(32):
             a = j * tau / 32
             tile = block(
-                "Schalensegment",
+                "Shell segment",
                 (2.15 * math.cos(a), 2.15 * math.sin(a), 1.57),
                 (0.10, 0.38, 0.47),
                 slate,
@@ -383,7 +384,7 @@ def stages():
             )
             tile.rotation_euler.z = a
         for i in range(5):
-            block("Galerie", (-1.9, 0.3 + i * 0.49, 1.15), (0.25, 0.42, 0.08), metal)
+            block("Gallery", (-1.9, 0.3 + i * 0.49, 1.15), (0.25, 0.42, 0.08), metal)
         radius = float(welt.get("stationsradius_m", 2.15))
         if radius <= 0:
             raise ValueError("Station radius must be positive.")
@@ -394,18 +395,18 @@ def stages():
         if welt.get("massstab", False):
             x, y, z = radius * 0.6, -radius * 0.8, 1.57 * ratio
             for k in (-0.5, 0.5):
-                block("Türpfosten", (x + k, y, z + 1.05), (0.10, 0.18, 2.1), glow)
-            block("Türsturz", (x, y, z + 2.05), (1.1, 0.18, 0.10), glow)
-            block("Serviceplattform", (x, y - 0.4, z - 0.1), (4, 2, 0.2), slate)
-            block("Figur Körper", (x + 1, y - 0.5, z + 0.78), (0.42, 0.3, 1.55), fabric, 0.08)
-            ball("Figur Kopf", (x + 1, y - 0.5, z + 1.615), 0.145, fabric)
+                block("Door post", (x + k, y, z + 1.05), (0.10, 0.18, 2.1), glow)
+            block("Door lintel", (x, y, z + 2.05), (1.1, 0.18, 0.10), glow)
+            block("Service platform", (x, y - 0.4, z - 0.1), (4, 2, 0.2), slate)
+            block("Figure body", (x + 1, y - 0.5, z + 0.78), (0.42, 0.3, 1.55), fabric, 0.08)
+            ball("Figure head", (x + 1, y - 0.5, z + 1.615), 0.145, fabric)
             meta.update(tuerhoehe_m=2.1, figurhoehe_m=1.76)
         meta["stationsradius_m"] = radius
-    light("Hauptlicht", (-2, -3, 5), (0, 1, 0.9), 480 if look == "nacht" else 830, (1, 0.83, 0.61), 3.5)
-    light("Konturlicht", (2, 2, 4), (0, 0, 1), 550, (0.57, 0.73, 1), 2.5)
+    light("Key light", (-2, -3, 5), (0, 1, 0.9), 480 if look == "nacht" else 830, (1, 0.83, 0.61), 3.5)
+    light("Rim light", (2, 2, 4), (0, 0, 1), 550, (0.57, 0.73, 1), 2.5)
     bpy.ops.object.camera_add(location=(3.8, -5.2, 2.8))
     camera = bpy.context.object
-    camera.name = "Filmkamera"
+    camera.name = "Film camera"
     s.camera = camera
     look_at(camera, (0, 0.65, 1.1))
     camera.data.lens = 37
@@ -445,10 +446,10 @@ def stages():
         white = surface("Makro Weiß", (0.9, 0.9, 0.9), emission=1)
         black = surface("Makro Schwarz", (0.004, 0.004, 0.004))
         for idx, (distance, lateral) in enumerate(((0.4, -0.068), (0.54, 0.094))):
-            block("Prüffeld", (lateral, distance, 0), (0.116, 0.004, 0.095), black)
+            block("Test field", (lateral, distance, 0), (0.116, 0.004, 0.095), black)
             for j in range(11):
                 block(
-                    "Prüflinie",
+                    "Test line",
                     (lateral - 0.05 + j * 0.010, distance - 0.003, 0),
                     (0.004, 0.003, 0.083),
                     white,
@@ -483,7 +484,7 @@ def stages():
             bpy.ops.mesh.primitive_plane_add(
                 size=0.28 * depth, location=(side * 0.17 * depth, depth, 0), rotation=(math.pi / 2, 0, 0)
             )
-            finish("Prüftafel", chart)
+            finish("Test chart", chart)
             camera.data.dof.focus_distance = depth
             camera.data.dof.keyframe_insert("focus_distance", frame=1 + 24 * i)
         s.render.resolution_x = 960
@@ -522,9 +523,10 @@ def shots(path):
         if marker.camera and config["shots"][0]["start"] <= marker.frame <= last:
             s.timeline_markers.remove(marker)
     for item in config["shots"]:
-        cam = s.objects.get(item["camera"])
+        cam = find(s.objects, item["camera"])
         if not cam or cam.type != "CAMERA":
             raise ValueError(item["camera"])
+        item["camera"] = cam.name
         if cam.data.users > 1:
             cam.data = cam.data.copy()
         rotation_path = {"QUATERNION": "rotation_quaternion", "AXIS_ANGLE": "rotation_axis_angle"}.get(

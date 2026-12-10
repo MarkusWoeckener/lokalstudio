@@ -2,7 +2,7 @@
   "shots": [
     {
       "name": "Kern",
-      "camera": "Filmkamera",
+      "camera": "Film camera",
       "start": 1,
       "keys": [
         {
@@ -41,7 +41,7 @@
     },
     {
       "name": "Ringe",
-      "camera": "Filmkamera",
+      "camera": "Film camera",
       "start": 13,
       "keys": [
         {

@@ -67,13 +67,13 @@ python "$skill/scripts/run_tool.py" scene-cache bake work/station/film.blend "$s
 python "$skill/scripts/run_tool.py" scene-cache apply work/station/film.blend "$skill/templates/atelier/detail.json" work/mit-cache --cache work/cache
 ~~~
 
-`pack` and `unpack` pack and unpack the production. For geometry, `bake` bakes the cache and `apply` applies it. The cache freezes evaluated mesh geometry at the specified frame, including modifiers. Instances share the same stored meshes. In the cache plan, `objects` selects objects and `coarse_ratio` sets the reduction ratio. In the detail plan, `hide_sources` disables the source objects and `settings` selects `Fein` (fine) or `Grob` (coarse) per frame. For moving or deforming parts, choose the intended time explicitly or retain their original animation.
+`pack` and `unpack` pack and unpack the production. For geometry, `bake` bakes the cache and `apply` applies it. The cache freezes evaluated mesh geometry at the specified frame, including modifiers. Instances share the same stored meshes. In the cache plan, `objects` selects objects and `coarse_ratio` sets the reduction ratio. In the detail plan, `hide_sources` disables the source objects and `settings` selects `Fine` or `Coarse` per frame. The legacy German values `Fein` and `Grob` still work. For moving or deforming parts, choose the intended time explicitly or retain their original animation.
 
 ## Check light and atmosphere
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" scene-test work/tag/film.blend "$skill/templates/atelier/lichtmessung.json" work/lichtvergleich
-python "$skill/scripts/run_tool.py" volume-map work/tag/film.blend work/ferndunst --object Gasdomäne --depth 4 --scale 55
+python "$skill/scripts/run_tool.py" volume-map work/tag/film.blend work/ferndunst --object "Gas domain" --depth 4 --scale 55
 ~~~
 
 In the test plan, `scale` sets resolution percentage, `variants` lists variants and `disable` names objects to disable. The variants list switches object groups, lights, render engine, EEVEE refraction, volume steps and range. `bisect` (bisect) splits matching object names into two groups. Set `depth` (depth) to repeat the subdivision. Each subset yields images and timings. Repeat measurement pairs before deciding which option is faster. Compilation and shader warm-up can substantially extend the first run.

@@ -15,7 +15,7 @@ file=dest/'camera.json'
 data=json.loads(file.read_text(encoding='utf-8'))
 w,h=data['bildgroesse']
 s=bpy.context.scene
-cd=bpy.data.cameras.new('Fotokamera'); cam=bpy.data.objects.new('Fotokamera',cd)
+cd=bpy.data.cameras.new('Photo camera'); cam=bpy.data.objects.new('Photo camera',cd)
 s.collection.objects.link(cam); s.camera=cam
 cd.type='PERSP'; cd.sensor_fit='HORIZONTAL'; cd.sensor_width=36
 cd.lens=data['brennweite_px']*cd.sensor_width/w

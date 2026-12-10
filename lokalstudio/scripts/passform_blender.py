@@ -12,6 +12,7 @@ from mathutils.kdtree import KDTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
 from mesh_abstand import coords, fabric_clearance, signed_contact, surface
+from scene_names import find, resolve
 
 
 def read(path):
@@ -177,8 +178,8 @@ def fit_figure(plan, base):
     for name in plan["objekte"]:
         if name in duplicates:
             raise ValueError("Duplicate object selection.")
-        obj = scene.objects[name]
-        duplicates[name] = snapshot(obj, obj.name + " · Passform")
+        obj = scene.objects[resolve(scene.objects, name)]
+        duplicates[name] = snapshot(obj, obj.name + " · fit")
         geometry[name] = coords(duplicates[name])
     rows = []
     trees = {}
@@ -227,8 +228,8 @@ def fit_figure(plan, base):
     for name, obj in duplicates.items():
         write_coords(obj, warp(geometry[name], anchors, targets, plan["radius"]))
         migrated[name] = coords(obj)
-        scene.objects[name].hide_render = True
-        scene.objects[name].hide_set(True)
+        find(scene.objects, name).hide_render = True
+        find(scene.objects, name).hide_set(True)
     checks = []
     for row, mode, idx, point, dest, angle in rows:
         after = migrated[row["objekt"]][idx]
@@ -290,9 +291,10 @@ def fit_figure(plan, base):
 def source_garment(config, base):
     name = config["objekt"]
     if "datei" not in config:
-        return bpy.context.scene.objects[name]
+        return bpy.context.scene.objects[resolve(bpy.context.scene.objects, name)]
     path = (base / config["datei"]).resolve(strict=True)
     with bpy.data.libraries.load(str(path), link=False) as (src, dst):
+        name = resolve(src.objects, name)
         if name not in src.objects:
             raise ValueError("Garment object missing: " + name)
         dst.objects = [name]
@@ -304,9 +306,9 @@ def source_garment(config, base):
 
 def fit_clothing(plan, base):
     sc = bpy.context.scene
-    body = snapshot(sc.objects[plan["koerper"]], "Passform-Kollisionskörper")
+    body = snapshot(sc.objects[resolve(sc.objects, plan["koerper"])], "Fit collision body")
     source = source_garment(plan["kleidung"], base)
-    fabric = snapshot(source, source.name + " · angepasst")
+    fabric = snapshot(source, source.name + " · fitted")
     source.hide_render = True
     source.hide_set(True)
     garment = coords(fabric)
