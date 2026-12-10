@@ -1,4 +1,4 @@
-"""Erzeugt eine editierbare, bewegte Prüfszene samt Beispielgrenzen."""
+"""Create an editable animated test scene with example limits."""
 import json
 import math
 import sys

@@ -1,4 +1,4 @@
-"""Bereitet gewählte Originalframes mit ihren tatsächlichen Präsentationszeiten für eine Blindprüfung auf."""
+"""Prepare chosen original frames with their actual presentation times for a blind review."""
 
 import math
 import re

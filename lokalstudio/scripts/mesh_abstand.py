@@ -1,4 +1,4 @@
-"""Abstände ausgewerteter Dreiecksflächen in Blender-Weltkoordinaten."""
+"""Distances between evaluated triangle faces in Blender world coordinates."""
 
 from collections import Counter
 
