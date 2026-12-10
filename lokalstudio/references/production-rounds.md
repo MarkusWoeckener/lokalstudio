@@ -1,6 +1,6 @@
 # Production briefs and review rounds
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Choose a workflow
 

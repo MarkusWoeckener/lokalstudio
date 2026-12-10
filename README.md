@@ -10,13 +10,13 @@ Lokalstudio is a toolkit for local 3D production. Compare a model with a referen
 
 ## Choose a workflow
 
-- **Build a Blender asset from a drawing.** Turn a dimensioned reference sheet into a hollow, two-handled clay jar. The worked example includes the sheet, a prompt, a finished render and measurements from the saved mesh. [Storage jar tutorial](lokalstudio/references/en/storage-jar/tutorial.md)
-- **Model and photograph.** Mark corresponding points in both, align the camera, then measure the visible outline in pixels. [Model planning](lokalstudio/references/en/modellplanung.md) · [Photo alignment](lokalstudio/references/en/filmwerkstatt.md)
-- **Material comparison.** Keep the camera and lighting fixed while you vary the surface. [Material studio](lokalstudio/references/en/materialstudio.md)
-- **Image sequence and sound.** Set the frame rate, shots and audio tracks in an edit plan, then export an MP4 with FFmpeg. [Film production](lokalstudio/references/en/produktion.md)
-- **Interactive model.** Explore a GLB with the keyboard-accessible camera controls in the included web viewer. [Web 3D](lokalstudio/references/en/web-engine.md)
+- **Build a Blender asset from a drawing.** Turn a dimensioned reference sheet into a hollow, two-handled clay jar. The worked example includes the sheet, a prompt, a finished render and measurements from the saved mesh. [Storage jar tutorial](lokalstudio/references/storage-jar/tutorial.md)
+- **Model and photograph.** Mark corresponding points in both, align the camera, then measure the visible outline in pixels. [Model planning](lokalstudio/references/model-planning.md) · [Photo alignment](lokalstudio/references/film-workshop.md)
+- **Material comparison.** Keep the camera and lighting fixed while you vary the surface. [Material studio](lokalstudio/references/material-studio.md)
+- **Image sequence and sound.** Set the frame rate, shots and audio tracks in an edit plan, then export an MP4 with FFmpeg. [Film production](lokalstudio/references/film-production.md)
+- **Interactive model.** Explore a GLB with the keyboard-accessible camera controls in the included web viewer. [Web 3D](lokalstudio/references/web-3d.md)
 
-For more tasks, examples and optional dependencies, see the [tool guide](TOOLS.md) and [runtime requirements](lokalstudio/references/en/laufzeiten.md).
+For more tasks, examples and optional dependencies, see the [tool guide](TOOLS.md) and [runtime requirements](lokalstudio/references/runtime-requirements.md).
 
 ## For AI agents
 

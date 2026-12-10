@@ -1,10 +1,10 @@
 # Choose a look, plan the lens and check the result
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Choose a look before writing the shot list
 
-Six editable look cards specify light colors and positions, exposure, focal length and three camera distances. The cards cover a large structure, an evening interior, the sea at night, a morning window, grassland and a forest path. Each card’s `base` (base set) names a compatible studio set. When editing cards, `subject` is the subject, `light` and `fill` are the key and fill colors, `light_position` is the key light position, `ev` the exposure, `camera_move` the three camera distances and `focal_length_mm` the focal length in millimeters. Applying a card to an existing model creates a scene copy with its own camera and two area lights. The copy disables existing scene lights for rendering and retains the materials for comparison. The same seed and card list reproduce the same selection. Copy the bundled file into the project to edit it and select it with `--cards arbeit/lookkarten.json`. [Look card template](../../templates/atelier/lookkarten.json)
+Six editable look cards specify light colors and positions, exposure, focal length and three camera distances. The cards cover a large structure, an evening interior, the sea at night, a morning window, grassland and a forest path. Each card’s `base` (base set) names a compatible studio set. When editing cards, `subject` is the subject, `light` and `fill` are the key and fill colors, `light_position` is the key light position, `ev` the exposure, `camera_move` the three camera distances and `focal_length_mm` the focal length in millimeters. Applying a card to an existing model creates a scene copy with its own camera and two area lights. The copy disables existing scene lights for rendering and retains the materials for comparison. The same seed and card list reproduce the same selection. Copy the bundled file into the project to edit it and select it with `--cards arbeit/lookkarten.json`. [Look card template](../templates/atelier/lookkarten.json)
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" image-design choose-look arbeit/vorschlag --seed 17 --omit waldweg

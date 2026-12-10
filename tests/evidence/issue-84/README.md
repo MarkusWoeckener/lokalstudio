@@ -12,4 +12,4 @@ Blender 5.3.0 reopened the output of the installed Windows ZIP. The 1.74 m [prac
 
 All six regions met the project's 80–120% range. Both poses had zero collapsed faces at the 10% area threshold. The [regression test](../../blender_body_poses.py) then compressed the left knee in the reopened mesh. The same check reported 144 collapsed faces at that knee and 0.07% of its original regional volume. The other five joints passed.
 
-[Detailed measurements](befund.json) · [Command and measurement method](../../../lokalstudio/references/en/modellbau.md#pose-a-humanoid-body)
+[Detailed measurements](befund.json) · [Command and measurement method](../../../lokalstudio/references/model-building.md#pose-a-humanoid-body)

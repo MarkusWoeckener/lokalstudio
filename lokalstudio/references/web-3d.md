@@ -1,6 +1,6 @@
 # Run web 3D and game engines locally
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples). Stay in the project folder for these examples. The setup below marks each copy with its example type. On reuse it checks the marker and entry file. If a name already belongs to another folder or an older unmarked copy, leave it in place and choose a fresh name by changing the first line of the block. Keep the selected folder variable for the following commands.
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples). Stay in the project folder for these examples. The setup below marks each copy with its example type. On reuse it checks the marker and entry file. If a name already belongs to another folder or an older unmarked copy, leave it in place and choose a fresh name by changing the first line of the block. Keep the selected folder variable for the following commands.
 
 ## Interactive web scene
 

@@ -43,10 +43,10 @@ def region(report, name, deviation=None):
 
 
 def jar(folder):
-    plan = json.loads((ROOT / "lokalstudio/references/en/storage-jar/jar.json").read_text("utf-8"))
+    plan = json.loads((ROOT / "lokalstudio/references/storage-jar/jar.json").read_text("utf-8"))
     plan["reference"] = "reference.png"
     (folder / "jar.json").write_text(json.dumps(plan), "utf-8")
-    shutil.copy(ROOT / "lokalstudio/references/en/storage-jar/reference.png", folder)
+    shutil.copy(ROOT / "lokalstudio/references/storage-jar/reference.png", folder)
     subprocess.run([blender(), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
                     str(SCRIPTS / "storage_jar.py"), "--", str(folder / "jar.json"), str(folder / "jar")],
                    check=True, capture_output=True)

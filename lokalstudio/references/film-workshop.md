@@ -1,6 +1,6 @@
 # Film workshop
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 Choose a new output directory for each run. Blender and FFmpeg use the same executable paths as `studio.py`. The motion analysis also needs NumPy in the system Python installation.
 
@@ -36,7 +36,7 @@ python "$skill/scripts/studio.py" render arbeit/dreh/einstellung-002.blend arbei
 python "$skill/scripts/studio.py" cut arbeit/dreh/schnitt.json arbeit/sockel.mp4
 ~~~
 
-The scheduler rounds cumulative cut times to whole frames. If you specify a total duration, it must yield the same frame count. Set `source_start` (source start frame) per shot to reuse parts of an animation or change their order. Defaults are consecutive source frames starting at 1 and a 36 mm horizontal sensor. The editable film plan retains the visual intent, reference notes, movement and continuity. The selected scene camera supplies the motion. To design new moves, use the [camera keyframe and reference direction workflow](regie-werkzeuge.md).
+The scheduler rounds cumulative cut times to whole frames. If you specify a total duration, it must yield the same frame count. Set `source_start` (source start frame) per shot to reuse parts of an animation or change their order. Defaults are consecutive source frames starting at 1 and a 36 mm horizontal sensor. The editable film plan retains the visual intent, reference notes, movement and continuity. The selected scene camera supplies the motion. To design new moves, use the [camera keyframe and reference direction workflow](direction-tools.md).
 
 The shooting plan produces an editable scene copy per shot with its frame range, frame rate and lens. `--preview` renders the first frame of each shot for preview. Frame numbers in `drehplan.json` refer to the original scene. Times in `zeitplan.json` refer to the edited film. You can also pass an existing film plan with `start` and `end` directly to `shooting-plan`.
 
@@ -48,7 +48,7 @@ python "$skill/scripts/run_tool.py" photo-camera figure.blend museumsfoto.jpg pa
 
 In `passpunkte.json`, supply a `points` list. Each landmark needs a `name`, Blender world coordinates (`xyz`), matching pixel coordinates (`px`) in the upright photo and a `role` of `fit` or `check`. Example: `{"name":"Left ear tip","xyz":[0.08,-0.07,1.21],"px":[143,15],"role":"fit"}`. The origin is the center of the top-left pixel. In Blender, read coordinates from named landmarks or pick the surface in a known model view. Mark the corresponding points manually on the photo. The Anubis test handoff includes a complete example input.
 
-For a 3D subject, mark at least six distinct fitting points at different depths. For a planar subject with known focal length, use at least four points spread across the plane. [Model planning](modellplanung.md) explains how to set a maximum error per check point and compare the visible model outline. Reserve additional, independently chosen check points and exclude them from the fit. The solver estimates the position, orientation and focal length of a central perspective camera with square pixels. To fix a known effective focal length at the current image resolution, specify `--focal-length-px` in pixels. Lens distortion, an off-center principal point and model errors affect the fit. If the estimate reaches the focal-length search limit or check points show large errors, investigate using additional views.
+For a 3D subject, mark at least six distinct fitting points at different depths. For a planar subject with known focal length, use at least four points spread across the plane. [Model planning](model-planning.md) explains how to set a maximum error per check point and compare the visible model outline. Reserve additional, independently chosen check points and exclude them from the fit. The solver estimates the position, orientation and focal length of a central perspective camera with square pixels. To fix a known effective focal length at the current image resolution, specify `--focal-length-px` in pixels. Lens distortion, an off-center principal point and model errors affect the fit. If the estimate reaches the focal-length search limit or check points show large errors, investigate using additional views.
 
 The output includes a scene copy with the photo camera active, a render, the input points and `kamera.json`. For each landmark the report gives the measured and projected positions and their distance in pixels. It reports RMS, median and maximum error separately for fitting and check points. Blender verifies the projection using its actual camera. Save an animated scene at the intended frame first. The copy uses the photo dimensions and renders directly from the camera.
 

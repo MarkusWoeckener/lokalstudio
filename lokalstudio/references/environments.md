@@ -1,6 +1,6 @@
 # Atmosphere and environment building in Blender
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 This example creates an editable coast with four rocks, water, a daylight sky, a red-and-light-colored measuring rod and animated ground fog. The fog banks supply the visible motion. The example requires Blender and uses procedural geometry and shaders throughout.
 

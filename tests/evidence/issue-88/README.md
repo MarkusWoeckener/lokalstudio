@@ -7,4 +7,4 @@ The [arch model](../../../lokalstudio/references/examples/collision/arch.glb) co
 
 The [acceptance test](../../unreal_collision_shapes.py) invokes an installed Windows package from a separate project. It checks the generated Godot scene and model file, then builds and saves both maps. A fresh Unreal 5.8.4 game process runs the Pawn-profile sweeps in each saved map. Both reports record the map, model and intent hashes. Runtime acceptance used Unreal.
 
-To reproduce, run `python tests/unreal_collision_shapes.py "<installed skill>" "<UnrealEditor-Cmd.exe>" "<new project>"`. The [project guide](../../../lokalstudio/references/en/enginevergleich.md#check-collision-shapes-and-passages) covers other models and dimensions.
+To reproduce, run `python tests/unreal_collision_shapes.py "<installed skill>" "<UnrealEditor-Cmd.exe>" "<new project>"`. The [project guide](../../../lokalstudio/references/game-engines.md#check-collision-shapes-and-passages) covers other models and dimensions.

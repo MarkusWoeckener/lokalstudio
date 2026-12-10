@@ -1,6 +1,6 @@
 # Technical models, grip mounting and GLB round-trip checks
 
-[Set up PowerShell in your project folder](../../SKILL.md#set-up-the-specialist-examples).
+[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Export parts for 3D printing
 
@@ -33,7 +33,7 @@ Run the installed tool from the project folder with a new output directory:
 python "$skill/scripts/run_tool.py" model-builder body-poses standing.blend body-plan.json posed
 ```
 
-The [practice sculpt](../examples/body-poses/standing.blend) and [complete example plan](../examples/body-poses/plan.json) use a standing A-pose. For your own project, set `body` to the mesh name in the active scene. The tool takes the evaluated sculpt at the saved frame, including its modifiers. Supply world coordinates in Blender units with Z up, the face toward −Y and anatomical left toward +X. Place hip, knee, ankle, toe, shoulder, elbow, wrist and hand landmarks on each side. The wrist starts the hand bone and the hand point ends it near the knuckles. Keep the limbs separated in the source pose.
+The [practice sculpt](examples/body-poses/standing.blend) and [complete example plan](examples/body-poses/plan.json) use a standing A-pose. For your own project, set `body` to the mesh name in the active scene. The tool takes the evaluated sculpt at the saved frame, including its modifiers. Supply world coordinates in Blender units with Z up, the face toward −Y and anatomical left toward +X. Place hip, knee, ankle, toe, shoulder, elbow, wrist and hand landmarks on each side. The wrist starts the hand bone and the hand point ends it near the knuckles. Keep the limbs separated in the source pose.
 
 Open `posed/modell.blend`. The new **Body poses** scene contains the skinned mesh and armature. Frame 1 is **Standing**, frame 2 is **Seated**. Select the armature in Pose Mode to edit the keyed joints. Use Weight Paint on the body to refine a particular sculpt.
 
@@ -94,9 +94,9 @@ Omit `trim` for a plain sweep. The count includes both ends of the selected arc 
 
 Open `output/modell.blend`. Edit the named path to change the bend. Reveal its separate **- Profile** object in the Outliner and edit the outline to change every section. Reopen the saved result and check section width, clearance, both attachments, ridge orientation and spacing as described below, at the project's own stations and against its own surfaces.
 
-Open a working copy of the [editable Blender example](../examples/curved-handle.blend). The brown handle is a three-point 3D Bézier curve named **Handle path**. Its two ends sit at Y = 0 and its middle point at Y = 6 mm. The gold collars are nine instances of **Master collar**.
+Open a working copy of the [editable Blender example](examples/curved-handle.blend). The brown handle is a three-point 3D Bézier curve named **Handle path**. Its two ends sit at Y = 0 and its middle point at Y = 6 mm. The gold collars are nine instances of **Master collar**.
 
-![A brown vessel with an open handle on the right. Nine gold collars turn with the bend and leave both attachments clear.](../examples/curved-handle.png)
+![A brown vessel with an open handle on the right. Nine gold collars turn with the bend and leave both attachments clear.](examples/curved-handle.png)
 
 1. **Build the sweep.** Draw the centerline as a 3D Bézier spline. In a separate curve object, draw a closed outline in local XY around the origin. The example section has an 8 mm back edge and an off-center ridge. In a Geometry Nodes modifier on the path, connect the input geometry to **Curve to Mesh → Curve**. Feed the section through **Object Info** (Original space, As Instance off) into **Profile Curve**. Enable **Fill Caps**. This also works for rails and moldings.
 2. **Change the bend.** On **Handle path**, turn off **Show trim** in the modifier. In Edit Mode select only the middle control point and move it 10 mm along global X. The two end rings stay in the vessel wall. The measured opening increases from 46.31 to 56.32 mm and the back edge stays 8 mm wide.
@@ -155,7 +155,7 @@ Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge plan.json b
 
 To widen a ledge, change `ledge_width_mm` in a copy of the plan. Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge wider.json wider --scene build/modell.blend`. This moves the original cage loops by the dimensional change and preserves local vertex adjustments. Keep the same object name, outline stations and topology. For direct edits, select a named loop via Vertex Groups in Edit Mode. Inspect the lip and root from a fixed three-quarter view under a broad grazing light. Toggle the modifier and wire overlay to compare cage and surface. Hold the camera and lighting fixed while changing spacing and crease one at a time.
 
-`befund.json` measures the subdivided surface at eight samples per outline interval. It compares the complete top-view silhouette with the reference along its normals. The width ranges from measurements between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Exit code 2 retains the measured scene and identifies a missed tolerance. See the [editable instrument casing and matched grazing-light views](../examples/profile-ledge/README.md) for the measured effect of each edge control.
+`befund.json` measures the subdivided surface at eight samples per outline interval. It compares the complete top-view silhouette with the reference along its normals. The width ranges from measurements between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Exit code 2 retains the measured scene and identifies a missed tolerance. See the [editable instrument casing and matched grazing-light views](examples/profile-ledge/README.md) for the measured effect of each edge control.
 
 ## Build a solid from cross sections
 
@@ -203,7 +203,7 @@ The model builder corrects inconsistent winding separately on each connected she
  "amplitude_m":0.012,"wavelength_m":0.08,"phase_degrees":0}
 ~~~
 
-Enter the mesh name in `object` and the vertex group in `group`. Wave travel (`travel_direction`) and displacement (`displacement_direction`) are perpendicular world directions. Amplitude and wavelength (`wavelength_m`) are in meters and phase (`phase_degrees`) in degrees. The source mesh needs enough vertices along the wave. Use the [fit and collision check](passform-engine.md) to measure the new surface against the body and other layers.
+Enter the mesh name in `object` and the vertex group in `group`. Wave travel (`travel_direction`) and displacement (`displacement_direction`) are perpendicular world directions. Amplitude and wavelength (`wavelength_m`) are in meters and phase (`phase_degrees`) in degrees. The source mesh needs enough vertices along the wave. Use the [fit and collision check](mesh-fitting.md) to measure the new surface against the body and other layers.
 
 ## Drape a garment under gravity
 
@@ -213,7 +213,7 @@ Position a single-layer garment around a closed body with outward-facing normals
 {"body":"Dress form","garment":"Skirt","pin_group":"Waist","bending_stiffness":0.1}
 ~~~
 
-Run `python "$skill/scripts/run_tool.py" model-builder drape cut.blend soft.json result` with a new output folder. The names select objects in the active view layer. Choose a local garment object. Blender simulates its evaluated mesh against the body's current pose. Increasing angular bending stiffness makes the fabric resist folding. The [skirt example](../examples/skirt-drape/README.md) includes the cut, two stiffness settings and both editable results.
+Run `python "$skill/scripts/run_tool.py" model-builder drape cut.blend soft.json result` with a new output folder. The names select objects in the active view layer. Choose a local garment object. Blender simulates its evaluated mesh against the body's current pose. Increasing angular bending stiffness makes the fabric resist folding. The [skirt example](examples/skirt-drape/README.md) includes the cut, two stiffness settings and both editable results.
 
 Open `result/modell.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `befund.json` reports the frame count, residual motion and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
 
@@ -245,7 +245,7 @@ In `befund.json`, each `region_views` row gives the world ray direction from obs
 
 ## Source precedence in the model plan
 
-In the [model plan](modellplanung.md), each measurement can have several source values (`source_values_cm`, in centimeters). List all contributing step sources in project-specific order under `source_priority` (source precedence). The first value sets the target. Use the same principle for shape features under the step's `findings`.
+In the [model plan](model-planning.md), each measurement can have several source values (`source_values_cm`, in centimeters). List all contributing step sources in project-specific order under `source_priority` (source precedence). The first value sets the target. Use the same principle for shape features under the step's `findings`.
 
 ~~~json
 {"findings":{"Ear outline":{
@@ -284,7 +284,7 @@ For example, a drawing that moves the crown of a backrest 8 mm along world Y cou
 }
 ```
 
-Supply a separate [model plan](modellplanung.md) with a measured extent from the revised reference. Reserve an independent surface point for `control`. Run from the project folder with a new output directory.
+Supply a separate [model plan](model-planning.md) with a measured extent from the revised reference. Reserve an independent surface point for `control`. Run from the project folder with a new output directory.
 
 ```powershell
 python "$skill/scripts/run_tool.py" model-builder assembly original.blend revision.json revised --model-plan dimensions.json
@@ -292,14 +292,14 @@ python "$skill/scripts/run_tool.py" model-builder assembly original.blend revisi
 
 Open `revised/modell.blend`. Move the middle lattice plane in Edit Mode for a further change. `befund.json` gives the control point error, signed seat distances at vertices, edge midpoints and triangle centres, and maximum fixed connection drift. `modellplan.json` measures the saved mesh. Exit code 2 retains the evidence for a missed tolerance. Render original and revision from the same project camera and frame with `studio.py render`. Check the visible curve and seam alongside the measurements. Repeat the project gauges on reopened geometry after further edits.
 
-[Practice assembly, revised drawing, plans and fixed-camera comparison](../examples/assembly-lattice/README.md). The seat faces must point toward the base. The report also measures mating area outside the permitted gap band along the seat normals and checks the trim for intrusion into the base.
+[Practice assembly, revised drawing, plans and fixed-camera comparison](examples/assembly-lattice/README.md). The seat faces must point toward the base. The report also measures mating area outside the permitted gap band along the seat normals and checks the trim for intrusion into the base.
 ## Grow a hairstyle from guide strands
 
 Make a mesh patch for the area where hair grows. Parent it to the head object or head bone so it moves as a rigid surface. In a single 3D Curve object, draw open Poly or Bézier splines from root to tip. Place the first point of each spline at a distinct position on the patch. The guides set the resting directions and lengths. Their active material supplies the hair colour.
 
 Save this plan as `hair.json`, substituting your object names and strand count per square centimetre. For a still hairstyle, omit `simulate` or set it to `false`.
 
-For a part, split the scalp mesh along the part into disconnected islands within the same object. The borders can touch, but each side needs its own vertices. Place at least one guide root inside each island and add `"part_by_islands": true` to the plan. Each strand then blends up to three nearby guides on its own island. Omit the option to blend across the whole patch. [Same-camera comparison and measured tip offsets](../examples/guide-hair/README.md#part-the-scalp)
+For a part, split the scalp mesh along the part into disconnected islands within the same object. The borders can touch, but each side needs its own vertices. Place at least one guide root inside each island and add `"part_by_islands": true` to the plan. Each strand then blends up to three nearby guides on its own island. Omit the option to blend across the whole patch. [Same-camera comparison and measured tip offsets](examples/guide-hair/README.md#part-the-scalp)
 
 ```json
 {"scalp": "Scalp", "guides": "Tail guides", "density_per_cm2": 48, "simulate": true}
@@ -311,4 +311,4 @@ python "$skill/scripts/run_tool.py" model-builder hair head.blend hair.json resu
 
 Open `result/modell.blend`. Each guide supplies one root projected onto the patch. The remaining roots are distributed by surface area. Nearby guides blend their shapes. Static generation uses the current frame. For motion, set the scene's frame range to the head animation, beginning in the resting style. The command bakes damped spring motion into shape keys with increasing influence toward the tips. Playback works without an external cache. This model follows rigid head motion and omits body and strand collisions.
 
-To revise a section, reveal the guide object using its eye icon in the Outliner and edit a guide in the saved scene, save the file and repeat the command with that file as input and a fresh output folder. It replaces the generated hair for that scalp and guide pair. Regenerate after changing the head animation or frame rate. [Editable ponytail and playback measurements](../examples/guide-hair/README.md)
+To revise a section, reveal the guide object using its eye icon in the Outliner and edit a guide in the saved scene, save the file and repeat the command with that file as input and a fresh output folder. It replaces the generated hair for that scalp and guide pair. Regenerate after changing the head animation or frame rate. [Editable ponytail and playback measurements](examples/guide-hair/README.md)

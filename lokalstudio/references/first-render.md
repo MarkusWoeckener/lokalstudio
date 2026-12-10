@@ -27,4 +27,4 @@ Open the project containing the source files. Tell the agent what to use, what t
 
 > Use Lokalstudio to compare old.png and new.png. Both show the same camera view. Place them side by side and report the measured image difference.
 
-For an existing Blender scene, pass its path directly to `render`. For a film, render multiple frames and pass the sequence and an edit plan to `cut`. For photo alignment, start with the model plan. [Film production](produktion.md) · [Model planning](modellplanung.md)
+For an existing Blender scene, pass its path directly to `render`. For a film, render multiple frames and pass the sequence and an edit plan to `cut`. For photo alignment, start with the model plan. [Film production](film-production.md) · [Model planning](model-planning.md)
