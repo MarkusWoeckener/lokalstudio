@@ -1,4 +1,4 @@
-"""Construct and verify the editable meshes for formstudie.py inside background Blender."""
+"""Construct and verify the editable meshes for shape_study.py inside background Blender."""
 import json
 import math
 from pathlib import Path

@@ -3,7 +3,7 @@
 from mathutils import Vector
 from mathutils.geometry import closest_point_on_tri
 
-from mesh_abstand import signed_contact
+from mesh_distance import signed_contact
 
 
 def clip(polygon, distance):

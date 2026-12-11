@@ -40,7 +40,7 @@ class FilmjournalTest(unittest.TestCase):
         return result.stdout
 
     def journal(self, *args, error=None):
-        return self.cli("filmjournal.py", "film.db", *args, error=error)
+        return self.cli("film_journal.py", "film.db", *args, error=error)
 
     def handoff(self, file, *options, error=None):
         output = self.journal("uebergabe", file, "--datenschutz-geprueft", *options, error=error)

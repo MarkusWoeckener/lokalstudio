@@ -17,7 +17,7 @@ def exercise(project, python, skill):
                 hoehe_mm=22, absatzhoehe_mm=7, absatzbreite_mm=5,
                 stuetzabstand_mm=1, kantenfalte=0.35, toleranz_mm=0.25)
     recipe = project / "plan.json"
-    command = [python, str(skill / "scripts/modellbau.py"), "profilkante", str(recipe)]
+    command = [python, str(skill / "scripts/model_builder.py"), "profilkante", str(recipe)]
     env = {**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}
     recipe.write_text(json.dumps(plan), encoding="utf8")
     subprocess.run([*command, str(project / "first")], check=True, env=env)

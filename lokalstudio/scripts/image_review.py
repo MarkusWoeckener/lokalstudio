@@ -1,5 +1,5 @@
 """Command-line entry point for image review."""
-from abnahme import main
+from acceptance import main
 
 
 if __name__ == "__main__":

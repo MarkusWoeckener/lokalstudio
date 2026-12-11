@@ -1,4 +1,4 @@
-"""Internal Blender-side operations used by produktion.py."""
+"""Internal Blender-side operations used by production.py."""
 import argparse
 import json
 from pathlib import Path

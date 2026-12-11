@@ -11,7 +11,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
-from mesh_abstand import coords, fabric_clearance, signed_contact, surface
+from mesh_distance import coords, fabric_clearance, signed_contact, surface
 from scene_names import find, resolve
 
 

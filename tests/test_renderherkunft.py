@@ -64,7 +64,7 @@ class HerkunftTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, log)
 
             studio = [sys.executable, str(SCRIPTS / "studio.py")]
-            acceptance = [sys.executable, str(SCRIPTS / "abnahme.py")]
+            acceptance = [sys.executable, str(SCRIPTS / "acceptance.py")]
             run([blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "2",
                  "--python-exit-code", "1", "-P", str(Path(__file__).resolve()), "--", str(root)])
             run(studio + ["render", "model.blend", "images"])
@@ -77,7 +77,7 @@ class HerkunftTest(unittest.TestCase):
                      "required_parts": ["Cube"], "excluded_parts": ["Alt", "Verdeckt", "Instanzteil"]}
             second = {"name": "Variante", "render": "images/frame-000002.png", "required_parts": ["Alt"]}
 
-            worker = [sys.executable, str(SCRIPTS / "renderauftrag.py")]
+            worker = [sys.executable, str(SCRIPTS / "render_job.py")]
             run(worker + ["neu", "model.blend", "job", "--von", "1", "--bis", "2"])
             run(worker + ["arbeiter", "job"])
             job_model = dict(model="job/scene.blend", views=[
@@ -108,7 +108,7 @@ class HerkunftTest(unittest.TestCase):
                            role="fit" if i < 4 else "check")
                       for i, (x, y) in enumerate([(-1,-1), (-1,1), (1,-1), (1,1), (0,0)])]
             (root / "punkte.json").write_text(json.dumps(dict(points=points)))
-            run([sys.executable, str(SCRIPTS / "fotokamera.py"), "model.blend", first["render"],
+            run([sys.executable, str(SCRIPTS / "photo_camera.py"), "model.blend", first["render"],
                  "punkte.json", "--brennweite-px", "50", "--ausgabe", "foto"])
             registered = {**first, "photo": first["render"], "render": "foto/model.png",
                           "camera": "foto/camera.json", "maximum_rms_px": 1, "observations": []}

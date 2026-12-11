@@ -7,7 +7,7 @@ from mathutils import Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from renderherkunft import RenderProof
+from render_provenance import RenderProof
 
 dest=Path(sys.argv[-1])
 proof = RenderProof()

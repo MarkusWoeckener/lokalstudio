@@ -1,44 +1,10 @@
-"""Freeze evaluated geometry at one frame and instance it with per-shot levels of detail."""
-
-from cli_help import ArgumentParser
-import json, tempfile
+"""Legacy German name of scene_cache.py, kept so existing commands keep working."""
+import runpy
+import sys
 from pathlib import Path
-from studio import legacy_name, new_path, run_blender
-from filmjournal import digest
-
-
-def main():
-    p = ArgumentParser(description=__doc__)
-    s = p.add_subparsers(dest="action", required=True)
-    for name, action in (("bake", "backen"), ("apply", "einsetzen")):
-        c = s.add_parser(name, aliases=[action])
-        c.set_defaults(action=action)
-        c.add_argument("szene", metavar="scene", type=Path)
-        c.add_argument("plan", type=Path)
-        c.add_argument("ausgabe", metavar="output")
-        if action == "einsetzen":
-            c.add_argument("--cache", required=True, type=Path)
-    a = p.parse_args()
-    tar = new_path(a.ausgabe)
-    extra = []
-    if a.action == "einsetzen":
-        ca = a.cache.resolve(strict=True)
-        expected = json.loads((ca / "cache.json").read_text("utf8"))["sha256"]
-        if digest(legacy_name(ca / "blocks.blend", "baustein.blend")) != expected:
-            raise ValueError("Cache contents have changed.")
-        extra = [ca]
-    with tempfile.TemporaryDirectory(dir=tar.parent) as temp:
-        stage = Path(temp) / "produkt"
-        stage.mkdir()
-        run_blender(
-            "szenencache_blender.py", [a.action, a.plan.resolve(strict=True), stage, *extra], a.szene
-        )
-        if a.action == "backen":
-            src = digest(a.szene)
-            data = dict(quelle_sha256=src, sha256=digest(stage / "blocks.blend"))
-            (stage / "cache.json").write_text(json.dumps(data), "utf8")
-        stage.rename(tar)
-
 
 if __name__ == "__main__":
-    main()
+    sys.argv[0] = str(Path(__file__).with_name("scene_cache.py"))
+    runpy.run_path(sys.argv[0], run_name="__main__")
+else:
+    from scene_cache import *  # noqa: F401,F403

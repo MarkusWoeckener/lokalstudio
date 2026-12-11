@@ -13,7 +13,7 @@ SCRIPTS = ROOT / "lokalstudio/scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from abnahme import packets
+from acceptance import packets
 from project_copy import prepare
 from paket import GUIDES
 

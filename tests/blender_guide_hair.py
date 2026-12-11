@@ -15,7 +15,7 @@ def generate_model(folder, python, skill, source, name, plan):
     plan_file = folder / "plan.json"
     plan_file.write_text(json.dumps(plan), encoding="utf8")
     dest = folder / name
-    subprocess.run([python, str(skill / "scripts/modellbau.py"), "frisur", str(source),
+    subprocess.run([python, str(skill / "scripts/model_builder.py"), "frisur", str(source),
                     str(plan_file), str(dest)], check=True,
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path})
     report = json.loads((dest / "findings.json").read_text("utf8"))

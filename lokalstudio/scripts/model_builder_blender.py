@@ -1,4 +1,4 @@
-"""Blender background operations for modellbau.py."""
+"""Blender background operations for model_builder.py."""
 
 import hashlib
 import json
@@ -19,7 +19,7 @@ from mesh_normals import orient_faces
 from mesh_topology import optimize_static
 from model_surface import finish_model, finish_surface
 from profile_ledge import profile_ledge
-from profilpfad import build_sweep
+from profile_path import build_sweep
 from railing import build_railing
 from assembly_lattice import revise_assembly
 from assembly_joins import assemble_modules

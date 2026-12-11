@@ -10,7 +10,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from animationskanaele_blender import clear_channels
+from animation_channels_blender import clear_channels
 from scene_names import find
 
 

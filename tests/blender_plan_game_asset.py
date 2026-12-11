@@ -84,7 +84,7 @@ def jar(folder):
 def build(kind, plan, folder):
     recipe = folder / f"{kind}.json"
     recipe.write_text(json.dumps(plan), "utf-8")
-    subprocess.run([sys.executable, str(SCRIPTS / "modellbau.py"), kind, str(recipe), str(folder / kind)],
+    subprocess.run([sys.executable, str(SCRIPTS / "model_builder.py"), kind, str(recipe), str(folder / kind)],
                    check=True, capture_output=True)
     return recipe, folder / kind / "model.blend"
 

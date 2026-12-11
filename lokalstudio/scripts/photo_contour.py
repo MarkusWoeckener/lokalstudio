@@ -1,5 +1,5 @@
 """Command-line entry point for photo contour."""
-from fotokante import main
+from photo_edge import main
 
 
 if __name__ == "__main__":
