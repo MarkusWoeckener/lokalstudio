@@ -67,7 +67,7 @@ The background process warms up the scene once. For each supported active settin
 `studio.py views` renders the saved frame from several existing cameras for shape or material comparison. This example uses actual camera and collection names from the Anubis model.
 
 ```powershell
-python "$skill/scripts/studio.py" views Anubis.blend work/figuransichten --camera "Front | Ohren und Brust" --camera "Kopf | Nordprofil" --collection "Anubis | Figur" --scale 50
+python "$skill/scripts/studio.py" views Anubis.blend work/figure-views --camera "Front | Ohren und Brust" --camera "Kopf | Nordprofil" --collection "Anubis | Figur" --scale 50
 ```
 
 Omit `--collection` to show the full scene. The filter includes the selected collection and its subcollections. Existing lights and world lighting remain active. Hiding geometry also removes its shadows and reflections. The command writes transparent PNGs, camera names and frame number in `views.json`, and an offline `index.html` with enlargable views. The sequence editor and compositor are disabled for these direct camera views. Choose a new output folder.

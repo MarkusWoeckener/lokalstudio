@@ -10,7 +10,7 @@ For custom cross sections, seamless joints, cut grooves, grip mounts, folds on a
 
 ```powershell
 python "$skill/scripts/run_tool.py" shape-study templates --output work/vorlagen
-python "$skill/scripts/run_tool.py" shape-study figure --front work/vorlagen/front.png --side work/vorlagen/seite.png --height 1.72 --grid 96 --output work/figur
+python "$skill/scripts/run_tool.py" shape-study figure --front work/vorlagen/front.png --side work/vorlagen/seite.png --height 1.72 --grid 96 --output work/figure
 python "$skill/scripts/studio.py" asset work/figure/modell.blend work/kontrolle --prefix Figure --views
 ```
 
@@ -116,7 +116,7 @@ The example and illustrations adapt *Infinite, 3D Head Scan* by Lee Perry-Smith.
 ## Fit a close-fitting garment
 
 ```powershell
-python "$skill/scripts/run_tool.py" shape-study garment work/figure/modell.blend --body Figure --lower 0.50 --upper 0.63 --clearance 0.007 --thickness 0.002 --output work/kleidung
+python "$skill/scripts/run_tool.py" shape-study garment work/figure/modell.blend --body Figure --lower 0.50 --upper 0.63 --clearance 0.007 --thickness 0.002 --output work/garment
 python "$skill/scripts/studio.py" asset work/garment/modell.blend work/fit-images --prefix Figure --prefix "Garment band" --views
 ```
 
@@ -127,7 +127,7 @@ For `garment` (clothing), name the body with `--body`. Enter the lower and upper
 ## Turn a dimensioned prop
 
 ```powershell
-python "$skill/scripts/run_tool.py" shape-study prop --radius 0.04 --height 0.095 --bore 0.01 --output work/spule
+python "$skill/scripts/run_tool.py" shape-study prop --radius 0.04 --height 0.095 --bore 0.01 --output work/spool
 python "$skill/scripts/studio.py" asset work/spool/modell.blend work/spool-check --prefix Spool --views --glb
 ```
 
