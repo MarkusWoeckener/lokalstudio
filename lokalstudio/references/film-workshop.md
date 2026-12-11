@@ -36,7 +36,7 @@ python "$skill/scripts/studio.py" render work/dreh/einstellung-002.blend work/dr
 python "$skill/scripts/studio.py" cut work/dreh/cut.json work/sockel.mp4
 ~~~
 
-The scheduler rounds cumulative cut times to whole frames. If you specify a total duration, it must yield the same frame count. Set `source_start` (source start frame) per shot to reuse parts of an animation or change their order. Defaults are consecutive source frames starting at 1 and a 36 mm horizontal sensor. The editable film plan retains the visual intent, reference notes, movement and continuity. The selected scene camera supplies the motion. To design new moves, use the [camera keyframe and reference direction workflow](direction-tools.md).
+The scheduler rounds cumulative cut times to whole frames. If you specify a total duration, it must yield the same frame count. Set `source_start` (source start frame) per shot to reuse parts of an animation or change their order. Defaults are consecutive source frames starting at 1 and a 36 mm horizontal sensor. The editable film plan retains the visual intent, reference notes, movement and continuity. The selected scene camera supplies the motion. To design new moves, use the [camera keyframe and reference direction workflow](look-and-lens.md).
 
 The shooting plan produces an editable scene copy per shot with its frame range, frame rate and lens. `--preview` renders the first frame of each shot for preview. Frame numbers in `drehplan.json` refer to the original scene. Times in `schedule.json` refer to the edited film. You can also pass an existing film plan with `start` and `end` directly to `shooting-plan`.
 
@@ -88,15 +88,3 @@ python "$skill/scripts/run_tool.py" production reference work/referenz.mp4 --thr
 ```
 
 `reference.json` reports each frame’s presentation time, brightness change and FFmpeg scene-change score. `schnittkandidaten` lists candidate cuts. Raise the threshold if there are too many. The tool estimates displacement by phase correlation on a 160 × 90 pixel grid. Positive `dx` means rightward image motion and positive `dy` means downward motion. No displacement is reported at cuts or where the signal is weak. A flash can resemble a cut, and a moving foreground can dominate the measurement. Inspect the affected frames to distinguish subject motion from camera motion.
-
-## Master audio locally and document the sources
-
-```powershell
-python "$skill/scripts/run_tool.py" production master work/mischung.wav --sources work/dreh/audioquellen.csv --lufs -23 --true-peak -1 --output work/master
-```
-
-For every source in the finished mix, record its file, origin, creator, license or own-recording status, evidence and edits in the CSV. Record any uncertainty about origin. Check rights separately from the source log.
-
-The first FFmpeg pass measures integrated loudness and true peak. The second uses those measurements to write `master.wav` as 24-bit PCM at 48 kHz. The tool then measures the output again. `mastering.json` records the measured values, chosen targets and the linear or dynamic method actually used. Choose targets for the intended outlet and listen for speech intelligibility.
-
-These workflows use free software and local files. [FFmpeg filters for scene analysis and loudness](https://ffmpeg.org/ffmpeg-filters.html) · [Blender manual on packed data](https://docs.blender.org/manual/en/latest/files/blend/packed_data.html)

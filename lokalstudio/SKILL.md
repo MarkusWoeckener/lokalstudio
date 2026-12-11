@@ -35,30 +35,30 @@ For a first-render request, follow [Render your first image](references/first-re
 - Fitted parts whose curvature changes together: [revise the assembly with a shared lattice](references/model-building.md#revise-the-curvature-of-fitted-parts), keeping the project's fixed connections.
 - Modular kits: [place the project meshes and inspect their joins](references/model-building.md#assemble-modular-parts) using the project tolerance and textured close-ups.
 - A project-specific Blender model generator: [finish each generated mesh](references/model-building.md#finish-a-custom-model) before saving. The bundled modeling commands apply these checks themselves.
-- A 3D print: [export the named parts as millimetre STLs and check their geometry](references/model-building.md#export-parts-for-3d-printing) against the final dimensions, wall thickness and mating clearance.
-- A GLB handoff: [import it again and verify it](references/model-building.md#verify-a-glb-by-importing-it-again). For single-sided regions seen from different directions, [check their front faces](references/model-building.md#check-the-visible-side-of-a-region).
-- Fractured shells and gear trains: [build them from the bundled generators](references/direction-tools.md#09--build-a-fractured-shell-and-a-linked-spur-gear-train).
+- A 3D print: [export the named parts as millimetre STLs and check their geometry](references/print-and-glb.md#export-parts-for-3d-printing) against the final dimensions, wall thickness and mating clearance.
+- A GLB handoff: [import it again and verify it](references/print-and-glb.md#verify-a-glb-by-importing-it-again). For single-sided regions seen from different directions, [check their front faces](references/print-and-glb.md#check-the-visible-side-of-a-region).
+- Fractured shells and gear trains: [build them from the bundled generators](references/model-building.md#build-a-fractured-shell-and-a-linked-spur-gear-train).
 
 ### Figures, faces and garments
 
 - A figure from front and side views: [build it from the two views](references/figure-modeling.md#build-a-figure-from-front-and-side-views). To fit a body to registered views, use [mesh fitting](references/mesh-fitting.md#fit-a-character-to-registered-views).
 - A face or portrait from reference photos or views: [build the subject's editable portrait](references/figure-modeling.md#model-a-face-from-project-references) as part of the fidelity review. Turn each likeness finding, for any region of the face, into a [matched-view correction](references/figure-modeling.md#correct-the-likeness-of-any-region) and run it with the skill's command. Report the guarded lip and lid contacts and the outline bands the template cannot follow, such as hair or a beard.
 - A portrait that needs to blink or open its mouth: [add and verify its expression controls](references/figure-modeling.md#make-a-portrait-blink-and-open-its-mouth). Show the three poses from the saved portrait cameras.
-- A standing humanoid sculpt: [bind the body and check its standing and seated poses](references/model-building.md#pose-a-humanoid-body).
-- Hair: [grow a hairstyle from guide strands](references/model-building.md#grow-a-hairstyle-from-guide-strands).
-- Garments: [fit a close-fitting garment](references/figure-modeling.md#fit-a-close-fitting-garment), [fit a separate garment mesh to the body](references/mesh-fitting.md#fit-a-separate-garment-mesh-to-the-body), [add folds](references/model-building.md#add-folds-to-an-existing-garment-mesh) or [drape it under gravity](references/model-building.md#drape-a-garment-under-gravity). To hold a prop, [mount it on a hand anchor](references/model-building.md#mount-a-prop-on-a-hand-anchor).
+- A standing humanoid sculpt: [bind the body and check its standing and seated poses](references/garments-and-hair.md#pose-a-humanoid-body).
+- Hair: [grow a hairstyle from guide strands](references/garments-and-hair.md#grow-a-hairstyle-from-guide-strands).
+- Garments: [fit a close-fitting garment](references/figure-modeling.md#fit-a-close-fitting-garment), [fit a separate garment mesh to the body](references/mesh-fitting.md#fit-a-separate-garment-mesh-to-the-body), [add folds](references/garments-and-hair.md#add-folds-to-an-existing-garment-mesh) or [drape it under gravity](references/garments-and-hair.md#drape-a-garment-under-gravity). To hold a prop, [mount it on a hand anchor](references/garments-and-hair.md#mount-a-prop-on-a-hand-anchor).
 
 ### Review and critique
 
 - A reported visual defect: [repeat the disputed image with the original camera before producing the full series](references/fidelity-review.md#recheck-a-reported-defect).
-- An outline question: [measure the edge in the original crop](references/direction-tools.md#14--check-a-local-photo-crop) or [compare shapes using a photo or render mask](references/image-review.md#compare-shapes-using-a-photo-or-render-mask). For material appearance, compare the same crop in the render and photograph. Identifying a material requires source evidence.
+- An outline question: [measure the edge in the original crop](references/image-review.md#check-a-local-photo-crop) or [compare shapes using a photo or render mask](references/image-review.md#compare-shapes-using-a-photo-or-render-mask). For material appearance, compare the same crop in the render and photograph. Identifying a material requires source evidence.
 - A camera matched to a photograph: [align it with independent control points](references/film-workshop.md#align-a-camera-to-a-photograph).
-- Image critique: [regional review against a reference](references/image-review.md), [blind comparisons between revisions](references/fidelity-review.md#independent-image-comparison), a [reference-free critique](references/direction-tools.md#07--automated-review-roles) that records observations, and [film review and revision rounds](references/critique-rounds.md).
+- Image critique: [regional review against a reference](references/image-review.md), [blind comparisons between revisions](references/fidelity-review.md#independent-image-comparison), a [reference-free critique](references/image-review.md#automated-review-roles) that records observations, and [film review and revision rounds](references/critique-rounds.md).
 
 ### Materials and light
 
 - Material library, custom textures, lighting setups and HDR environments: [material studio](references/material-studio.md). For materials shared between Blender and the web, use the [shared PBR library](references/web-components.md#shared-pbr-library-for-blender-and-the-web).
-- Composition and material appearance in a shot: [image, space and model](references/composition.md). To bake an existing world sky to EXR, see [the direction tools](references/direction-tools.md#02--bake-an-existing-blender-world-sky).
+- Composition of a shot: [plan the composition](references/look-and-lens.md#plan-the-composition). Compare [surface roughness and light](references/material-studio.md#compare-surface-roughness-and-light). To bake an existing world sky to EXR, see [bake a world sky](references/environments.md#bake-an-existing-blender-world-sky).
 - Atmosphere and environments: [fog, rock, water and sky](references/environments.md), and [compare light and atmosphere in Cycles and EEVEE](references/film-pipeline.md#check-light-and-atmosphere).
 
 ### Game engines
@@ -77,9 +77,9 @@ For a first-render request, follow [Render your first image](references/first-re
 ### Film and sound
 
 - A film spanning several areas: start with the [production workflow](references/film-pipeline.md). It follows concept variants and a resumable journal through shot lists, render workers, audio tracks and the checked handoff package. For a brief and its review rounds, see [production rounds](references/production-rounds.md).
-- Before writing the shot list, [apply look references, calculate lens choices, measure reveals or find similar passages in a reference film](references/look-and-lens.md). To select designs against image goals or transfer reference effects, use the [direction tools](references/direction-tools.md).
-- A Blender film: [render a scene](references/film-production.md#blender-film), [measure render time per shot](references/film-workshop.md#measure-render-time-per-shot), [edit and color-correct](references/film-production.md#camera-and-editing) and [check motion before rendering](references/direction-tools.md#05--check-motion-before-rendering).
-- Sound: [mix tracks and run the final checks](references/film-pipeline.md#film-sound-and-final-checks), [mix for position and distance](references/film-production.md#film-sound), [master loudness](references/film-workshop.md#master-audio-locally-and-document-the-sources) and [find recordings and cut music to the beat](references/sound-sources.md).
+- Before writing the shot list, [apply look references, calculate lens choices, measure reveals or find similar passages in a reference film](references/look-and-lens.md). To select designs against image goals or transfer reference effects, see [select designs](references/look-and-lens.md#select-designs-against-visual-goals) and [transfer reference effects](references/look-and-lens.md#transfer-reference-effects-to-a-shot-list).
+- A Blender film: [render a scene](references/film-production.md#blender-film), [measure render time per shot](references/film-workshop.md#measure-render-time-per-shot), [edit and color-correct](references/film-production.md#camera-and-editing) and [check motion before rendering](references/film-production.md#check-motion-before-rendering).
+- Sound: the [sound guide](references/sound.md) covers mixing for position and distance, final film checks, loudness mastering, openly licensed recordings and cutting music to the beat.
 
 ## Runtime
 

@@ -39,3 +39,19 @@ A 30 × 28 × 3.2 unit box bounds the fog. Its relative local height `h` runs fr
 The water geometry combines waves traveling in two directions and flattens toward the horizon at its outer edge. A second, finer normal pattern breaks up reflections. The water surface is stationary in this example. Spatial noise deforms four different polygonal rock shapes. A color ramp and fine surface relief vary the appearance of the rock. The shapes are original designs.
 
 The world shader lights the scene with Blender’s daylight sky. Change sun elevation and direction on the Sky Texture node. With camera and exposure fixed, check the rock shadows and reflections. [Blender manual on world lighting](https://docs.blender.org/manual/en/latest/render/lights/world.html)
+
+## Bake an existing Blender world sky
+
+~~~powershell
+python "$skill/scripts/run_tool.py" scene-tools sky eigene-szene.blend work/himmel --width 1024 --frame 36
+~~~
+
+At the selected frame (`--frame`), the command evaluates the active world with a 360° camera and writes a linear, 32-bit EXR with a 2:1 aspect ratio. `--width` is the output width. Objects, compositing and the sequencer are disabled for the background pass. The resulting orientation can be reused as an equirectangular environment texture. Camera-independent light paths and reflection variants from a direction-dependent world shader may require separate settings.
+
+## Add a bounded mist volume
+
+`--mist 0.008` adds a bounded volume with scattering. Use `--mist 0` for the same scene in clear air. Limit the volume to the space visible in the shot. Compare foreground and background outlines. If both fade equally, check the position and extent of the volume. For grainy light shafts, compare a small crop at a higher Cycles sample count.
+
+## Plan an environment
+
+First model walkable surfaces, building masses and the horizon in the intended units. For reconstruction work, use the source floor plan as a reference. From the final camera position, check whether background shapes intersect the subject’s silhouette or give a false impression of scale. Use instances of the same mesh for repeating parts. Keep lighting separate from geometry for variations in weather or time of day.

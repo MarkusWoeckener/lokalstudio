@@ -182,3 +182,17 @@ Reimport `modell.glb` and compare both faces under the same raking light. The cl
 ![Two rows in matching raking light. The source is on the left and the reimported GLB on the right. Both show one engraved ring on the front and two chevrons on the back, with the square hole open.](examples/relief/engraving-comparison.jpg)
 
 [Principled BSDF](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html) · [Cycles texture baking](https://docs.blender.org/manual/en/latest/render/cycles/baking.html) · [glTF materials](https://docs.blender.org/manual/en/latest/addons/import_export/scene_gltf2.html)
+
+## Compare surface roughness and light
+
+In the example, `surface()` defines the materials and `area()` defines two independent light sources. Roughness controls the spread of reflections. Noise affects only the small-scale surface normals. Change roughness while keeping base color, bump, camera and lighting fixed. For a historical material, compare the documented surface type against a suitable reference photo.
+
+```powershell
+python "$skill/scripts/studio.py" example work/matt.blend --roughness 0.85
+python "$skill/scripts/studio.py" example work/glatt.blend --roughness 0.18
+python "$skill/scripts/studio.py" render work/matt.blend work/mattbild --start 36 --end 36
+python "$skill/scripts/studio.py" render work/glatt.blend work/glattbild --start 36 --end 36
+python "$skill/scripts/studio.py" compare work/mattbild/frame-000036.png work/glattbild/frame-000036.png work/vergleich
+```
+
+To test the lighting, vary the rotation, area or power of just one light. Use the same view transform. With raking light, inspect the shadow at the joint edge facing away from the light.
