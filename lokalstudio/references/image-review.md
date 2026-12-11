@@ -69,3 +69,41 @@ A 320 × 180 render of the included stone arch in Blender 5.3.0 served as the ba
 - Filling the arch region with white triggered five differences, including an increase in nearly white pixels. The control stayed within tolerance.
 
 These controls check measurement, localization and exit codes. A new resolution, a moving camera or a conclusion about the geometry needs its own reference.
+
+## Set up direction measurements and local image review
+
+Stay in your project folder for all direction commands. Relative input and output paths belong to that project. Use `$skill` only to read installed tools, templates and bundled references.
+
+To try a direction measurement in a fresh project, copy the practice images and their contour plans together. The plan resolves its masks beside the project copy of the photo.
+
+~~~powershell
+Copy-Item -LiteralPath "$skill/references/examples/feature-measurement" -Destination source -Recurse -ErrorAction Stop
+python -B "$skill/scripts/photo_contour.py" source/front.png source/neck.json direction/neck
+~~~
+
+Read `direction/neck/measurements.json` in your project.
+
+On Windows, CPU-based image review runs llama.cpp and Qwen3-VL-2B-Instruct locally. On another machine, run `python "$skill/scripts/run_tool.py" vision-setup --destination PATH` once to install the pinned runtime and both model components with SHA-256 verification. Select the new path with `LOKALSTUDIO_VISION` or `--runtime`. Inference then runs offline. The model weights total about 1.55 GB. [Model and license](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
+
+## Automated review roles
+
+~~~powershell
+python "$skill/scripts/run_tool.py" image-direction critique render.png work/kritik
+python "$skill/scripts/run_tool.py" image-direction panel blindplan.json work/prüfrunde
+~~~
+
+`critique` (single-image critique) takes exactly one image. Separate local model processes assess design, realism and detail. Use `--region 0.3 0.2 0.4 0.6` to review a crop. The three observations in `findings.json` are machine-generated suggestions. Establish historical identity, dimensions and materials from the project’s sources.
+
+The panel uses a [blind review manifest with optional thresholds and crops](fidelity-review.md#automated-review-of-individual-revisions). It compares a reference with one or more candidates. Each role first describes the visible reference feature and then judges the anonymized candidates separately. `round` contains the crops actually shown and the individual evidence. `findings.json` lists passed, failed and recheck criteria per version. With `--binding` (binding), a blocked review round returns exit code 2.
+
+## Check a local photo crop
+
+~~~powershell
+python -B "$skill/scripts/photo_contour.py" photo.jpg contour.json results/contour
+~~~
+
+Supply `points_px` (guide points in pixels) along the approximate path of the desired feature. Between these points, the tool searches along local normals for a continuous image edge. Optional keys are `search_radius_px` (search radius), `spacing_px` (spacing), `min_gradient` (minimum gradient), `direction` (direction: `both` for both, `light` for light, `dark` for dark) and `masks` (map variant names to registered mask files). White indicates the model surface. Use the same crop and perspective for photo and masks. A higher-resolution mask is supported. Output includes photo points, edge strength, signed distances, median, P95, maximum and a visual check. Close neighbors such as an ear outline and an inlay edge may be confused. Weak edges are flagged.
+
+## Compare two renders
+
+`compare` creates a side-by-side view and a readable JSON report. It gives the mean absolute channel difference on a 0–255 scale, mean brightness and the fractions of very dark and very bright pixels. Match camera position for material comparisons. A difference between animation frames only establishes that the image content changed. Check silhouette, contact with neighboring objects, relative size and agreement with the source separately. For each finding give the frame number, location and required correction.

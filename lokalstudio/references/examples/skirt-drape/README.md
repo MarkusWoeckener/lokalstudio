@@ -4,7 +4,7 @@ Open [the soft skirt](soft.blend) or [the firm skirt](firm.blend) in Blender. Se
 
 ![Same camera and pose. The soft skirt on the left hangs lower with tighter folds. The firm skirt on the right has a wider silhouette.](comparison.jpg)
 
-To repeat the comparison, use [the prepared cut](cut.blend) as the input to the [drape command](../../model-building.md#drape-a-garment-under-gravity). Run once with [soft.json](soft.json) and once with [firm.json](firm.json), using a new output folder each time. Only the angular bending stiffness changes.
+To repeat the comparison, use [the prepared cut](cut.blend) as the input to the [drape command](../../garments-and-hair.md#drape-a-garment-under-gravity). Run once with [soft.json](soft.json) and once with [firm.json](firm.json), using a new output folder each time. Only the angular bending stiffness changes.
 
 ## Cut and solver settings
 

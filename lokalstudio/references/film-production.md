@@ -79,20 +79,16 @@ The web sequence uses the pattern `{frame:06d}.png`. The start and end values in
 
 For local color correction, add an optional `grade` section to the edit plan. `saturation: 0` produces grayscale. The neutral value for `contrast`, `gamma` and `saturation` is 1. For `brightness` it is 0. A local 3D LUT (`"lut": "look.cube"`) is applied before these controls. Match the LUT to the color space of the rendered PNGs. The original pixels remain in the frame sequence.
 
-## Film sound
+## Check motion before rendering
 
-Use local WAV files or another audio format that FFmpeg can read. Enter effects, music or dialogue under `audio` in the edit plan. The entry below plays `schritt.wav` after 0.5 seconds with a 6 dB level reduction. Entries may overlap.
+~~~powershell
+python "$skill/scripts/run_tool.py" scene-tools motion eigene-szene.blend bewegungsplan.json work/vorpruefung
+~~~
 
-```json
-[{"file": "ton/schritt.wav", "at": 0.5, "gain_db": -6}]
-```
+This plan checks frames `start` (from) through `end` (to). `objects` lists object names, `cuts` lists cuts and `rules` contains rules for `@kamera` (the camera) and each named object. `Wagen` is the example scene’s cart.
 
-The mixer resamples to 48 kHz, sums the tracks, limits peaks and stops at the final film frame. Edit the source beforehand if a long sound needs its own fade. Listen to dialogue against music and effects to check intelligibility. You can also measure loudness and peak level in the terminal.
+~~~json
+{"start":1,"end":48,"objects":["Wagen"],"cuts":[25],"rules":{"@kamera":{"min_travel_m":0.3},"Wagen":{"max_image_step_px":20,"in_frame":true,"min_rotation_degrees":5}}}
+~~~
 
-Set `"pan": -1` for left, `1` for right or `0` for center. `"distance_m": 2` attenuates direct sound by about 6 dB compared with one meter. This models free-field attenuation. Use additional recordings or processing for reflections and reverberation. For loudness mastering and the source log, see the [film workshop](film-workshop.md).
-
-```powershell
-ffmpeg -hide_banner -i film.mp4 -vn -af ebur128=peak=true -f null -
-```
-
-FFmpeg is found on the executable search path or through `LOKALSTUDIO_FFMPEG`. Retain the frames and original audio as lossless working sources.
+At every frame, the tool reads evaluated world transforms, the active camera and the projections of the chosen object origins. Camera markers and additional declared cuts divide the sequence for jump detection. Rules can require minimum travel (`min_travel_m`, meters) or rotation (`min_rotation_degrees`, degrees) and limit step distance, rotation or projected movement (`max_image_step_px`, pixels per frame). Exit code 2 and the reported frame numbers identify violations. `in_frame` (in frame) checks whether the object origin is within the camera frame. Use image inspection to assess occlusion, shadows and the visible mesh.

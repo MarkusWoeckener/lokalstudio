@@ -38,3 +38,32 @@ python "$skill/scripts/run_tool.py" reference-distance vorlage.mp4 entwurf.mp4 w
 ~~~
 
 The check reports pairs of continuous matching passages in the two films. Timestamps start at zero for each film. It compares normalized 24 × 16 pixel RGB images sampled at a fixed rate and can detect time shifts or small encoding changes. A match or too little usable material returns exit code 2. If the brief calls for fidelity to a reference, examine those matches against the requested effect. For an original design, review the matching passage. This comparison cannot establish authorship and has limited sensitivity to borrowed concepts, reframing or new viewpoints.
+
+## Select designs against visual goals
+
+~~~powershell
+python "$skill/scripts/run_tool.py" image-direction design "$skill/templates/atelier/bildziele.json" work/entscheidung tag.png nacht.png
+~~~
+
+The goal plan combines weighted measurements of image regions with visual yes/no questions in your own words. Define each region in normalized coordinates as x, y, width and height from the top left. In `goals`, set `metric` or `question` and optionally `weight`. Metrics are `brightness` (brightness), `contrast` (contrast), `edges` (edge signal), `warmth` (warmth), `light_clipping` and `dark_clipping` (light and dark clipping fractions). A weight of 2 counts twice. For each design, the report gives the individual findings and weighted goal attainment and reports a tie if applicable. Interpret the result against the stated goals and verify visual model judgments against the images.
+
+## Transfer reference effects to a shot list
+
+~~~powershell
+python "$skill/scripts/run_tool.py" image-direction reference-direction referenz.mp4 work/regie --image-analysis
+python "$skill/scripts/run_tool.py" film-workshop shot-list work/film --scene kulisse.blend --shots work/regie/shots.json
+~~~
+
+The report measures cut times, sustained directional image motion, isolated flashes and continuous brightness changes. It generates corresponding keyframes for light movement and brightness changes. Optional image analysis (`--image-analysis`) extracts a visible design idea per shot with evidence from the actual extracted frame. Set `--base kamera.json` to supply the starting camera name, position, target, lens, focus and exposure (`camera`, `position`, `target`, `lens`, `focus`, `ev`). The default camera is named `Film camera`. A pan, a traveling camera and a moving subject can produce similar image motion. Treat the proposed camera keyframes as an editable draft and inspect very brief or similar-looking shots at the reported timestamps.
+
+## Plan the composition
+
+Before the first shot, decide which detail the viewer should recognize and which visible reference establishes scale. For an arch, a frontal orthographic view shows the curve in outline. An offset perspective camera also reveals the depth of the stones. Save the camera position so you can compare a variant from the same viewpoint. Record the reference, camera position, focal length and any uncertain details separately.
+
+### Three starting points for a look
+
+- **Material board.** Use an orthographic camera, identical sample geometry and the neutral `weich` (soft) lighting setup. Keep the sample size in the frame constant to compare grain, texture, color and reflections.
+- **Architecture in raking light.** Place a perspective camera at the documented viewpoint and apply `streiflicht` (raking light) to the facade. With the example’s 36 mm sensor, first compare 35 and 55 mm lenses from the same position. Then use the reference to choose the crop and check whether the shadowed side of the joint is readable. Moving the camera also changes perspective.
+- **Transparent close-up.** Place one bright and one dark shape behind the object and use `gegenlicht` (backlighting). The shapes help distinguish refraction from the outline. In Blender’s perspective camera data, enable **Depth of Field** and focus on the front surface. Start by comparing f/2.8 and f/8 with the same lens. The smaller aperture (f/8) extends the depth of field. At the final output size, check that you can see the entire detail under review.
+
+Use the [material studio](material-studio.md) to apply lighting setups to your own named objects. The [film workshop](film-workshop.md) compares focal lengths on a perspective camera and generates the shot list.
