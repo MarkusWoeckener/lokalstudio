@@ -30,13 +30,9 @@ python "$skill/scripts/look.py" apply work/bogen.blend work/bronze.blend --objec
 
 For warm white, satin-finished **alabaster**, use `look.py apply … --material alabaster` or the shared library key `alabaster`. The standalone Blender asset is `templates/materials/alabaster.blend`. Volumetric veining passes through the object. With object scale applied, the material uses meters and a scattering scale of 4.8 mm. It works in Blender without a UV map.
 
-## Portrait and historical materials
+## Portrait materials and catalog keys
 
-Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. Catalog keys are English (`web/materials.json`). Plans and commands that still use a legacy German key such as `eiche` or `rosengranit` resolve to the same material; each entry lists its old key under `aliases`. [Skin, eyes and hair](portrait-materials.md) · [Building materials and inlays](building-materials.md) · [Materials for excavated objects](excavated-object-materials.md) · [Reviewed material samples](material-samples.html)
-
-## Additions for KV62 and Sahure
-
-[Coverage and source evidence](egypt-material-coverage.md) · [Sample plates and independent reviews](egypt-material-samples.html) · [Pottery, metals and painted finishes](egypt-finds-materials.md) · [Building materials and stone](egypt-mineral-materials.md) · [Organic materials](egypt-organic-materials.md)
+Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. Catalog keys are English (`web/materials.json`). Plans and commands that still use a legacy German key such as `eiche` or `rosengranit` resolve to the same material; each entry lists its old key under `aliases`. [Skin, eyes and hair](portrait-materials.md) · [Reviewed material samples](material-samples.html)
 
 ## Use surface photographs and PBR textures
 
