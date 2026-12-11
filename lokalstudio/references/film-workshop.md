@@ -99,8 +99,4 @@ For every source in the finished mix, record its file, origin, creator, license 
 
 The first FFmpeg pass measures integrated loudness and true peak. The second uses those measurements to write `master.wav` as 24-bit PCM at 48 kHz. The tool then measures the output again. `mastering.json` records the measured values, chosen targets and the linear or dynamic method actually used. Choose targets for the intended outlet and listen for speech intelligibility.
 
-## Results from local examples
-
-Two stone-arch shots produced 72 frames at 24 fps, lasting three seconds. Comparing 35 and 55 mm at the same camera position produced two distinct Cycles renders. A test package embedded an external PNG, reopened without external paths and rendered successfully. In a 24-frame test film, the analyzer detected the sole cut at 1.000 s and the prescribed horizontal displacements of +1 and −2 grid pixels per frame. The five-second audio test went from −35.75 to −22.95 LUFS against a target of −23 LUFS. Listening to an actual mix is a separate check.
-
 These workflows use free software and local files. [FFmpeg filters for scene analysis and loudness](https://ffmpeg.org/ffmpeg-filters.html) · [Blender manual on packed data](https://docs.blender.org/manual/en/latest/files/blend/packed_data.html)
