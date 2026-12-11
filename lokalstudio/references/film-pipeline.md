@@ -8,16 +8,16 @@ Choose unused output paths for new deliverables. The installed package includes 
 
 For a new or inherited project, the [guided production round](production-rounds.md) proposes a workflow, tests the shot with the greatest technical uncertainty first and tracks usable images, direction notes, quality measurements and the remaining review budget.
 
-`filmjournal.py` saves progress in SQLite. If the idea is still open, `ideas` proposes three lighting and camera concepts with specific review questions. Render sketches with `run_tool.py film-workshop` before writing the shot list. For each round (`round`), record the question, visible differences and decision. Supply `--evidence` (evidence) as often as needed, with optional `--open` (open issues) and `--feedback`. With a free-form goal, handoff (`handoff`) records a technical file check. Select `quer` for landscape format. Confirm `--privacy-reviewed` only after personally reviewing the content for privacy. The tool also checks location fields.
+`film_journal.py` saves progress in SQLite. If the idea is still open, `ideas` proposes three lighting and camera concepts with specific review questions. Render sketches with `run_tool.py film-workshop` before writing the shot list. For each round (`round`), record the question, visible differences and decision. Supply `--evidence` (evidence) as often as needed, with optional `--open` (open issues) and `--feedback`. With a free-form goal, handoff (`handoff`) records a technical file check. Select `quer` for landscape format. Confirm `--privacy-reviewed` only after personally reviewing the content for privacy. The tool also checks location fields.
 
 ~~~powershell
-python "$skill/scripts/filmjournal.py" work/film.db ideas --subject Station --effect scale
-python "$skill/scripts/filmjournal.py" work/film.db start --goal "Show the scale using the maintenance door"
+python "$skill/scripts/film_journal.py" work/film.db ideas --subject Station --effect scale
+python "$skill/scripts/film_journal.py" work/film.db start --goal "Show the scale using the maintenance door"
 python "$skill/scripts/run_tool.py" film-workshop room work/tag
 python "$skill/scripts/run_tool.py" film-workshop night work/nacht
-python "$skill/scripts/filmjournal.py" work/film.db round --question "Is the material recognizable?" --variant "Day and night" --finding "The brighter sphere shows the outline more clearly." --decision "Daylight" --evidence work/tag/preview.png --evidence work/nacht/preview.png
-python "$skill/scripts/filmjournal.py" work/film.db history
-python "$skill/scripts/filmjournal.py" work/film.db handoff work/tag/preview.png --format landscape --privacy-reviewed
+python "$skill/scripts/film_journal.py" work/film.db round --question "Is the material recognizable?" --variant "Day and night" --finding "The brighter sphere shows the outline more clearly." --decision "Daylight" --evidence work/tag/preview.png --evidence work/nacht/preview.png
+python "$skill/scripts/film_journal.py" work/film.db history
+python "$skill/scripts/film_journal.py" work/film.db handoff work/tag/preview.png --format landscape --privacy-reviewed
 ~~~
 
 ## Sets, cameras and materials

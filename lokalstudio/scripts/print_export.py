@@ -9,7 +9,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 from assembly_fit import clip
-from mesh_abstand import closed_shell, coords, fabric_clearance, signed_contact, world_triangles
+from mesh_distance import closed_shell, coords, fabric_clearance, signed_contact, world_triangles
 
 
 def limit(value, label, *, allow_zero=False):

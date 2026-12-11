@@ -161,7 +161,7 @@ def comparison(output, stages=STAGES):
 
 
 def build_portrait(path, output, scratch):
-    from formstudie import silhouette_mesh
+    from shape_study import silhouette_mesh
 
     plan = read_plan(path)
     views = {name: read_view(path.parent, plan[name]) for name in VIEWS}

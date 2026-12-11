@@ -9,7 +9,7 @@ import unittest
 SCRIPTS = Path(__file__).resolve().parents[1] / "lokalstudio/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from modellplan import prepare
+from model_plan import prepare
 from plan_fields import plan_fields
 
 
@@ -40,7 +40,7 @@ class PlanFieldsTest(unittest.TestCase):
                             "focal_length_mm": 40, "duration_s": 0.5}]}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            cmd = [sys.executable, str(SCRIPTS / "produktion.py")]
+            cmd = [sys.executable, str(SCRIPTS / "production.py")]
             for index, source in enumerate((brief, plan_fields(brief, "film"))):
                 with self.subTest(index=index):
                     project = root / str(index)

@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 
 from assembly_fit import area, intrusion_check, uncovered_area
-from mesh_abstand import closed_shell, coords, signed_contact, surface, world_triangles
+from mesh_distance import closed_shell, coords, signed_contact, surface, world_triangles
 
 
 def weights(obj, name):

@@ -45,7 +45,7 @@ def exercise(project, python, skill, graded=False):
     plan.write_text(json.dumps(dict(body="Table", garment="Cloth", pin_group="Edge",
                                     bending_stiffness=0.5)), encoding="utf8")
     dest = project / "result"
-    subprocess.run([python, str(skill / "scripts/modellbau.py"), "drape", str(source), str(plan), str(dest)],
+    subprocess.run([python, str(skill / "scripts/model_builder.py"), "drape", str(source), str(plan), str(dest)],
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}, check=True)
     report = json.loads((dest / "findings.json").read_text("utf8"))
     assert report["bestanden"] and report["full_weight_pins"] == len(pins), report

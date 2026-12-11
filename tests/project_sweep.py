@@ -64,7 +64,7 @@ def exercise(skill):
                 args = ["--szene", str(root / "project.blend")]
             recipe = root / (folder + ".json")
             recipe.write_text(json.dumps(plan), encoding="utf8")
-            subprocess.run([sys.executable, str(scripts / "modellbau.py"), "profilpfad",
+            subprocess.run([sys.executable, str(scripts / "model_builder.py"), "profilpfad",
                             str(recipe), str(root / folder), *args], check=True)
             subprocess.run([blender(), "--background", "--factory-startup", "--disable-autoexec",
                             "--python-exit-code", "1", "--python", __file__, "--", str(root), folder],

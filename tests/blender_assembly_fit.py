@@ -8,7 +8,7 @@ skill = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 sys.path.insert(0, str(skill / "scripts"))
 from assembly_lattice import fit_checks
 from assembly_fit import intrusion_check
-from mesh_abstand import coords, surface, world_triangles
+from mesh_distance import coords, surface, world_triangles
 from mathutils import Vector
 
 

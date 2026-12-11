@@ -8,7 +8,7 @@ import numpy as np
 from mathutils import Vector
 
 from assembly_fit import intrusion_check
-from mesh_abstand import coords, surface, world_triangles
+from mesh_distance import coords, surface, world_triangles
 
 
 def proxy(scene, name, points, faces):
