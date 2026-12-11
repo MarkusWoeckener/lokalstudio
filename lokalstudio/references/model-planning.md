@@ -72,7 +72,7 @@ The check projects evaluated mesh vertices onto the chosen world direction and m
 For a flat panel, relief background or plane of known scale, [photo alignment](film-workshop.md#align-a-camera-to-a-photograph) accepts four distinct coplanar fit points when the effective focal length in pixels is known. The points must span an area. Reserve at least one independent check point. For a 3D object with unknown focal length, use at least six fit points distributed in three dimensions. With `--max-check-error-px 3`, each check point must fall within 3 px. Choose the limit for the project. If it is exceeded, the report and check render remain available and the command exits with code 2.
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" photo-mask work/ausrichtung/fotokamera.blend work/ohrmaske --object Ohr --factor 2
+python "$skill/scripts/run_tool.py" photo-mask work/ausrichtung/photo-camera.blend work/ohrmaske --object Ohr --factor 2
 python "$skill/scripts/run_tool.py" photo-contour museum.jpg ohrkontur.json work/edge-check
 ~~~
 
