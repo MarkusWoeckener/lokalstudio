@@ -42,9 +42,19 @@ blender --background --disable-autoexec meine-szene.blend --python-exit-code 1 -
 
 Replace `blender` with your local Blender executable if necessary. The receiver needs an active, non-overlapping UV map. The helper saves only the new PNG. In your web material, assign the receiver UVs to the lightmap channel. Bake again if the lighting or static geometry changes.
 
-## Game scene in Godot
+## Import a Blender asset into Godot
 
-TODO (#124): this workflow is a demo scene; importing a project asset still needs the manual step below.
+Export a self-contained `.glb` with embedded textures and the correct origin from Blender, then run:
+
+```powershell
+python "$skill/scripts/engine_godot.py" work/model.glb work/new-godot-project --size 1.2 0.8 0.45
+```
+
+The tool creates a separate Godot 4 project, copies the GLB as `model.glb`, imports it with `godot --headless --import` and loads the imported scene without a display. `main.tscn` places the model with a sun light and a camera that frames it, so the project opens ready to inspect in the Godot editor. `studio-result.json` records the Godot version, every mesh with its surfaces and triangles, the materials (and whether each kept its base color texture) and the world bounds in metres. The tool compares these with what the GLB itself declares: the same number of mesh instances and triangles, every material present, textured materials still textured and the same bounds. `--size X Y Z` also checks the overall size in metres along glTF X, Y (up) and Z against your project dimensions; `--tolerance` sets the allowed difference (default 0.001 m). Exit code 2 keeps the project and report when a check fails. `studio-godot.log` holds the importer output. Existing projects remain intact. The tool finds `godot` on the `PATH`; set `LOKALSTUDIO_GODOT` to choose a specific executable. Headless Godot does not render, so judge camera, lighting and materials in the editor or the target project. [Godot command line](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
+
+The import was tested with the official Godot 4.5.1 release. The portable Windows ZIP had SHA-256 `defccc78669e644861b4247626b01ae362cd9f23975edf19c8bfd2eb1f6a1783`. [Godot release](https://github.com/godotengine/godot-builds/releases/tag/4.5.1-stable) · [Godot licence](https://godotengine.org/license/)
+
+### Godot example scene
 
 `$game/project.godot` loads a standalone 3D scene with a camera, light, ground and moving wheel. `$game/waterwheel.gd` holds the geometry and animation. Change `radians_per_second` to set the speed. Set the optional `imported_scene` field in `main.tscn` to replace the generated wheel with an imported model.
 
@@ -56,11 +66,7 @@ $godot = (Get-Command godot -ErrorAction Stop).Source
 & $godot --headless --path "$game" --fixed-fps 60 --quit-after 180 -- --studio-test
 ```
 
-The test loads the entire scene. After twelve physics steps it checks the meshes, active camera and measurable rotation. To test an asset from Blender, first export a `.glb` with embedded materials and the correct origin into the folder selected by `$game`. From the project folder run `& $godot --headless --path "$game" --import`. Register the asset as a `PackedScene` in `$game/main.tscn` and assign it to the wheel with `imported_scene = ExtResource("…")`. Run the test again and compare the reported mesh count with your model. Judge the camera and lighting from an actual render in the target project. [Godot command line](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
-
-The portable Windows runtime came from the official Godot 4.5.1 release. The downloaded ZIP had SHA-256 `defccc78669e644861b4247626b01ae362cd9f23975edf19c8bfd2eb1f6a1783`. [Godot release](https://github.com/godotengine/godot-builds/releases/tag/4.5.1-stable) · [Godot licence](https://godotengine.org/license/)
-
-For a cutscene, add `--studio-cutscene` after `--studio-test` in the same command. In the Godot scene, enable `play_cutscene` for the same sequence. The camera moves forward in the wide shot and cuts to a close-up at 2.0 seconds. Both shots use the physics clock.
+The test loads the entire scene. After twelve physics steps it checks the meshes, active camera and measurable rotation. For a cutscene, add `--studio-cutscene` after `--studio-test` in the same command. In the Godot scene, enable `play_cutscene` for the same sequence. The camera moves forward in the wide shot and cuts to a close-up at 2.0 seconds. Both shots use the physics clock.
 
 ## Import a Blender asset into Unity
 
