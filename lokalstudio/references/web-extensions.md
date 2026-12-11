@@ -56,13 +56,13 @@ The two test charts stand 26 and 43 cm in front of the sensor. The camera has a 
 ## Product view, scrolling and React Three Fiber
 
 ```powershell
-node "web/poster.mjs" web/mein-modell.glb
+node "web/poster.mjs" web/my-model.glb
 node "web/poster.mjs" web/mein-atlas.glb web/mein-atlas.jpg --top
 ```
 
-At `?model=mein-modell.glb`, the viewer displays the JPEG with the same basename if WebGL is unavailable. Use `&poster=anderer-name.jpg` to select a different local image. Product images are included for the waterwheel and reading room. Enable the scroll camera with **Control the camera by scrolling**. `?scroll=1` respects the system's reduced-motion preference. A horizontal swipe rotates the model while vertical scrolling remains available.
+At `?model=my-model.glb`, the viewer displays the JPEG with the same basename if WebGL is unavailable. Use `&poster=anderer-name.jpg` to select a different local image. Product images are included for the waterwheel and reading room. Enable the scroll camera with **Control the camera by scrolling**. `?scroll=1` respects the system's reduced-motion preference. A horizontal swipe rotates the model while vertical scrolling remains available.
 
-The second entry page, `fiber.html?model=mein-modell.glb`, uses React Three Fiber and renders on change. `FiberModel.jsx` exports the `StudioModel` component for an existing R3F canvas. The bundled module works offline. To rebuild it, run `npm ci --ignore-scripts` and then `node build.cjs` in `web/fiber-build`. The lockfile pins versions. Downloading missing npm packages requires internet access once.
+The second entry page, `fiber.html?model=my-model.glb`, uses React Three Fiber and renders on change. `FiberModel.jsx` exports the `StudioModel` component for an existing R3F canvas. The bundled module works offline. To rebuild it, run `npm ci --ignore-scripts` and then `node build.cjs` in `web/fiber-build`. The lockfile pins versions. Downloading missing npm packages requires internet access once.
 
 ## Load time and memory budgets
 

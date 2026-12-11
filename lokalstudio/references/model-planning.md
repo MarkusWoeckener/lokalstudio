@@ -73,7 +73,7 @@ For a flat panel, relief background or plane of known scale, [photo alignment](f
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" photo-mask work/ausrichtung/fotokamera.blend work/ohrmaske --object Ohr --factor 2
-python "$skill/scripts/run_tool.py" photo-contour museum.jpg ohrkontur.json work/kantenpruefung
+python "$skill/scripts/run_tool.py" photo-contour museum.jpg ohrkontur.json work/edge-check
 ~~~
 
 The mask shows the named object as seen by the active camera. Repeat `--object` (object) to form a combined outline. Geometry in front occludes the target. Select the frame, camera and view layer with `--frame`, `--camera` and `--plane`. The mask treats geometry as opaque and captures a sharp instant. Use a separate comparison that accounts for transparency, lens blur, compositing or cropping when these affect the image. The report records the camera, mask dimensions, visible pixel count and checksums of the scene and mask.

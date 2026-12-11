@@ -25,7 +25,7 @@ python "$skill/scripts/critique.py" work/referenz.png work/variante.png
 The default grid has nine cells. Each finding includes the pixel location, reference and candidate values, difference and tolerance. A small defect can disappear in a cell average. For acceptance, name a region closely surrounding each feature.
 
 ```powershell
-python "$skill/scripts/critique.py" work/referenz.png work/variante.png --region Bogen:70,26,180,114 --region Kontrollfeld:0,0,30,25 --report work/bildkritik.txt --json work/bildkritik.json
+python "$skill/scripts/critique.py" work/referenz.png work/variante.png --region Bogen:70,26,180,114 --region Kontrollfeld:0,0,30,25 --report work/critique.txt --json work/critique.json
 ```
 
 Coordinates are left, top, width and height in whole pixels from the upper left. Left plus width and top plus height give the exclusive right and bottom edges. The example needs images at least 250 × 140 px and existing output directories. Explicit regions replace the grid. Exit code 0 means all values are within tolerance, 1 indicates measured differences and 2 indicates invalid input. An intentional lighting change may produce code 1. [Convert the crop for a brief or panel](production-rounds.md)

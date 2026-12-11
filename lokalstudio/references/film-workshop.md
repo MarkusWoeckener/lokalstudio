@@ -73,8 +73,8 @@ python "$skill/scripts/studio.py" views Anubis.blend work/figuransichten --camer
 Omit `--collection` to show the full scene. The filter includes the selected collection and its subcollections. Existing lights and world lighting remain active. Hiding geometry also removes its shadows and reflections. The command writes transparent PNGs, camera names and frame number in `views.json`, and an offline `index.html` with enlargable views. The sequence editor and compositor are disabled for these direct camera views. Choose a new output folder.
 
 ```powershell
-python "$skill/scripts/run_tool.py" production variants work/bogen.blend --frame 24 --field focal-length --values 35 55 --scale 50 --output work/objektivtest
-python "$skill/scripts/run_tool.py" production pack work/bogen.blend --output work/renderpaket
+python "$skill/scripts/run_tool.py" production variants work/arch.blend --frame 24 --field focal-length --values 35 55 --scale 50 --output work/objektivtest
+python "$skill/scripts/run_tool.py" production pack work/arch.blend --output work/renderpaket
 ```
 
 Set `--field` (field) to `brennweite` (focal length) to compare framing from the same perspective camera position, `belichtung` (exposure) to vary exposure in stops, or `samples` for Cycles sampling. Pass the values with `--values`. The `sekunden` field measures render and write time per frame in the same Blender session. Shader compilation can slow down the first run. Repeat in reverse order before making a timing decision. Compare the PNGs with `studio.py compare`.

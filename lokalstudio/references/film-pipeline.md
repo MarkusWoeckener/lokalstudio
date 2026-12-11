@@ -72,7 +72,7 @@ python "$skill/scripts/run_tool.py" scene-cache apply work/station/film.blend "$
 ## Check light and atmosphere
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" scene-test work/tag/film.blend "$skill/templates/atelier/lichtmessung.json" work/lichtvergleich
+python "$skill/scripts/run_tool.py" scene-test work/tag/film.blend "$skill/templates/atelier/lichtmessung.json" work/light-comparison
 python "$skill/scripts/run_tool.py" volume-map work/tag/film.blend work/ferndunst --object "Gas domain" --depth 4 --scale 55
 ~~~
 

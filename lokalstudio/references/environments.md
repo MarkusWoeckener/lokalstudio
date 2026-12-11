@@ -11,9 +11,9 @@ Blender runs in the background. Choose a new output filename.
 ```powershell
 $blender = $env:LOKALSTUDIO_BLENDER
 if (-not $blender) { $blender = "blender" }
-& $blender -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python "$skill/scripts/landscape.py" -- --demo --output work/kueste.blend
-python "$skill/scripts/studio.py" render work/kueste.blend work/kueste-start --start 1 --end 1 --scale 50 --samples 8
-python "$skill/scripts/studio.py" render work/kueste.blend work/kueste-ende --start 96 --end 96 --scale 50 --samples 8
+& $blender -b --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python "$skill/scripts/landscape.py" -- --demo --output work/coast.blend
+python "$skill/scripts/studio.py" render work/coast.blend work/coast-start --start 1 --end 1 --scale 50 --samples 8
+python "$skill/scripts/studio.py" render work/coast.blend work/coast-end --start 96 --end 96 --scale 50 --samples 8
 ```
 
 The exercise has 96 frames at 24 fps. The fixed camera makes it possible to attribute the change from start to finish to the fog banks. For a comparison using the same colors in clear air, run the creation command again with a new output name and `--density 0`. Compare renders at the same frame, resolution and sample count.
@@ -24,7 +24,7 @@ The exercise has 96 frames at 24 fps. The fixed camera makes it possible to attr
 & $blender -b --factory-startup --disable-autoexec --threads 4 work/eigene.blend --python-exit-code 1 --python "$skill/scripts/landscape.py" -- --parts fog,scale-marker --density 0.09 --output work/eigene-mit-nebel.blend
 ```
 
-The new file contains a collection named **Lokalstudio · Coast**. Older files use the German name **Lokalstudio · Küste**. Choose from `fog`, `rock`, `water`, `sky`, `scale-marker`. Selecting `sky` assigns a new world to the active scene. Use `--camera` to activate the supplied coastal camera. Otherwise an existing scene keeps its camera. Open projects with external textures or libraries using their usual Blender project paths.
+The new file contains a collection named **Lokalstudio · Coast**. Choose from `fog`, `rock`, `water`, `sky`, `scale-marker`. Selecting `sky` assigns a new world to the active scene. Use `--camera` to activate the supplied coastal camera. Otherwise an existing scene keeps its camera. Open projects with external textures or libraries using their usual Blender project paths.
 
 The script uses Blender units. The demo uses metric units with a scale factor of 1. Each of the rod’s four alternating colored sections is 0.25 units high. Account for the conversion factor if your project uses a different scale. The water lies around Z = 0. Reposition imported elements to suit the project.
 
@@ -32,7 +32,7 @@ The script uses Blender units. The demo uses metric units with a scale factor of
 
 A 30 × 28 × 3.2 unit box bounds the fog. Its relative local height `h` runs from 0 at the ground to 1 at the top. The shader multiplies the maximum density by `(1 − h)²` and a spatial noise pattern. At equal pattern strength, the density halfway up is one quarter of the ground density and it reaches zero at the top. Peaks and taller buildings remain visible as the outlines near the ground change.
 
-`--density` sets the maximum density (default 0.18). From frames 1 to 96, `--drift` shifts the noise pattern along its X coordinate by 1.6 texture units by default. A negative value reverses direction. Use `--drift 0` for stationary fog. Adjust the fog box’s size and position on the object. Its **Coast · height fog** material nodes (**Küste · Höhennebel** in older files) remain editable.
+`--density` sets the maximum density (default 0.18). From frames 1 to 96, `--drift` shifts the noise pattern along its X coordinate by 1.6 texture units by default. A negative value reverses direction. Use `--drift 0` for stationary fog. Adjust the fog box’s size and position on the object. Its **Coast · height fog** material nodes remain editable.
 
 ## Water, rock and sky
 

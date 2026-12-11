@@ -8,7 +8,7 @@ The tools launch Blender in the background. Save each variant to a separate file
 
 ```powershell
 python "$skill/scripts/look.py" swatches work/materialstudio.blend
-python "$skill/scripts/studio.py" render work/materialstudio.blend work/weich --samples 20
+python "$skill/scripts/studio.py" render work/materialstudio.blend work/soft --samples 20
 ```
 
 The six spheres share the same geometry. From left to right, the upper row shows limestone, oak and bronze. The lower row shows glass, glazed ceramic and painted iron. The white line behind the glass reveals refraction. Edit the materials in Blender or use **File → Append → Material** to bring them into another project.
@@ -23,27 +23,27 @@ The six spheres share the same geometry. From left to right, the upper row shows
 Apply a material to existing parts with:
 
 ```powershell
-python "$skill/scripts/look.py" apply work/bogen.blend work/bronze.blend --object "Wedge*" --material bronze --wear 0.72
+python "$skill/scripts/look.py" apply work/arch.blend work/bronze.blend --object "Wedge*" --material bronze --wear 0.72
 ```
 
-`--object` accepts a name or pattern and can be repeated. Here `Wedge*` matches names starting with “Wedge”. In arches built before the English names, it matches the legacy German `Keil` stones. The tool copies shared mesh data before replacing every material slot on matching meshes in the new file. To retain separate material regions on a part, assign the material to the intended slot in Blender.
+`--object` accepts a name or pattern and can be repeated. Here `Wedge*` matches names starting with “Wedge”. The tool copies shared mesh data before replacing every material slot on matching meshes in the new file. To retain separate material regions on a part, assign the material to the intended slot in Blender.
 
 For warm white, satin-finished **alabaster**, use `look.py apply … --material alabaster` or the shared library key `alabaster`. The standalone Blender asset is `templates/materials/alabaster.blend`. Volumetric veining passes through the object. With object scale applied, the material uses meters and a scattering scale of 4.8 mm. It works in Blender without a UV map.
 
 ## Portrait materials and catalog keys
 
-Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. Catalog keys are English (`web/materials.json`). Plans and commands that still use a legacy German key such as `eiche` or `rosengranit` resolve to the same material; each entry lists its old key under `aliases`. [Skin, eyes and hair](portrait-materials.md) · [Reviewed material samples](material-samples.html)
+Use the catalog keys with `look.py apply` or `run_tool.py material-families assign` (“assign”). The guides describe scale, uses and sources. Catalog keys are English (`web/materials.json`). Each entry lists its legacy keys under `aliases`. [Skin, eyes and hair](portrait-materials.md) · [Reviewed material samples](material-samples.html)
 
 ## Use surface photographs and PBR textures
 
 ```powershell
-python "$skill/scripts/look.py" apply work/bogen.blend work/stein.blend --object "Wedge*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
+python "$skill/scripts/look.py" apply work/arch.blend work/stein.blend --object "Wedge*" --albedo stein/farbe.png --roughness-map stein/rauheit.png --normal-map stein/normale.png --tiling 2
 ```
 
 Run from the project folder. The mesh needs UV coordinates. The tool reads `--albedo` as sRGB and embeds all images in the new Blender file. For separate grayscale maps use `--roughness-map` and/or `--metal-map`. For a packed ORM texture use the following command. Green supplies roughness, blue supplies metallic, and red (ambient occlusion) is unused. Both workflows read material data and normals as Non-Color.
 
 ```powershell
-python "$skill/scripts/look.py" apply work/bogen.blend work/stein-orm.blend --object "Wedge*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
+python "$skill/scripts/look.py" apply work/arch.blend work/stein-orm.blend --object "Wedge*" --albedo stein/farbe.png --orm-map stein/orm.png --normal-map stein/normal-dx.png --normal-convention directx
 ```
 
 Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` for −Y maps with either packing. `--tiling` sets repeats per UV unit. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.
@@ -56,7 +56,7 @@ python "$skill/scripts/look.py" apply work/materialstudio.blend work/kontur.blen
 python "$skill/scripts/studio.py" render work/streif.blend work/streif --samples 20
 ```
 
-`Sample-*` matches the sample meshes; in material studio scenes made before the English names it also matches the legacy `Probe-` meshes. Select `weich` (soft light) for broad reflections and soft shadows, `streiflicht` (raking light) to bring out contours from the side, or `gegenlicht` (backlight) to emphasize the silhouette and transparent materials. The rig is positioned relative to the active camera and the extent of the selected meshes. The new file hides the original lights for rendering and uses a studio world. Emissive geometry still contributes. In animated scenes, check the lights and the selection at the frame chosen for comparison.
+`Sample-*` matches the sample meshes. Select `soft` for broad reflections and soft shadows, `raking` to bring out contours from the side, or `rim` to emphasize the silhouette and transparent materials. The rig is positioned relative to the active camera and the extent of the selected meshes. The new file hides the original lights for rendering and uses a studio world. Emissive geometry still contributes. In animated scenes, check the lights and the selection at the frame chosen for comparison.
 
 Embed an equirectangular HDR or EXR panorama as world lighting. The default input color space is Linear Rec.709. For other encodings, pass the creator’s OCIO color space with `--env-space`. Use `--env-rotation` to rotate the panorama around Z and `--env-strength` to scale its brightness. Existing lights remain active if you do not select another rig.
 
@@ -188,11 +188,11 @@ Reimport `modell.glb` and compare both faces under the same raking light. The cl
 In the example, `surface()` defines the materials and `area()` defines two independent light sources. Roughness controls the spread of reflections. Noise affects only the small-scale surface normals. Change roughness while keeping base color, bump, camera and lighting fixed. For a historical material, compare the documented surface type against a suitable reference photo.
 
 ```powershell
-python "$skill/scripts/studio.py" example work/matt.blend --roughness 0.85
-python "$skill/scripts/studio.py" example work/glatt.blend --roughness 0.18
-python "$skill/scripts/studio.py" render work/matt.blend work/mattbild --start 36 --end 36
-python "$skill/scripts/studio.py" render work/glatt.blend work/glattbild --start 36 --end 36
-python "$skill/scripts/studio.py" compare work/mattbild/frame-000036.png work/glattbild/frame-000036.png work/vergleich
+python "$skill/scripts/studio.py" example work/matte.blend --roughness 0.85
+python "$skill/scripts/studio.py" example work/glossy.blend --roughness 0.18
+python "$skill/scripts/studio.py" render work/matte.blend work/matte-render --start 36 --end 36
+python "$skill/scripts/studio.py" render work/glossy.blend work/glossy-render --start 36 --end 36
+python "$skill/scripts/studio.py" compare work/matte-render/frame-000036.png work/glossy-render/frame-000036.png work/comparison
 ```
 
 To test the lighting, vary the rotation, area or power of just one light. Use the same view transform. With raking light, inspect the shadow at the joint edge facing away from the light.
