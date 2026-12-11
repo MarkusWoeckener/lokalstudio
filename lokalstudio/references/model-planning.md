@@ -1,6 +1,6 @@
 # Modeling from reference images and dimension records
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Multi-view references
 

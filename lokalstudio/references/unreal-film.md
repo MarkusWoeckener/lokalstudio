@@ -1,6 +1,6 @@
 # Render a film directly in Unreal
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 For an existing Unreal scene, Movie Render Queue (MRQ) outputs individual frames at the image size and frame rate set in the preset or Level Sequence. The installation tested here was Unreal Engine 5.8.4 for Windows. The engine runs locally under Epic's licence.
 

@@ -1,6 +1,6 @@
 # Review images and approve models
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 Run the commands locally with Python, Pillow and NumPy. Choose a new output path. Model checks run Blender in the background.
 

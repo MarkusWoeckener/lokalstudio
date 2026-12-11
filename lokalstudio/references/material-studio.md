@@ -1,6 +1,6 @@
 # Material and lighting studio
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 The tools launch Blender in the background. Save each variant to a separate file.
 

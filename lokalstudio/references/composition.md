@@ -1,6 +1,6 @@
 # Image, space and model
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Composition
 

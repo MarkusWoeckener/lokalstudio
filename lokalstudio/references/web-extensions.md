@@ -1,6 +1,6 @@
 # Reading room, focus and web viewer
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples). Copy `"$skill/web"` to `web/` in your project and stay in the project folder. Reuse an existing web working copy.
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples). Copy `"$skill/web"` to `web/` in your project and stay in the project folder. Reuse an existing web working copy.
 
 From the project folder, run `python -m http.server 8771 --bind 127.0.0.1 --directory web` to start the local viewer. The included browser files and lightmaps support offline operation. Open the furnished reading room at `http://127.0.0.1:8771/?scene=interior`.
 

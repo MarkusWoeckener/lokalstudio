@@ -1,6 +1,6 @@
 # Choose a look, plan the lens and check the result
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Choose a look before writing the shot list
 

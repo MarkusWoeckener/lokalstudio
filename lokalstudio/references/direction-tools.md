@@ -1,6 +1,6 @@
 # Visual goals, image critique and direction from references
 
-[Set up PowerShell](../SKILL.md#set-up-the-specialist-examples) and stay in your project folder for all direction commands. Relative input and output paths belong to that project. Use `$skill` only to read installed tools, templates and bundled references.
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples) and stay in your project folder for all direction commands. Relative input and output paths belong to that project. Use `$skill` only to read installed tools, templates and bundled references.
 
 To try a direction measurement in a fresh project, copy the practice images and their contour plans together. The plan resolves its masks beside the project copy of the photo.
 

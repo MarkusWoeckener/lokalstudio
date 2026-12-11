@@ -1,6 +1,6 @@
 # Technical models, grip mounting and GLB round-trip checks
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Export parts for 3D printing
 

@@ -1,6 +1,6 @@
 # Local film production
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 Choose unused output paths for new deliverables. The installed package includes the same programs and templates. The examples use Python 3.11 with NumPy, Pillow and SciPy and the configured paths to Blender and FFmpeg.
 

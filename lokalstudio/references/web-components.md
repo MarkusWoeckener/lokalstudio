@@ -1,6 +1,6 @@
 # Build web sets and share materials with Blender
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Build a web scene from a plan
 
