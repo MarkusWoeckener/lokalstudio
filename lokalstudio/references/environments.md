@@ -39,7 +39,3 @@ A 30 × 28 × 3.2 unit box bounds the fog. Its relative local height `h` runs fr
 The water geometry combines waves traveling in two directions and flattens toward the horizon at its outer edge. A second, finer normal pattern breaks up reflections. The water surface is stationary in this example. Spatial noise deforms four different polygonal rock shapes. A color ramp and fine surface relief vary the appearance of the rock. The shapes are original designs.
 
 The world shader lights the scene with Blender’s daylight sky. Change sun elevation and direction on the Sky Texture node. With camera and exposure fixed, check the rock shadows and reflections. [Blender manual on world lighting](https://docs.blender.org/manual/en/latest/render/lights/world.html)
-
-## Verified example
-
-Blender 5.3.0 rendered the scene in the background with Cycles, eight samples, 320 × 180 pixels and a fixed random seed. Frames 1 and 96 differed by an average of 2.15 levels per RGB channel on the 0–255 scale. At frame 1, with the same camera, fog and clear air differed by 8.58 levels. The saved model had four rocks, 12,661 water mesh vertices and a measuring rod totaling 1.00 unit in height. A separate test imported just the rod into the stone arch. After reopening, the copy contained the four new rod sections, the existing camera and world, and all 13 voussoirs (arch stones).
