@@ -135,7 +135,7 @@ def compare(found, result, size, tolerance):
             problems.append(f"Material missing in Godot: {name or '(unnamed)'}")
         elif textured and not result["materials"][name]:
             problems.append(f"Material lost its base color texture in Godot: {name}")
-    for axis, a, b in zip("XYZ", found["lo"] + found["hi"], result["bounds_min"] + result["bounds_max"]):
+    for axis, a, b in zip("XYZXYZ", found["lo"] + found["hi"], result["bounds_min"] + result["bounds_max"]):
         if abs(a - b) > tolerance:
             problems.append(f"Bounds differ on {axis} by {abs(a - b):.4f} m.")
             break

@@ -47,6 +47,8 @@ class GodotImportTest(unittest.TestCase):
         problems = compare(found, scaled, [2, 2, 0], 0.001)
         self.assertTrue(any("Material missing" in p for p in problems))
         self.assertTrue(any("Size along X" in p for p in problems))
+        larger = {**same, "bounds_max": [3, 4, 9]}
+        self.assertEqual(compare(found, larger, None, 0.001), ["Bounds differ on Z by 6.0000 m."])
 
     @unittest.skipUnless(os.environ.get("LOKALSTUDIO_GODOT") or shutil.which("godot"), "Godot is not installed")
     def test_headless_godot_import(self):
