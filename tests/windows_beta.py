@@ -26,7 +26,7 @@ def check_viewer(web):
             browser = pw.chromium.launch(channel="msedge", headless=True,
                                          args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
             page = browser.new_page()
-            page.goto(f"http://127.0.0.1:{server.server_port}/?model=modell.glb")
+            page.goto(f"http://127.0.0.1:{server.server_port}/?model=model.glb")
             page.get_by_text("Model loaded.", exact=True).wait_for()
             triangles = page.evaluate("window.studioStats.triangles")
             assert triangles > 2, triangles  # The viewer's ground plane alone has two.
@@ -85,13 +85,13 @@ def check_package(archive, project):
                          ("blender_cloth_drape.py", [sys.executable, str(skill)]),
                          ("blender_body_poses.py", [str(skill), str(project / "body poses")]),
                          ("blender_guide_hair.py", [sys.executable, str(skill)]),
-                         ("blender_railing.py", [str(project / "railing/modell.blend")])):
+                         ("blender_railing.py", [str(project / "railing/model.blend")])):
         subprocess.run([blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "2",
                         "--python-exit-code", "1", "-P", str(Path(__file__).with_name(script)),
                         "--", *args], check=True)
     web = project / "viewer"
     shutil.copytree(skill / "web", web)
-    shutil.copy2(project / "asset/modell.glb", web)
+    shutil.copy2(project / "asset/model.glb", web)
     check_viewer(web)
 
 

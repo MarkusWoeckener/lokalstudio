@@ -176,7 +176,7 @@ def mix(plan, out, *, mix_name="mischung"):
         )
         save(out / (name + ".wav"), x * gain)
     save(out / (mix_name + ".wav"), total * gain)
-    (out / "spuren.json").write_text(
+    (out / "tracks.json").write_text(
         json.dumps(
             dict(
                 quellen=sorted(sourcefiles),

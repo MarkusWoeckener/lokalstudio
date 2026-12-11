@@ -172,7 +172,7 @@ def download(page_id, dest):
         f"Source: {row['quelle']}\nPermanent record: {row['nachweis']}\nProcessing: {row['bearbeitung']}\n",
         "utf8",
     )
-    with (dest / "audioquellen.csv").open("w", newline="", encoding="utf8") as handle:
+    with (dest / "audio-sources.csv").open("w", newline="", encoding="utf8") as handle:
         writer = csv.writer(handle, delimiter=";")
         writer.writerow(
             ["datei", "herkunft", "urheber", "lizenz_oder_eigene_aufnahme", "nachweis", "bearbeitung"]

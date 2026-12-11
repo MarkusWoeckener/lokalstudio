@@ -15,9 +15,9 @@ python "$skill/scripts/filmjournal.py" work/film.db ideas --subject Station --ef
 python "$skill/scripts/filmjournal.py" work/film.db start --goal "Show the scale using the maintenance door"
 python "$skill/scripts/run_tool.py" film-workshop room work/tag
 python "$skill/scripts/run_tool.py" film-workshop night work/nacht
-python "$skill/scripts/filmjournal.py" work/film.db round --question "Is the material recognizable?" --variant "Day and night" --finding "The brighter sphere shows the outline more clearly." --decision "Daylight" --evidence work/tag/vorschau.png --evidence work/nacht/vorschau.png
+python "$skill/scripts/filmjournal.py" work/film.db round --question "Is the material recognizable?" --variant "Day and night" --finding "The brighter sphere shows the outline more clearly." --decision "Daylight" --evidence work/tag/preview.png --evidence work/nacht/preview.png
 python "$skill/scripts/filmjournal.py" work/film.db history
-python "$skill/scripts/filmjournal.py" work/film.db handoff work/tag/vorschau.png --format landscape --privacy-reviewed
+python "$skill/scripts/filmjournal.py" work/film.db handoff work/tag/preview.png --format landscape --privacy-reviewed
 ~~~
 
 ## Sets, cameras and materials
@@ -29,13 +29,13 @@ For a project with shot durations, existing cameras and a planned edit, see [bri
 ~~~powershell
 python "$skill/scripts/run_tool.py" film-workshop orbital work/station
 python "$skill/scripts/run_tool.py" film-workshop shot-list work/film --scene work/station/film.blend --shots "$skill/templates/atelier/shots.json"
-python "$skill/scripts/run_tool.py" film-workshop sea work/wasser --world "$skill/templates/atelier/meer.json"
+python "$skill/scripts/run_tool.py" film-workshop sea work/wasser --world "$skill/templates/atelier/sea.json"
 python "$skill/scripts/run_tool.py" film-workshop orbital work/gross --world "$skill/templates/atelier/station.json"
 python "$skill/scripts/run_tool.py" film-workshop macro work/makro --frame 48
 python "$skill/scripts/run_tool.py" material-atlas work/atlas
 ~~~
 
-In the sea template, `wavelength_m` is wavelength along the X axis and `amplitude_m` is amplitude, both in meters. The value in `szene.json` is measured at the generated mesh vertices. In the station template, `station_radius_m` sets the radius in meters and `scale_marker` adds scale references. An enlarged station can include a 2.10 m door and a 1.76 m figure as scale references.
+In the sea template, `wavelength_m` is wavelength along the X axis and `amplitude_m` is amplitude, both in meters. The value in `scene.json` is measured at the generated mesh vertices. In the station template, `station_radius_m` sets the radius in meters and `scale_marker` adds scale references. An enlarged station can include a 2.10 m door and a 1.76 m figure as scale references.
 
 The atlas generates color, roughness and emission maps for six surfaces with 16 pixels of padding. It supplies the same UV sample set in a packed Blender file and in GLB. `atlas.json` also compares three downsampled texture levels with separately filtered tiles.
 
@@ -54,7 +54,7 @@ python "$skill/scripts/run_tool.py" render-job worker work/job --name Nachlauf
 
 Several local workers (`worker`) can process the same job. Each claims a frame in a transaction. Orphaned assignments expire after two minutes. When a job resumes, the tool reports mismatches in scene or frame hashes. A new worker repairs missing or corrupt frames. The forecast in worker-seconds uses the durations of completed frames, including Blender startup. For a long film, measure representative cheap and expensive shots first. The prediction assumes comparable subsequent frames.
 
-A complete sequence writes `job/bilder/frames.json` for editing and review against `job/szene.blend`. After `replace`, the report is available again when all frames are ready. When resuming an older job, `worker` rerenders frames that lack render-time evidence.
+A complete sequence writes `job/images/frames.json` for editing and review against `job/scene.blend`. After `replace`, the report is available again when all frames are ready. When resuming an older job, `worker` rerenders frames that lack render-time evidence.
 
 To move an idle job, include the audio, direction notes and journal. Pack the whole project folder while no worker is writing to it. Configure the same Blender version and local tools on the destination machine. Concurrent access to the SQLite database over a network share has not been validated.
 
@@ -72,7 +72,7 @@ python "$skill/scripts/run_tool.py" scene-cache apply work/station/film.blend "$
 ## Check light and atmosphere
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" scene-test work/tag/film.blend "$skill/templates/atelier/lichtmessung.json" work/light-comparison
+python "$skill/scripts/run_tool.py" scene-test work/tag/film.blend "$skill/templates/atelier/light-measurement.json" work/light-comparison
 python "$skill/scripts/run_tool.py" volume-map work/tag/film.blend work/ferndunst --object "Gas domain" --depth 4 --scale 55
 ~~~
 

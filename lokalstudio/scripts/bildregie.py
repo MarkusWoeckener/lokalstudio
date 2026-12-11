@@ -88,7 +88,7 @@ def review(a, dest):
     if a.region:
         img = crop(img, a.region)
     img.thumbnail((720, 720))
-    image = dest / "pruefbild.png"
+    image = dest / "check-image.png"
     img.save(image)
     reviews = {}
     # Separate model processes isolate each role's image context and conclusion.
@@ -411,7 +411,7 @@ def reference_shots(a, dest):
         if a.bildanalyse:
             from studio import ffmpeg
 
-            still = dest / f"einstellung-{i + 1}.png"
+            still = dest / f"shot-{i + 1}.png"
             subprocess.run(
                 [
                     ffmpeg(),

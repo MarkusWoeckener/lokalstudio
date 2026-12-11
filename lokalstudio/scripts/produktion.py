@@ -23,7 +23,7 @@ def save_json(path, data):
 
 def plan(args, staging):
     shutil.copytree(TEMPLATES, staging, dirs_exist_ok=True)
-    path = staging / "filmplan.json"
+    path = staging / "film-plan.json"
     if args.briefing:
         film = plan_fields(json.loads(args.briefing.read_text(encoding="utf-8-sig")), 'film')
         if not film["titel"].strip() or not film["gestaltung"]["ziel"].strip() or not film["einstellungen"]:
@@ -54,7 +54,7 @@ def plan(args, staging):
                 raise ValueError("Check focal length and sensor width: " + shot["id"])
             shot.setdefault("bewegung", "")
             shot.setdefault("anschluss", "")
-            shot.update(start=first, end=first + count - 1, frames=f"bilder-{index:03d}")
+            shot.update(start=first, end=first + count - 1, frames=f"images-{index:03d}")
             previous = boundary
         if "dauer_s" in film:
             goal = float(film["dauer_s"])
@@ -253,7 +253,7 @@ def master(args, staging):
         reader = csv.DictReader(handle, delimiter=";")
         columns = ["datei","herkunft","urheber","lizenz_oder_eigene_aufnahme","nachweis","bearbeitung"]
         if reader.fieldnames != columns:
-            raise ValueError("Use the source list format in templates/film/audioquellen.csv.")
+            raise ValueError("Use the source list format in templates/film/audio-sources.csv.")
         credits = list(reader)
     if not credits or any(not all(str(entry.get(key) or "").strip() for key in columns[:4]) for entry in credits):
         raise ValueError("Record at least one source with its file, origin, author and license.")
@@ -267,7 +267,7 @@ def master(args, staging):
     wav = staging / "master.wav"
     processing = loudness(source, second, wav)
     after = loudness(wav, base)
-    shutil.copyfile(ledger, staging / "audioquellen.csv")
+    shutil.copyfile(ledger, staging / "audio-sources.csv")
     save_json(staging / "mastering.json", {"quelle":str(source), "ziel_lufs":args.lufs, "grenze_dbtp":args.true_peak,
         "vorher":first, "verfahren":processing["normalization_type"], "nachher":after,
         "gemessen_lufs":float(after["input_i"]), "gemessen_dbtp":float(after["input_tp"]),

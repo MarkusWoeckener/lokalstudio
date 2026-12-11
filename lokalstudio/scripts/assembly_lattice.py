@@ -159,5 +159,5 @@ def revise_assembly(plan, dest):
         connections.append(dict(part=name, group=group, vertices=len(ids), max_drift_mm=drift,
                                 tolerance_mm=limit, passed=drift <= limit))
     passed = after["control"]["passed"] and all(c["passed"] for c in after["fits"] + connections)
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
     return dict(bestanden=passed, lattice=cage.name, before=before, after=after, connections=connections)

@@ -17,7 +17,7 @@ bpy.ops.wm.open_mainfile(filepath=plan["inputs"]["scene"]["file"])
 source = bpy.context.scene.objects[plan["body"]]
 normal_matrix = source.matrix_world.to_3x3().inverted().transposed()
 source_normals = np.array([tuple((normal_matrix @ p.normal).normalized()) for p in source.data.polygons])
-bpy.ops.wm.open_mainfile(filepath=str(output / "modell.blend"))
+bpy.ops.wm.open_mainfile(filepath=str(output / "model.blend"))
 scene = bpy.context.scene
 body, rig = scene.objects[report["body"]], scene.objects[report["rig"]]
 assert body.find_armature() == rig and rig.animation_data.action

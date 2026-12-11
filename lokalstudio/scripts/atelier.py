@@ -21,15 +21,15 @@ def prepare_film(a, stage):
     cut = json.loads(cut_file.read_text(encoding="utf-8"))
     jobs = []
     for index, (shot, clip) in enumerate(zip(film["einstellungen"], cut["shots"]), 1):
-        name = f"einstellung-{index:03d}"
+        name = f"shot-{index:03d}"
         run_blender("drehplan_blender.py", [path, index - 1, stage / name,
                     a.engine or "beibehalten", int(a.vorschau)], a.szene)
-        clip["frames"] = f"bilder-{index:03d}"
+        clip["frames"] = f"images-{index:03d}"
         clip.pop("pattern", None)
         jobs.append(dict(id=shot["id"], subject=shot["motiv"], camera=shot["kamera"],
                          scene=name + ".blend", frames=clip["frames"], start=shot["start"], end=shot["end"]))
     save_json(cut_file, cut)
-    save_json(stage / "drehplan.json", dict(title=film["titel"], fps=film["fps"], shots=jobs))
+    save_json(stage / "shooting-plan.json", dict(title=film["titel"], fps=film["fps"], shots=jobs))
 
 
 def main():

@@ -173,8 +173,8 @@ else:
 bpy.ops.file.make_paths_absolute()
 s.render.use_sequencer = s.render.use_compositing = False
 s.render.image_settings.file_format = "PNG"
-s.render.filepath = "//vorschau.png"
-bpy.ops.wm.save_as_mainfile(filepath=str(dest / "entwurf.blend"), compress=True, relative_remap=False)
-s.render.filepath = str(dest / "vorschau.png")
+s.render.filepath = "//preview.png"
+bpy.ops.wm.save_as_mainfile(filepath=str(dest / "draft.blend"), compress=True, relative_remap=False)
+s.render.filepath = str(dest / "preview.png")
 bpy.ops.render.render(write_still=True)
 file.write_text(json.dumps(config, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")

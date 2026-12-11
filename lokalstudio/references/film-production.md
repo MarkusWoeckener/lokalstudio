@@ -30,7 +30,7 @@ In the review request, specify the expected model file and every view. Paths are
 {
   "model": "gehaeuse.blend",
   "views": [
-    {"name": "Exterior view", "render": "bilder/frame-000001.png",
+    {"name": "Exterior view", "render": "images/frame-000001.png",
      "required_parts": ["Lid"], "excluded_parts": ["Cutaway"]},
     {"name": "Cutaway", "render": "detail/ansicht-01.png",
      "required_parts": ["Cutaway"], "excluded_parts": ["Lid"]}
@@ -56,8 +56,8 @@ Save a file such as `cut.json` next to the `bilder` folder. Paths are relative t
 {
   "fps": 24,
   "shots": [
-    {"frames": "bilder", "start": 1, "end": 24},
-    {"frames": "bilder", "start": 49, "end": 72}
+    {"frames": "images", "start": 1, "end": 24},
+    {"frames": "images", "start": 49, "end": 72}
   ],
   "audio": []
 }

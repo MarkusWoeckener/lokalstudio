@@ -109,7 +109,7 @@ python "$skill/scripts/run_tool.py" image-review views register.json report.json
 `turnaround` isolates the selected collection and renders evenly spaced horizontal viewpoints from a slight elevation. Evaluated vertices determine the framing. Each direction gets a still and a labeled position on the contact sheet. If the source has no light, add inspection lighting first. `--count` sets the number of views, and `views` evaluates the view register.
 
 ```json
-{"required":["Front","Profile","Rear"],"views":[{"name":"Front","photo":"front.jpg","render":"front/modell.png","camera":"front/camera.json","maximum_rms_px":10,"observations":["The neck outline is visible."]}],"conflicts":["The available photos obscure the rear."]}
+{"required":["Front","Profile","Rear"],"views":[{"name":"Front","photo":"front.jpg","render":"front/model.png","camera":"front/camera.json","maximum_rms_px":10,"observations":["The neck outline is visible."]}],"conflicts":["The available photos obscure the rear."]}
 ```
 
 Set the crop and pixel dimensions for each photograph. Fit its camera using separate fit and check points as described in the [film workshop](film-workshop.md#align-a-camera-to-a-photograph), then assign its `camera.json`. Without a camera file, the view is recorded as a visual comparison. The report shows missing directions, focal length at the search boundary, RMS distance and largest check-point error. The pixel limit applies at the specified resolution. Model shape, camera pose and manual marking all contribute to the error. Hidden depth remains unresolved even when a projection passes.
@@ -122,7 +122,7 @@ For current camera files, view evaluation also verifies the SHA-256 checksums of
 
 ```powershell
 python "$skill/scripts/run_tool.py" image-review sample beispiel
-python "$skill/scripts/run_tool.py" image-review model beispiel/pruefmuster.blend beispiel/rezept.json ergebnis.json
+python "$skill/scripts/run_tool.py" image-review model beispiel/pruefmuster.blend beispiel/recipe.json ergebnis.json
 ```
 
 `sample` creates an example with two modeled, folded fabric layers with open hems and waists, three poses, a two-piece beveled assembly with a flap, and a simplified hand holding a measuring rod. `model` checks it. Use the editable recipe as a complete template for your own assets.

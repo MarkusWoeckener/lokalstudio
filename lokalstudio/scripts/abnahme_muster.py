@@ -118,7 +118,7 @@ def main():
                        objects=housing,expect_hit=False),
                   dict(name="Panel beside the joint",start=[1.77,-.3,.33],end=[1.77,.3,.33],
                        objects=housing,expect_hit=True)])
-    (dst/"rezept.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
+    (dst/"recipe.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
 
 
 main()

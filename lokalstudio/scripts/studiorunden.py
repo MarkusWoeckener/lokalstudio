@@ -209,7 +209,7 @@ def status(db, plan, root):
     available = max(0, plan["rundenbudget"] - count)
     state = "complete" if not open_shots and not stale else "budget exhausted" if not available else "open"
     return dict(status=state, fokus=open_shots[0] if open_shots else None, runden=count,
-                verbleibend=available, keeper=selected, offene_regie=notes, geaenderte_belege=stale)
+                verbleibend=available, keeper=selected, open_notes=notes, geaenderte_belege=stale)
 
 
 def measured(path, box):
@@ -245,7 +245,7 @@ def sample(db, plan, root, shot, image, render_report, close):
     item = next((s for s in plan["shots"] if s["id"] == shot), None)
     if not item:
         raise ValueError("Unknown shot: " + shot)
-    if any(i not in state["offene_regie"] or state["offene_regie"][i]["shot"] != shot for i in close):
+    if any(i not in state["open_notes"] or state["open_notes"][i]["shot"] != shot for i in close):
         raise ValueError("The direction note is missing or belongs to a different shot.")
     raw = image.read_bytes()
     metrics = measured(io.BytesIO(raw), item.get("region"))
@@ -269,7 +269,7 @@ def sample(db, plan, root, shot, image, render_report, close):
                   bestanden=not issues, erledigt=close if not issues else [])
     if not issues:
         journal = Path(db.execute("pragma database_list").fetchone()[2])
-        folder = root / (journal.name + ".bilder")
+        folder = root / (journal.name + ".images")
         folder.mkdir(exist_ok=True)
         keeper = folder / (sha + image.suffix.lower())
         if not keeper.exists():
@@ -323,7 +323,7 @@ def run(db, a):
         display = {
             "status": state["status"],
             "next_shot": state["fokus"], "rounds_used": state["runden"], "rounds_left": state["verbleibend"],
-            "accepted_shots": list(state["keeper"]), "open_notes": state["offene_regie"],
+            "accepted_shots": list(state["keeper"]), "open_notes": state["open_notes"],
             "changed_evidence": state["geaenderte_belege"],
         }
     print(json.dumps(display, ensure_ascii=False, indent=2))

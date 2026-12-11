@@ -133,7 +133,7 @@ def test_roundtrip(folder, python):
     def cli(script, args):
         return subprocess.run([python, str(SCRIPTS / script), *map(str, args)], env=env).returncode
     assert cli("studio.py", ["asset", source, folder / "export", "--prefix", "Bevel", "--glb"]) == 0
-    glb = folder / "export/modell.glb"
+    glb = folder / "export/model.glb"
     data = bytearray(glb.read_bytes())
     size = struct.unpack_from("<I", data, 12)[0]
     gltf = json.loads(data[20:20 + size])
@@ -206,14 +206,14 @@ def test_roundtrip(folder, python):
     bpy.ops.wm.save_as_mainfile(filepath=str(second))
     dest = folder / "two-uv-export"
     assert cli("studio.py", ["asset", second, dest, "--prefix", "Bevel", "--glb"]) == 0
-    result = (dest / "modell.glb").read_bytes()
+    result = (dest / "model.glb").read_bytes()
     gltf = json.loads(result[20:20 + struct.unpack_from("<I", result, 12)[0]])
     meshes = {n["name"]: gltf["meshes"][n["mesh"]] for n in gltf["nodes"] if "mesh" in n}
     primitive = meshes[panel.name]["primitives"][0]
     assert gltf["materials"][primitive["material"]]["normalTexture"]["texCoord"] == 1
     assert "TEXCOORD_1" in primitive["attributes"]
     assert all("TANGENT" not in p["attributes"] for m in meshes.values() for p in m["primitives"])
-    report = json.loads((dest / "modell.json").read_text(encoding="utf8"))
+    report = json.loads((dest / "model.json").read_text(encoding="utf8"))
     assert panel.name in report["tangent_export"]["reasons"]
     print("Verified rotated normalTexture.texCoord = 1, runtime tangents in mixed GLB.")
 

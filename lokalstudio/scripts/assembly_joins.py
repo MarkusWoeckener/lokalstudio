@@ -35,7 +35,7 @@ def assemble_modules(plan, dest):
             raise ValueError(f"{name}: select a top-level project mesh.")
         rotation = Euler(tuple(map(math.radians, vector(pose["rotation_deg"]))))
         obj.matrix_world = Matrix.LocRotScale(vector(pose["position_m"]) / meters, rotation, obj.scale)
-    path = str(dest / "modell.blend")
+    path = str(dest / "model.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene

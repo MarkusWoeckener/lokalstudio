@@ -77,7 +77,7 @@ def check(folder):
     assert all(count <= 900 for count in report["glb_triangles"].values()), report["glb_triangles"]
     assert set(report["textures"]) == {"128", "256"}
     small, large = report["textures"]["128"], report["textures"]["256"]
-    assert small["normal.png"] < large["normal.png"] and small["modell.glb"] < large["modell.glb"]
+    assert small["normal.png"] < large["normal.png"] and small["model.glb"] < large["model.glb"]
     overall = report["deviation"]
     assert overall["source_to_game"]["max_m"] > 0 and overall["game_to_source"]["max_m"] > 0
     names = [r["name"] for r in overall["regions"]]

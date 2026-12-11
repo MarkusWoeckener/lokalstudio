@@ -35,7 +35,7 @@ def main():
             env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}, check=True,
         )
 
-        with (dest / "modell.glb").open("rb") as glb:
+        with (dest / "model.glb").open("rb") as glb:
             assert glb.read(4) == b"glTF"
             glb.seek(12)
             size, kind = struct.unpack("<I4s", glb.read(8))

@@ -15,7 +15,7 @@ In the normal blind-review manifest, set `film_frames` to two to eight increasin
 ~~~
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-direction panel filmplan.json work/filmkritik --binding
+python "$skill/scripts/run_tool.py" image-direction panel film-plan.json work/filmkritik --binding
 ~~~
 
 In `panel_rules` (panel rules), `severity` sets severity and `critical` means critical. Each entry in `film_limits` (frame limits) gives a frame, a metric (`metric`, here `grayscale` for grayscale level) and an allowed range (`range`).

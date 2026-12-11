@@ -151,7 +151,7 @@ def silhouette_mesh(args, staging=None):
     report = {"rasterhoehe":args.raster,"hoehe_m":args.hoehe,"silhouetten_iou":fit,"isowert":level,
               "front":str(args.front.resolve()),"seite":str(args.seite.resolve()),
               "querschnitt":"An ellipse for each contiguous span of width and depth"}
-    (staging/"vorlagenvergleich.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    (staging/"reference-comparison.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return vertices, faces
 
 
@@ -247,10 +247,10 @@ def main():
         elif args.op == "konturvergleich":
             reference = load_mask(args.referenz, args.referenzmaske)
             candidate = load_mask(args.kandidat, args.kandidatmaske)
-            report = silhouette_fit(reference, candidate, staging / "konturen.png")
+            report = silhouette_fit(reference, candidate, staging / "contours.png")
             report.update(referenz=str(args.referenz.resolve()), kandidat=str(args.kandidat.resolve()),
                           referenzmaske=args.referenzmaske, kandidatmaske=args.kandidatmaske)
-            (staging / "konturen.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+            (staging / "contours.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"Overlap {report['iou']:.4f}, missing {report['fehlen_px']} px, extra {report['zusaetzlich_px']} px.")
         elif args.op == "figur":
             figur(args, staging, Path(tmp))

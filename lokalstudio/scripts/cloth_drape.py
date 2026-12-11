@@ -129,7 +129,7 @@ def drape(plan, dest):
         [[Vector(final[i]) for i in tri] for tri in faces], body_tree,
         [[Vector(body_points[i]) for i in tri] for tri in body_faces], cloth_tree.overlap(body_tree), 0.001)
     drift_mm = float(np.linalg.norm(final[anchors] - start[anchors], axis=1).max()) * 1000 if anchors else None
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
     return dict(bestanden=quiet and clear and (drift_mm is None or drift_mm <= 0.1), settled=quiet, frames=frames,
                 vertices=len(start), pins=sum(map(len, pins_by_weight.values())), full_weight_pins=len(anchors),
                 bending_stiffness=stiffness, last_step_mm=motion * 1000, max_pin_drift_mm=drift_mm,

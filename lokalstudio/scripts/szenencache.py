@@ -3,7 +3,7 @@
 from cli_help import ArgumentParser
 import json, tempfile
 from pathlib import Path
-from studio import new_path, run_blender
+from studio import legacy_name, new_path, run_blender
 from filmjournal import digest
 
 
@@ -24,7 +24,7 @@ def main():
     if a.action == "einsetzen":
         ca = a.cache.resolve(strict=True)
         expected = json.loads((ca / "cache.json").read_text("utf8"))["sha256"]
-        if digest(ca / "baustein.blend") != expected:
+        if digest(legacy_name(ca / "blocks.blend", "baustein.blend")) != expected:
             raise ValueError("Cache contents have changed.")
         extra = [ca]
     with tempfile.TemporaryDirectory(dir=tar.parent) as temp:
@@ -35,7 +35,7 @@ def main():
         )
         if a.action == "backen":
             src = digest(a.szene)
-            data = dict(quelle_sha256=src, sha256=digest(stage / "baustein.blend"))
+            data = dict(quelle_sha256=src, sha256=digest(stage / "blocks.blend"))
             (stage / "cache.json").write_text(json.dumps(data), "utf8")
         stage.rename(tar)
 

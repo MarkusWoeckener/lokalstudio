@@ -66,11 +66,11 @@ o.data.materials.append(m)
 o.visible_shadow = False
 s.render.film_transparent = alpha
 s.render.image_settings.file_format = "PNG"
-s.render.filepath = "//vorschau.png"
-bpy.ops.wm.save_as_mainfile(filepath=str(out / "kulisse.blend"), compress=True)
-s.render.filepath = str(out / "vorschau.png")
+s.render.filepath = "//preview.png"
+bpy.ops.wm.save_as_mainfile(filepath=str(out / "set.blend"), compress=True)
+s.render.filepath = str(out / "preview.png")
 bpy.ops.render.render(write_still=True)
-(out / "karte.json").write_text(
+(out / "map.json").write_text(
     json.dumps(
         dict(
             kamera=cam.name,
