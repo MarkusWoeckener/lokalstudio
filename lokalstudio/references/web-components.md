@@ -7,7 +7,7 @@
 `web/werkstatt.json` is an editable workshop plan with a workbench, stool, shelf, curtain, book, jug and two plants. Coordinates are in metres with Y up. Render a film directly from a project file.
 
 ~~~powershell
-node "$skill/web/render.mjs" work/werkstattbilder 2 12 tracking --plan "$skill/web/werkstatt.json" --radius 4.6 --target "0,.85,0"
+node "$skill/web/render.mjs" work/workshop-images 2 12 tracking --plan "$skill/web/werkstatt.json" --radius 4.6 --target "0,.85,0"
 ~~~
 
 In the local viewer, `?scene=workshop` opens the workshop example. For a plan saved alongside the HTML file, use `?plan=mein-plan.json` (scene plan). Supply a matching static fallback image with `&poster=mein-plan.jpg`.
@@ -48,7 +48,7 @@ The library includes oak, walnut, brass, steel, bronze, painted iron, limestone,
 ~~~powershell
 python "$skill/scripts/run_tool.py" material-families list
 python "$skill/scripts/run_tool.py" material-families sample work/materialbibliothek
-python "$skill/scripts/run_tool.py" material-families assign work/meinmodell.blend work/materialplan.json work/mit-material
+python "$skill/scripts/run_tool.py" material-families assign work/my-model.blend work/materialplan.json work/mit-material
 ~~~
 
 `sample` produces a Blender asset library with the current catalogue materials marked as assets, packed textures, a sample board with spheres, a PNG preview and a glTF export. `assign` writes a new Blender file with each material in the requested slot on its target object. Texture-based materials need an active UV map. The native Blender alabaster uses metric object coordinates and includes milky light scattering. Web and glTF use the tileable colour sample, roughness and normal maps. A plan can assign multiple objects and slots.

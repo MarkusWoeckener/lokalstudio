@@ -12,9 +12,9 @@ On Windows you need a working local Unity Editor with Windows Build Support or a
 $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
 $unreal = (Get-Command UnrealEditor-Cmd -ErrorAction Stop).Source
 $blender = (Get-Command blender -ErrorAction Stop).Source
-& $blender -b --factory-startup -P "$skill/scripts/engine_ball_blender.py" -- Kugel.fbx
-python "$skill/scripts/engine_encounter.py" unity UnityFilm --prop Kugel.fbx --ffmpeg $ffmpeg
-python "$skill/scripts/engine_encounter.py" unreal UnrealFilm --editor $unreal --prop Kugel.fbx --ffmpeg $ffmpeg
+& $blender -b --factory-startup -P "$skill/scripts/engine_ball_blender.py" -- Sphere.fbx
+python "$skill/scripts/engine_encounter.py" unity UnityFilm --prop Sphere.fbx --ffmpeg $ffmpeg
+python "$skill/scripts/engine_encounter.py" unreal UnrealFilm --editor $unreal --prop Sphere.fbx --ffmpeg $ffmpeg
 python "$skill/scripts/engine_verify.py" --unity UnityFilm --unreal UnrealFilm --ffmpeg $ffmpeg
 ```
 

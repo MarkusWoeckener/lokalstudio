@@ -20,10 +20,10 @@ Set `joint_radii` wide enough to cover the joint surface. Each region comprises 
 
 ## Mount a prop on a hand anchor
 
-`python "$skill/scripts/run_tool.py" model-builder grip quelle.blend griff.json work/montiert` copies the meshes evaluated at the selected frame into a shared grip coordinate system. The output hides the original objects. The mounted prop follows the animated hand anchor.
+`python "$skill/scripts/run_tool.py" model-builder grip source.blend griff.json work/montiert` copies the meshes evaluated at the selected frame into a shared grip coordinate system. The output hides the original objects. The mounted prop follows the animated hand anchor.
 
 ~~~json
-{"name":"Instrument grip","objects":["Messgerät"],"hand_anchor":"Handanker","frame":1,
+{"name":"Instrument grip","objects":["Meter"],"hand_anchor":"HandAnchor","frame":1,
  "origin":[0.7,0.4,0.36],"forward":[1,0,0],"up":[0,0,1]}
 ~~~
 
@@ -34,7 +34,7 @@ Set `joint_radii` wide enough to cover the joint surface. Each region comprises 
 `python "$skill/scripts/run_tool.py" model-builder fold figur.blend stoff.json work/stoff` adds a relative shape key to the named geometry. A value of 0 shows the original shape and 1 applies the full displacement. Use optional vertex-group weights to restrict its influence, for example to pin the waistband.
 
 ~~~json
-{"object":"Schürze","group":"Stoff","travel_direction":[1,0,0],"displacement_direction":[0,0,1],
+{"object":"Apron","group":"Fabric","travel_direction":[1,0,0],"displacement_direction":[0,0,1],
  "amplitude_m":0.012,"wavelength_m":0.08,"phase_degrees":0}
 ~~~
 

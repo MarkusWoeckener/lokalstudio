@@ -13,9 +13,9 @@ Use one still to settle the most expensive open question. For a vaulted scene, t
 The included scene is a freely constructed geometry study of a masonry arch. The script builds the arch stones, piers, floor and background as separate mesh objects. The camera moves for three seconds at 24 fps. The scene is an editable Blender file. For your own film, use a file with an active camera.
 
 ```powershell
-python "$skill/scripts/studio.py" example work/bogen.blend --roughness 0.7 --mist 0.008
-python "$skill/scripts/studio.py" render work/bogen.blend work/testbild --start 36 --end 36 --scale 50 --samples 4
-python "$skill/scripts/studio.py" render work/bogen.blend work/bilder
+python "$skill/scripts/studio.py" example work/arch.blend --roughness 0.7 --mist 0.008
+python "$skill/scripts/studio.py" render work/arch.blend work/test-image --start 36 --end 36 --scale 50 --samples 4
+python "$skill/scripts/studio.py" render work/arch.blend work/bilder
 ```
 
 `--scale` is a percentage of the scene’s saved resolution. `--samples` overrides Cycles sampling for this run. Omit them to use the saved quality settings. Give each command a new destination so that an interrupted run cannot be mistaken for a finished sequence. External textures or linked libraries used by your scene must be accessible locally.
@@ -24,16 +24,16 @@ python "$skill/scripts/studio.py" render work/bogen.blend work/bilder
 
 For each PNG, `studio.py render` records the SHA-256 hashes of the model and image, frame number, camera and geometry objects enabled at render time in `frames.json`. For `studio.py views`, the photo camera and turntable views, this evidence is in `views.json`. Keep the individual images with their render report for reuse.
 
-In the review request, specify the expected model file and every view. Paths are relative to the request. In `required_parts` and `excluded_parts`, use exact Blender object names for the parts required or excluded in each view. Both lists are optional. In this example `Deckel` names the lid and `Schnittmodell` the cutaway model.
+In the review request, specify the expected model file and every view. Paths are relative to the request. In `required_parts` and `excluded_parts`, use exact Blender object names for the parts required or excluded in each view. Both lists are optional. In this example `Deckel` names the lid and `Cutaway` the cutaway model.
 
 ```json
 {
   "model": "gehaeuse.blend",
   "views": [
     {"name": "Exterior view", "render": "bilder/frame-000001.png",
-     "required_parts": ["Deckel"], "excluded_parts": ["Schnittmodell"]},
+     "required_parts": ["Lid"], "excluded_parts": ["Cutaway"]},
     {"name": "Cutaway", "render": "detail/ansicht-01.png",
-     "required_parts": ["Schnittmodell"], "excluded_parts": ["Deckel"]}
+     "required_parts": ["Cutaway"], "excluded_parts": ["Lid"]}
   ]
 }
 ```
@@ -82,7 +82,7 @@ For local color correction, add an optional `grade` section to the edit plan. `s
 ## Check motion before rendering
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" scene-tools motion eigene-szene.blend bewegungsplan.json work/vorpruefung
+python "$skill/scripts/run_tool.py" scene-tools motion eigene-szene.blend bewegungsplan.json work/precheck
 ~~~
 
 This plan checks frames `start` (from) through `end` (to). `objects` lists object names, `cuts` lists cuts and `rules` contains rules for `@kamera` (the camera) and each named object. `Wagen` is the example scene’s cart.

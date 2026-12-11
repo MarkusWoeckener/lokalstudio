@@ -32,8 +32,8 @@ The static export computes normal-map tangents on Blender’s tessellation of ea
 When a material uses a different normal-map UV basis or its node graph leaves that basis ambiguous, the whole GLB uses runtime tangents. Each material then uses its exported normal texture coordinates. The export report lists the triggering objects and reasons under `tangent_export`.
 
 ~~~powershell
-python "$skill/scripts/studio.py" asset quelle.blend work/export --prefix Messgerät --glb --views
-python "$skill/scripts/run_tool.py" model-builder reimport quelle.blend work/export/modell.glb work/pruefung --object Messgerät
+python "$skill/scripts/studio.py" asset source.blend work/export --prefix Meter --glb --views
+python "$skill/scripts/run_tool.py" model-builder reimport source.blend work/export/modell.glb work/check --object Meter
 ~~~
 
 Repeat `--object` for every expected mesh. The test imports the GLB into an empty Blender scene and compares the object inventory, world origins, triangle count per material, vertex positions in both directions, triangle winding and per-corner UVs. The positional tolerance (`--tolerance`) defaults to 0.00001 Blender units. The check compares actual corner normals in world space and triangle winding within one degree. The report lists the largest matched corner-normal deviations in both directions under `max_ecknormalen_winkel_grad`. The material check compares directly connected Principled base channels, constants and the image contents of supported color, normal and metallic/roughness maps at 8-bit precision. A mismatched channel or an unresolved node network appears in the findings. Exit code 2 means the comparison completed with discrepancies. This checks static geometry at the current frame. Check animation and appearance in the target renderer separately.

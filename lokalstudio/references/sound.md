@@ -18,7 +18,7 @@ python "$skill/scripts/run_tool.py" audio-workshop search work/ton Winsen
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" audio-workshop import-source 32653203 work/ton/schlagzeug
-python "$skill/scripts/run_tool.py" audio-workshop arrangement work/ton/schlagzeug/aufnahme.wav work/musik --bars 4:4 1:1 5:6
+python "$skill/scripts/run_tool.py" audio-workshop arrangement work/ton/schlagzeug/aufnahme.wav work/music --bars 4:4 1:1 5:6
 ~~~
 
 Bar numbers start at 1 and ranges are inclusive. List the ranges after `--bars` (bars) in playback order. This example plays bar 4, then bar 1, then bars 5 and 6. The tool measures onsets and looks for an appropriate onset at each requested section boundary. The file ending can serve as the final boundary if it falls on the bar grid. By default, each section has a 4 ms fade at each end. Duration and cut positions are preserved. `arrangement.wav` contains the edit. `cut.json` lists every source and destination boundary in samples at 48 kHz.
@@ -45,9 +45,9 @@ The example writes a two-second stereo mix to `audio/stems/mix.wav` and separate
 For a separate music, speech or film check, supply your own recordings and rendered film.
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" audio-workshop beats musik.wav --cut 1.0 1.5
-python "$skill/scripts/run_tool.py" audio-workshop excerpt musik.wav work/ausschnitt.wav --duration 2 --cut 1.0 1.5
-python "$skill/scripts/run_tool.py" audio-workshop speech sprachspur.wav filmmischung.wav
+python "$skill/scripts/run_tool.py" audio-workshop beats music.wav --cut 1.0 1.5
+python "$skill/scripts/run_tool.py" audio-workshop excerpt music.wav work/excerpt.wav --duration 2 --cut 1.0 1.5
+python "$skill/scripts/run_tool.py" audio-workshop speech speech.wav film-mix.wav
 python "$skill/scripts/run_tool.py" film-check reference.mp4 film.mp4 work/filmcheck.json --cut-threshold 5 --require-audio
 ~~~
 
