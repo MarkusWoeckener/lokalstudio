@@ -43,7 +43,7 @@ A custom receiver needs a single AO-compatible material, normals and non-overlap
 
 ## Shared PBR library for Blender and the web
 
-The library includes oak, walnut, brass, steel, bronze, painted iron, limestone, basalt, regolith, linen, wool, foliage, ceramic, glass, water, luminous joints, window strips, engraving and alabaster, plus portrait, architectural and artefact materials for Sahure and KV62. `run_tool.py material-families list` (list) prints all current keys. The local maps come from procedural recipes and documented surface scans. The six-tile atlas tool remains available for padded UV tiles.
+The library includes oak, walnut, brass, steel, bronze, painted iron, limestone, basalt, regolith, linen, wool, foliage, ceramic, glass, water, luminous joints, window strips, engraving and alabaster, plus portrait, architectural and historical artefact materials. `run_tool.py material-families list` (list) prints all current keys. The local maps come from procedural recipes and documented surface scans. The six-tile atlas tool remains available for padded UV tiles.
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" material-families list

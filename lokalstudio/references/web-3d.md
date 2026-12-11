@@ -44,6 +44,8 @@ Replace `blender` with your local Blender executable if necessary. The receiver 
 
 ## Game scene in Godot
 
+TODO (#124): this workflow is a demo scene; importing a project asset still needs the manual step below.
+
 `$game/project.godot` loads a standalone 3D scene with a camera, light, ground and moving wheel. `$game/waterwheel.gd` holds the geometry and animation. Change `radians_per_second` to set the speed. Set the optional `imported_scene` field in `main.tscn` to replace the generated wheel with an imported model.
 
 ```powershell
@@ -69,6 +71,8 @@ python "$skill/scripts/engine_unity.py" work/modell.fbx work/neues-unity-projekt
 The tool creates a separate project with an empty package manifest. The installed editor imports the FBX in batch mode without a graphics window, creates a camera and light, saves `Assets/StudioScene.unity` and reloads the scene. `studio-result.json` records the Unity version, renderer information, triangle count and dimensions in Unity units. Check `studio-unity.log` for import and licensing diagnostics. Existing projects remain intact. If multiple versions are installed, the helper selects the highest version number it finds. Set `LOKALSTUDIO_UNITY` to select a specific editor. Unity requires a valid local activation and access to its licence service. Godot is also available as a free engine. [Unity batch mode](https://docs.unity3d.com/6000.0/Documentation/Manual/EditorCommandLineArguments.html)
 
 ## Generate a Roblox model locally
+
+TODO (#125): this export covers cuboids and bounding boxes only; real mesh export is not implemented yet.
 
 ```powershell
 blender --background --disable-autoexec bauwerk.blend --python-exit-code 1 --python "$skill/scripts/engine_roblox.py" -- work/bauwerk.rbxmx
