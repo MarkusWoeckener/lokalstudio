@@ -22,4 +22,4 @@ The gold leaf and resin incorporate median color and roughness values from the r
 
 ## Sample plates
 
-The [reviewed material samples](material-samples.html) show a 60 mm sphere in soft and raking light and a 28 mm surface detail. The distinction between polished metal and tarnish follows the [Canadian Conservation Institute](https://www.canada.ca/en/conservation-institute/services/care-objects/metals/basic-care-recognizing-metals-corrosion-products.html).
+The [reviewed material samples](../../lokalstudio/references/material-samples.html) show a 60 mm sphere in soft and raking light and a 28 mm surface detail. The distinction between polished metal and tarnish follows the [Canadian Conservation Institute](https://www.canada.ca/en/conservation-institute/services/care-objects/metals/basic-care-recognizing-metals-corrosion-products.html).
