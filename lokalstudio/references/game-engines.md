@@ -1,6 +1,6 @@
 # A cutscene for Unity and Unreal
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 Two characters pass a gold ball. The left hand reaches the ball at frame 13 and holds still through frame 18. The ball then moves to the right, the camera recoils sideways, and the film cuts to a second shot at frame 28. The film runs for two seconds at 24 frames per second. Both engines read the same character dimensions, motion keys and camera data.
 

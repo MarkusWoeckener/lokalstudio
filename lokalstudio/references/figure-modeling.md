@@ -1,6 +1,6 @@
 # Model a figure from two views, fit clothing and turn a prop
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 These examples produce editable Blender meshes. Figure and spool dimensions are in meters. Python needs Pillow and NumPy. Blender runs in the background. Choose a fresh output folder for each job.
 

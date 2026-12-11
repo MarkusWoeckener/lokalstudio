@@ -1,6 +1,6 @@
 # Review an image against a reference
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Compare shapes using a photo or render mask
 

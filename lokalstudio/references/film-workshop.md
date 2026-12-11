@@ -1,6 +1,6 @@
 # Film workshop
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 Choose a new output directory for each run. Blender and FFmpeg use the same executable paths as `studio.py`. The motion analysis also needs NumPy in the system Python installation.
 

@@ -1,6 +1,6 @@
 # Find recordings and edit music
 
-[Set up PowerShell in your project folder](../SKILL.md#set-up-the-specialist-examples).
+[Set up your project folder](../SKILL.md#set-up-the-specialist-examples).
 
 ## Import openly licensed recordings
 
