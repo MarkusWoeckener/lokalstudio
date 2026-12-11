@@ -15,6 +15,16 @@ class CommandLanguageTest(unittest.TestCase):
         return subprocess.run([sys.executable, "-B", *args], capture_output=True, text=True,
                               encoding="utf8", env={**os.environ, "PYTHONUTF8": "1"})
 
+    def test_legacy_script_names_run_the_english_scripts(self):
+        legacy = [p for p in SCRIPTS.glob("*.py") if "Legacy German name of" in p.read_text("utf8")]
+        self.assertGreaterEqual(len(legacy), 40)
+        for path in legacy:
+            target = path.read_text("utf8").split("Legacy German name of ", 1)[1].split(",", 1)[0]
+            self.assertTrue((SCRIPTS / target).is_file(), path.name)
+        result = self.run_cli(SCRIPTS / "modellbau.py", "--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith("usage: model_builder.py"), result.stdout)
+
     def test_english_and_legacy_silhouette_commands(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

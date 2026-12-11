@@ -10,7 +10,7 @@ The [camera views](film-workshop.md#render-still-variants-and-prepare-a-handoff)
 python "$skill/scripts/run_tool.py" shape-study compare-contours fotomaske.png render.png --reference-mask light --output work/kontur
 ```
 
-Here `compare-contours` compares outlines, `--reference-mask light` selects a light reference mask and `--output` sets the output folder. For two transparent images omit the mask option. `konturen.json` reports missing, extra and shared subject pixels, and their intersection divided by their union. The check image shows missing pixels in red, extra pixels in green and shared pixels in white. The threshold is 128 out of 255. Match perspective, scale and position first. Compare interior features, such as a missing eye inlay, in a separate detail view.
+Here `compare-contours` compares outlines, `--reference-mask light` selects a light reference mask and `--output` sets the output folder. For two transparent images omit the mask option. `contours.json` reports missing, extra and shared subject pixels, and their intersection divided by their union. The check image shows missing pixels in red, extra pixels in green and shared pixels in white. The threshold is 128 out of 255. Match perspective, scale and position first. Compare interior features, such as a missing eye inlay, in a separate detail view.
 
 Use `scripts/critique.py` to locate a change from an approved render and identify the image property that changed. It runs locally with Python 3 and Pillow and writes a text report, with optional JSON for all regional measurements. Use the same view, a named subject region and an unchanged control region.
 

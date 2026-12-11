@@ -11,8 +11,8 @@ from PIL import Image
 SCRIPTS = Path(__file__).resolve().parents[1] / "lokalstudio/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from abnahme import packets, resolve, views
-from kritikfolge import compare
+from acceptance import packets, resolve, views
+from review_rounds import compare
 from plan_fields import plan_fields
 
 GERMAN_VALUES = {"erfüllt", "verfehlt", "Nachprüfung", "Konsens", "gering", "erheblich", "kritisch",
@@ -173,7 +173,7 @@ class CgiReportTest(unittest.TestCase):
             for name, plan in (("en", {"rules": [rule]}), ("de", plan_fields({"rules": [rule]}, "indicators"))):
                 with self.subTest(plan=name):
                     save(root / f"{name}.json", plan)
-                    subprocess.run([sys.executable, SCRIPTS / "cgipruefung.py", "frame.png", f"{name}.json",
+                    subprocess.run([sys.executable, SCRIPTS / "cgi_review.py", "frame.png", f"{name}.json",
                                     f"out-{name}"], cwd=root, check=True, capture_output=True)
                     report = load(root / f"out-{name}" / "findings.json")
                     self.assertFalse(report["passed"])
@@ -192,9 +192,20 @@ class OutputNameTest(unittest.TestCase):
             for folder, record in (("new", "source.json"), ("old", "quelle.json")):
                 (root / folder).mkdir()
                 save(root / folder / record, {"titel": f"Door {folder}", "datei": "door.wav"})
-            result = subprocess.run([sys.executable, SCRIPTS / "tonatelier.py", "search", str(root), "door"],
+            result = subprocess.run([sys.executable, SCRIPTS / "audio_workshop.py", "search", str(root), "door"],
                                     check=True, capture_output=True, encoding="utf-8")
             self.assertEqual(sorted(Path(line).parent.name for line in result.stdout.splitlines()), ["new", "old"])
+
+    def test_render_jobs_read_legacy_german_folders(self):
+        from render_job import frames_dir, framefile, scene_file
+        with tempfile.TemporaryDirectory() as directory:
+            job = Path(directory)
+            self.assertEqual(framefile(job, 3), job / "images/frame-000003.png")
+            self.assertEqual(scene_file(job), job / "scene.blend")
+            (job / "bilder").mkdir()
+            (job / "szene.blend").write_bytes(b"")
+            self.assertEqual(frames_dir(job), job / "bilder")
+            self.assertEqual(scene_file(job), job / "szene.blend")
 
     def test_view_records_fall_back_to_the_legacy_name(self):
         from studio import legacy_name

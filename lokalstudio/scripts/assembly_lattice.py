@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 
 from assembly_fit import area, intrusion_check, uncovered_area
-from mesh_abstand import closed_shell, coords, signed_contact, surface, world_triangles
+from mesh_distance import closed_shell, coords, signed_contact, surface, world_triangles
 
 
 def weights(obj, name):
@@ -159,5 +159,5 @@ def revise_assembly(plan, dest):
         connections.append(dict(part=name, group=group, vertices=len(ids), max_drift_mm=drift,
                                 tolerance_mm=limit, passed=drift <= limit))
     passed = after["control"]["passed"] and all(c["passed"] for c in after["fits"] + connections)
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
     return dict(bestanden=passed, lattice=cage.name, before=before, after=after, connections=connections)

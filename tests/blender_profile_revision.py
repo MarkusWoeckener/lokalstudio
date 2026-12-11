@@ -17,11 +17,11 @@ def exercise(project, python, skill):
                 hoehe_mm=22, absatzhoehe_mm=7, absatzbreite_mm=5,
                 stuetzabstand_mm=1, kantenfalte=0.35, toleranz_mm=0.25)
     recipe = project / "plan.json"
-    command = [python, str(skill / "scripts/modellbau.py"), "profilkante", str(recipe)]
+    command = [python, str(skill / "scripts/model_builder.py"), "profilkante", str(recipe)]
     env = {**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}
     recipe.write_text(json.dumps(plan), encoding="utf8")
     subprocess.run([*command, str(project / "first")], check=True, env=env)
-    bpy.ops.wm.open_mainfile(filepath=str(project / "first/modell.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(project / "first/model.blend"))
     obj = bpy.data.objects["Cover"]
     ring = obj.vertex_groups["Lip edge"].index
     tip = max((v for v in obj.data.vertices if any(g.group == ring for g in v.groups)),
@@ -48,7 +48,7 @@ def exercise(project, python, skill):
     report = json.loads((revised / "findings.json").read_text())
     assert result.returncode == 2 and not report["bestanden"], report
     assert report["max_outline_error_mm"] > 5 and report["max_ledge_error_mm"] < 0.25, report
-    bpy.ops.wm.open_mainfile(filepath=str(revised / "modell.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(revised / "model.blend"))
     obj = bpy.data.objects["Cover"]
     other = bpy.data.objects["Linked copy"]
     assert [tuple(v.co) for v in other.data.vertices] == original_points

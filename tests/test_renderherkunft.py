@@ -39,7 +39,7 @@ def fixture(root):
     instance.visible_camera = False
     scene.collection.objects.link(instance)
     scene.frame_set(1)
-    bpy.ops.wm.save_as_mainfile(filepath=str(root / "modell.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(root / "model.blend"))
     cube.scale.x = 0.5
     bpy.ops.wm.save_as_mainfile(filepath=str(root / "anderes.blend"))
 
@@ -64,30 +64,30 @@ class HerkunftTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, log)
 
             studio = [sys.executable, str(SCRIPTS / "studio.py")]
-            acceptance = [sys.executable, str(SCRIPTS / "abnahme.py")]
+            acceptance = [sys.executable, str(SCRIPTS / "acceptance.py")]
             run([blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "2",
                  "--python-exit-code", "1", "-P", str(Path(__file__).resolve()), "--", str(root)])
-            run(studio + ["render", "modell.blend", "bilder"])
+            run(studio + ["render", "model.blend", "images"])
             run(studio + ["render", "anderes.blend", "fremd", "--end", "1"])
-            run(studio + ["views", "modell.blend", "kamera", "--camera", "Camera"])
-            run(acceptance + ["rundblick", "modell.blend", "Collection", "rundum", "--anzahl", "4"])
+            run(studio + ["views", "model.blend", "kamera", "--camera", "Camera"])
+            run(acceptance + ["rundblick", "model.blend", "Collection", "rundum", "--anzahl", "4"])
             self.assertTrue((root / "rundum/Rundblick.jpg").is_file())
             run(acceptance + ["rendersatz", "rundum/render-set.json", "rundum-erneut"])
-            first = {"name": "Hauptfassung", "render": "bilder/frame-000001.png",
+            first = {"name": "Hauptfassung", "render": "images/frame-000001.png",
                      "required_parts": ["Cube"], "excluded_parts": ["Alt", "Verdeckt", "Instanzteil"]}
-            second = {"name": "Variante", "render": "bilder/frame-000002.png", "required_parts": ["Alt"]}
+            second = {"name": "Variante", "render": "images/frame-000002.png", "required_parts": ["Alt"]}
 
-            worker = [sys.executable, str(SCRIPTS / "renderauftrag.py")]
-            run(worker + ["neu", "modell.blend", "job", "--von", "1", "--bis", "2"])
+            worker = [sys.executable, str(SCRIPTS / "render_job.py")]
+            run(worker + ["neu", "model.blend", "job", "--von", "1", "--bis", "2"])
             run(worker + ["arbeiter", "job"])
-            job_model = dict(model="job/szene.blend", views=[
+            job_model = dict(model="job/scene.blend", views=[
                 {**view, "camera": "Camera", "render": "job/" + view["render"]} for view in (first, second)])
             (root / "job.json").write_text(json.dumps(job_model))
             run(acceptance + ["rendersatz", "job.json", "job-ok"])
-            manifest = root / "job/bilder/frames.json"
+            manifest = root / "job/images/frames.json"
             report = json.loads(manifest.read_text())
             self.assertEqual([r["camera"] for r in report["bildbelege"]], ["Camera", "Camera"])
-            (root / "schnitt.json").write_text(json.dumps(dict(fps=report["fps"], shots=[dict(frames="job/bilder")])))
+            (root / "schnitt.json").write_text(json.dumps(dict(fps=report["fps"], shots=[dict(frames="job/images")])))
             run(studio + ["cut", "schnitt.json", "worker.mp4"])
             legacy = {**report, "bildbelege": [
                 {"frame": r["frame"], "sha256": r["sha256"]} for r in report["bildbelege"]]}
@@ -97,7 +97,7 @@ class HerkunftTest(unittest.TestCase):
             (root / "kamera-falsch.json").write_text(json.dumps({**job_model, "views": [
                 {**job_model["views"][0], "camera": "Other Camera"}]}))
             run(acceptance + ["rendersatz", "kamera-falsch.json", "abgelehnt"], "Render camera")
-            (root / "job/bilder/frame-000001.png").write_bytes((root / "job/bilder/frame-000002.png").read_bytes())
+            (root / "job/images/frame-000001.png").write_bytes((root / "job/images/frame-000002.png").read_bytes())
             run(studio + ["cut", "schnitt.json", "wrong.mp4"], "no longer matches")
             run(worker + ["ersetzen", "job", "--von", "1", "--bis", "1"])
             self.assertFalse(manifest.exists())
@@ -108,16 +108,16 @@ class HerkunftTest(unittest.TestCase):
                            role="fit" if i < 4 else "check")
                       for i, (x, y) in enumerate([(-1,-1), (-1,1), (1,-1), (1,1), (0,0)])]
             (root / "punkte.json").write_text(json.dumps(dict(points=points)))
-            run([sys.executable, str(SCRIPTS / "fotokamera.py"), "modell.blend", first["render"],
+            run([sys.executable, str(SCRIPTS / "photo_camera.py"), "model.blend", first["render"],
                  "punkte.json", "--brennweite-px", "50", "--ausgabe", "foto"])
-            registered = {**first, "photo": first["render"], "render": "foto/modell.png",
+            registered = {**first, "photo": first["render"], "render": "foto/model.png",
                           "camera": "foto/camera.json", "maximum_rms_px": 1, "observations": []}
-            (root / "register.json").write_text(json.dumps(dict(model="modell.blend",
+            (root / "register.json").write_text(json.dumps(dict(model="model.blend",
                 required=[first["name"]], views=[registered])))
             run(acceptance + ["ansichten", "register.json", "vergleich.json", "--verbindlich"])
 
             def check(views, destination, *errors):
-                (root / "auftrag.json").write_text(json.dumps(dict(model="modell.blend", views=views)))
+                (root / "auftrag.json").write_text(json.dumps(dict(model="model.blend", views=views)))
                 run(acceptance + ["rendersatz", "auftrag.json", destination, "--tafel"], *errors)
 
             check([first, second, {**first, "name": "Kamera", "render": "kamera/ansicht-01.png"}], "ok")
@@ -132,10 +132,10 @@ class HerkunftTest(unittest.TestCase):
             check([first], "abgelehnt", "frame-000001.png", "Image checksum")
             # Mixing an image together with its authentic row into another report must also fail.
             (root / first["render"]).write_bytes((root / "fremd/frame-000001.png").read_bytes())
-            report = json.loads((root / "bilder/frames.json").read_text())
+            report = json.loads((root / "images/frames.json").read_text())
             foreign = json.loads((root / "fremd/frames.json").read_text())
             report["bildbelege"][0] = foreign["bildbelege"][0]
-            (root / "bilder/frames.json").write_text(json.dumps(report))
+            (root / "images/frames.json").write_text(json.dumps(report))
             check([first, second], "abgelehnt", "frame-000001.png", "model revision")
 
 

@@ -102,5 +102,5 @@ def build_railing(plan, dest):
     for area in bpy.context.screen.areas:
         if area.type == "PROPERTIES":
             area.spaces.active.context = "MODIFIER"
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
     return {"bestanden": True, "object": obj.name}

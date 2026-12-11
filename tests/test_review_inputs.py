@@ -26,16 +26,16 @@ class ReviewInputsTest(unittest.TestCase):
             for n, (goal, product, expected) in enumerate(cases):
                 with self.subTest(goal=goal, product=product):
                     dest = Path(tmp) / str(n)
-                    subprocess.run([sys.executable, SCRIPTS / "filmjournal.py", Path(tmp) / "journal.db",
+                    subprocess.run([sys.executable, SCRIPTS / "film_journal.py", Path(tmp) / "journal.db",
                                     "aufnahme", dest, "--ziel", goal, "--produkt", product],
                                    check=True, capture_output=True)
                     brief = json.loads((dest / "brief.json").read_text(encoding="utf8"))
                     self.assertEqual(brief["produkt"], expected)
 
     def test_three_review_paths_select_the_same_marked_pixels(self):
-        from bildregie import crop
+        from image_direction import crop
         from critique import regions
-        from studiorunden import measured
+        from studio_rounds import measured
 
         image = Image.new("L", (100, 100), 255)
         image.paste(0, (10, 10, 80, 65))

@@ -85,14 +85,14 @@ render.resolution_percentage = 100
 render.image_settings.file_format = "PNG"
 render.image_settings.color_mode = "BW"
 render.image_settings.color_depth = "8"
-render.filepath = str(directory / "maske.png")
+render.filepath = str(directory / "mask.png")
 bpy.ops.render.render(write_still=True, layer=layer.name)
 if data.get("deckungsprobe"):
     # Keep target dependencies evaluated. Switch off only other camera-ray surfaces.
     for obj in bpy.data.objects:
         if obj.name not in targets and obj.type not in {"CAMERA", "LIGHT", "ARMATURE"}:
             obj.visible_camera = False
-    render.filepath = str(directory / "ohne_verdeckung.png")
+    render.filepath = str(directory / "unoccluded.png")
     bpy.ops.render.render(write_still=True, layer=layer.name)
 data.update(frame=scene.frame_current, kamera=camera.name, ebene=layer.name,
             matrix_world=[list(row) for row in camera.matrix_world], fotogroesse_px=[w, h],

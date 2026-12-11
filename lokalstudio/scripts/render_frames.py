@@ -8,7 +8,7 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from renderherkunft import RenderProof, sequence_report
+from render_provenance import RenderProof, sequence_report
 
 
 parser = argparse.ArgumentParser()

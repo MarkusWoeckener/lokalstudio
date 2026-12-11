@@ -7,7 +7,7 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from renderherkunft import RenderProof
+from render_provenance import RenderProof
 from scene_names import find
 
 parser = argparse.ArgumentParser()

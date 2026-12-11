@@ -23,7 +23,7 @@ Give each part its absolute world position in metres and XYZ Euler rotation in d
 }
 ```
 
-Open `output/modell.blend` for the assembly. For each join, `findings.json` identifies the parts, the greatest distance between corresponding corners and the textured PNG. Exit code 2 retains the measurements and views when a join exceeds tolerance. Inspect the images for texture continuity independently of the geometric result.
+Open `output/model.blend` for the assembly. For each join, `findings.json` identifies the parts, the greatest distance between corresponding corners and the textured PNG. Exit code 2 retains the measurements and views when a join exceeds tolerance. Inspect the images for texture continuity independently of the geometric result.
 
 ## Edit railing length and post spacing
 
@@ -34,7 +34,7 @@ Save the project dimensions in meters as `railing.json`. The post section is squ
  "post_width_m": 0.05, "post_height_m": 0.95, "rail_depth_m": 0.05}
 ```
 
-Run `python "$skill/scripts/run_tool.py" model-builder railing railing.json output` from the project. Open `output/modell.blend`, select the railing and edit **Length** or **Post Spacing** in its modifier. Length is the outside-to-outside span along X. Posts repeat at the requested center spacing from the first post. The far post always sits flush with the rail end. It replaces any regular post that would overlap it, so the last bay absorbs the remainder.
+Run `python "$skill/scripts/run_tool.py" model-builder railing railing.json output` from the project. Open `output/model.blend`, select the railing and edit **Length** or **Post Spacing** in its modifier. Length is the outside-to-outside span along X. Posts repeat at the requested center spacing from the first post. The far post always sits flush with the rail end. It replaces any regular post that would overlap it, so the last bay absorbs the remainder.
 
 To check an edit, measure the full handrail and successive post centers on the evaluated mesh. At both ends, the outside post face should line up with the rail end and the top should touch the underside.
 
@@ -53,7 +53,7 @@ Run `python "$skill/scripts/run_tool.py" model-builder profile-sweep part.json o
 
 Omit `trim` for a plain sweep. The count includes both ends of the selected arc fraction. The generated collar is 25% wider and deeper than the section. To repeat an existing project mesh instead, replace `"thickness_mm": 3` with `"object": "Ornament"`. Its local origin is the placement point and local Z follows the tangent. Apply the master's scale in the source scene to use its measured dimensions.
 
-Open `output/modell.blend`. Edit the named path to change the bend. Reveal its separate **- Profile** object in the Outliner and edit the outline to change every section. Reopen the saved result and check section width, clearance, both attachments, ridge orientation and spacing as described below, at the project's own stations and against its own surfaces.
+Open `output/model.blend`. Edit the named path to change the bend. Reveal its separate **- Profile** object in the Outliner and edit the outline to change every section. Reopen the saved result and check section width, clearance, both attachments, ridge orientation and spacing as described below, at the project's own stations and against its own surfaces.
 
 Open a working copy of the [editable Blender example](examples/curved-handle.blend). The brown handle is a three-point 3D Bézier curve named **Handle path**. Its two ends sit at Y = 0 and its middle point at Y = 6 mm. The gold collars are nine instances of **Master collar**.
 
@@ -112,9 +112,9 @@ Write the dimensions in millimeters to a project plan, for example:
  "height_mm":18,"ledge_height_mm":6,"ledge_width_mm":5,"support_spacing_mm":1,"edge_crease":0.35,"tolerance_mm":0.4}
 ~~~
 
-Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge plan.json build`. Open `build/modell.blend` to edit the coarse mesh. The Catmull-Clark modifier stays live. Use the reference highlight to choose `support_spacing_mm` (support-loop spacing) and `edge_crease` (edge crease, 0–1). Wider spacing spreads the turn over a larger band. A greater crease concentrates it at the lip and root. Keep spacing below half the ledge width, a quarter of the skirt height and a sixth of the rise above it.
+Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge plan.json build`. Open `build/model.blend` to edit the coarse mesh. The Catmull-Clark modifier stays live. Use the reference highlight to choose `support_spacing_mm` (support-loop spacing) and `edge_crease` (edge crease, 0–1). Wider spacing spreads the turn over a larger band. A greater crease concentrates it at the lip and root. Keep spacing below half the ledge width, a quarter of the skirt height and a sixth of the rise above it.
 
-To widen a ledge, change `ledge_width_mm` in a copy of the plan. Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge wider.json wider --scene build/modell.blend`. This moves the original cage loops by the dimensional change and preserves local vertex adjustments. Keep the same object name, outline stations and topology. For direct edits, select a named loop via Vertex Groups in Edit Mode. Inspect the lip and root from a fixed three-quarter view under a broad grazing light. Toggle the modifier and wire overlay to compare cage and surface. Hold the camera and lighting fixed while changing spacing and crease one at a time.
+To widen a ledge, change `ledge_width_mm` in a copy of the plan. Run `python "$skill/scripts/run_tool.py" model-builder profile-ledge wider.json wider --scene build/model.blend`. This moves the original cage loops by the dimensional change and preserves local vertex adjustments. Keep the same object name, outline stations and topology. For direct edits, select a named loop via Vertex Groups in Edit Mode. Inspect the lip and root from a fixed three-quarter view under a broad grazing light. Toggle the modifier and wire overlay to compare cage and surface. Hold the camera and lighting fixed while changing spacing and crease one at a time.
 
 `findings.json` measures the subdivided surface at eight samples per outline interval. It compares the complete top-view silhouette with the reference along its normals. The width ranges from measurements between the skirt at half ledge height and the body one third of the way up the rise. These are wall-to-wall dimensions through the rounds. Exit code 2 retains the measured scene and identifies a missed tolerance. See the [editable instrument casing and matched grazing-light views](examples/profile-ledge/README.md) for the measured effect of each edge control.
 
@@ -191,13 +191,13 @@ Supply a separate [model plan](model-planning.md) with a measured extent from th
 python "$skill/scripts/run_tool.py" model-builder assembly original.blend revision.json revised --model-plan dimensions.json
 ```
 
-Open `revised/modell.blend`. Move the middle lattice plane in Edit Mode for a further change. `findings.json` gives the control point error, signed seat distances at vertices, edge midpoints and triangle centres, and maximum fixed connection drift. `model-plan.json` measures the saved mesh. Exit code 2 retains the evidence for a missed tolerance. Render original and revision from the same project camera and frame with `studio.py render`. Check the visible curve and seam alongside the measurements. Repeat the project gauges on reopened geometry after further edits.
+Open `revised/model.blend`. Move the middle lattice plane in Edit Mode for a further change. `findings.json` gives the control point error, signed seat distances at vertices, edge midpoints and triangle centres, and maximum fixed connection drift. `model-plan.json` measures the saved mesh. Exit code 2 retains the evidence for a missed tolerance. Render original and revision from the same project camera and frame with `studio.py render`. Check the visible curve and seam alongside the measurements. Repeat the project gauges on reopened geometry after further edits.
 
 [Practice assembly, revised drawing, plans and fixed-camera comparison](examples/assembly-lattice/README.md). The seat faces must point toward the base. The report also measures mating area outside the permitted gap band along the seat normals and checks the trim for intrusion into the base.
 ## Build a fractured shell and a linked spur gear train
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" scene-tools mechanism "$skill/templates/atelier/mechanik.json" work/mechanik
+python "$skill/scripts/run_tool.py" scene-tools mechanism "$skill/templates/atelier/mechanism.json" work/mechanik
 ~~~
 
 Under `shell`, set `opening_degrees` (opening angle in degrees), `radius_m` (radius) and `wall_m` (wall thickness in meters). The plan also controls sampling. The open edges have modeled wall faces. Under `gear_train` (gear train), list the tooth counts in `teeth`. Module (`module_m`), face width (`width_m`) and bore radius (`bore_radius_m`) are in meters. The generator calculates tooth flanks with a 20° pressure angle, center distances and opposing rotation ratios. The first gear drives the others through Blender drivers. Use the model for 3D design and motion checks.
@@ -210,6 +210,6 @@ Under `shell`, set `opening_degrees` (opening angle in degrees), `radius_m` (rad
 python "$skill/scripts/studio.py" asset work/arch.blend work/model-check --prefix Wedge --prefix Pillar --views --glb
 ```
 
-The command processes mesh objects in the current scene whose names match the given prefixes (`Wedge` for arch stones and `Pillar` for piers in the example). Omit the prefixes to include all mesh objects. `modell.json` records world-space bounds after modifiers, triangle count, UV layers, materials, open edges and zero-area polygons. Dimensions are in Blender units. `scale_length` records the configured scale factor. Investigate open edges on solid parts. An intentionally open surface may correctly have them.
+The command processes mesh objects in the current scene whose names match the given prefixes (`Wedge` for arch stones and `Pillar` for piers in the example). Omit the prefixes to include all mesh objects. `model.json` records world-space bounds after modifiers, triangle count, UV layers, materials, open edges and zero-area polygons. Dimensions are in Blender units. `scale_length` records the configured scale factor. Investigate open edges on solid parts. An intentionally open surface may correctly have them.
 
-`--views` writes four orthographic inspection images under neutral lighting. `--glb` writes the selected mesh objects to `modell.glb`. The helper is intended for static meshes. Before engine export, map procedural Blender shading to exportable material channels and textures where needed. For acceptance, inspect the imported model in the target engine for scale, orientation and visible material differences.
+`--views` writes four orthographic inspection images under neutral lighting. `--glb` writes the selected mesh objects to `model.glb`. The helper is intended for static meshes. Before engine export, map procedural Blender shading to exportable material channels and textures where needed. For acceptance, inspect the imported model in the target engine for scale, orientation and visible material differences.

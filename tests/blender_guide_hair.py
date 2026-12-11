@@ -15,11 +15,11 @@ def generate_model(folder, python, skill, source, name, plan):
     plan_file = folder / "plan.json"
     plan_file.write_text(json.dumps(plan), encoding="utf8")
     dest = folder / name
-    subprocess.run([python, str(skill / "scripts/modellbau.py"), "frisur", str(source),
+    subprocess.run([python, str(skill / "scripts/model_builder.py"), "frisur", str(source),
                     str(plan_file), str(dest)], check=True,
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path})
     report = json.loads((dest / "findings.json").read_text("utf8"))
-    bpy.ops.wm.open_mainfile(filepath=str(dest / "modell.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(dest / "model.blend"))
     return report
 
 
@@ -75,7 +75,7 @@ def exercise(folder, python, skill):
     other_rest = ends(still[1], 3)
     assert len(rest) + len(other_rest) == 150
     assert all(o.data.shape_keys is None for o in still)
-    moving = generate(folder / "still/modell.blend", "moving", True)
+    moving = generate(folder / "still/model.blend", "moving", True)
     assert sum(o.type == "CURVE" for o in bpy.context.scene.objects) == 3
     for a, b in zip(ends(moving[0], 3), rest):
         assert max((a[i] - b[i]).length for i in (0, 1)) < 1e-6

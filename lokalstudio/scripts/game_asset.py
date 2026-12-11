@@ -239,7 +239,7 @@ def markdown(report, rows, failures):
         difference = [image.get("difference_to_source") for row in report["views"]
                       for image in row["images"] if image["subject"] == f"{size} px"]
         lines.append(f"| {size} px | " + " | ".join(kb(files[k]) for k in
-                                                    ("albedo.png", "normal.png", "metall-rauheit.png", "modell.glb"))
+                                                    ("albedo.png", "normal.png", "metall-rauheit.png", "model.glb"))
                      + " | " + ", ".join(str(d) for d in difference) + " |")
     flat = [image.get("difference_to_source") for row in report["views"]
             for image in row["images"] if image["subject"] == "no normal map"]
@@ -426,7 +426,7 @@ def main():
         shutil.move(str(stage), str(dest))
     print(f"Report: {dest / 'report.md'}")
     for size in sizes:
-        print(f"GLB {size} px: {dest / str(size) / 'modell.glb'} ({result['glb_triangles'][str(size)]} triangles)")
+        print(f"GLB {size} px: {dest / str(size) / 'model.glb'} ({result['glb_triangles'][str(size)]} triangles)")
     if failures:
         sys.exit("Game asset check failed:\n" + "\n".join("- " + f for f in failures))
 

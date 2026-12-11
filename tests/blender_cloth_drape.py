@@ -45,12 +45,12 @@ def exercise(project, python, skill, graded=False):
     plan.write_text(json.dumps(dict(body="Table", garment="Cloth", pin_group="Edge",
                                     bending_stiffness=0.5)), encoding="utf8")
     dest = project / "result"
-    subprocess.run([python, str(skill / "scripts/modellbau.py"), "drape", str(source), str(plan), str(dest)],
+    subprocess.run([python, str(skill / "scripts/model_builder.py"), "drape", str(source), str(plan), str(dest)],
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}, check=True)
     report = json.loads((dest / "findings.json").read_text("utf8"))
     assert report["bestanden"] and report["full_weight_pins"] == len(pins), report
     assert report["max_pin_drift_mm"] <= 0.1, report
-    bpy.ops.wm.open_mainfile(filepath=str(dest / "modell.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(dest / "model.blend"))
     assert bpy.context.scene.frame_current == 37
     assert bpy.context.view_layer.name == "Tailoring"
     cloth = bpy.context.scene.objects["Cloth"]

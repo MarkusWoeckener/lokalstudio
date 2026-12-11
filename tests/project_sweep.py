@@ -11,7 +11,7 @@ def inspect_result(root, folder):
     import bpy
 
     name, count = ("Rail", 0) if folder == "plain" else ("Molding", 4)
-    bpy.ops.wm.open_mainfile(filepath=str(root / folder / "modell.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(root / folder / "model.blend"))
     path = bpy.context.scene.objects[name]
     graph = bpy.context.evaluated_depsgraph_get()
     body = path.evaluated_get(graph).to_mesh()
@@ -64,7 +64,7 @@ def exercise(skill):
                 args = ["--szene", str(root / "project.blend")]
             recipe = root / (folder + ".json")
             recipe.write_text(json.dumps(plan), encoding="utf8")
-            subprocess.run([sys.executable, str(scripts / "modellbau.py"), "profilpfad",
+            subprocess.run([sys.executable, str(scripts / "model_builder.py"), "profilpfad",
                             str(recipe), str(root / folder), *args], check=True)
             subprocess.run([blender(), "--background", "--factory-startup", "--disable-autoexec",
                             "--python-exit-code", "1", "--python", __file__, "--", str(root), folder],

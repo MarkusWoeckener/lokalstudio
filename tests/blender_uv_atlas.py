@@ -94,13 +94,13 @@ def baked_glb():
                        env=dict(os.environ, LOKALSTUDIO_BLENDER=bpy.app.binary_path), check=True)
         report = json.loads((folder / "asset.json").read_text())
         assert report["triangles"] > 12 and report["uv_atlas"]["selected"]
-        glb = (folder / "modell.glb").read_bytes()
+        glb = (folder / "model.glb").read_bytes()
         json_size = int.from_bytes(glb[12:16], "little")
         descriptor = json.loads(glb[20:20 + json_size])
         assert all("TANGENT" in primitive["attributes"] for model in descriptor["meshes"]
                    for primitive in model["primitives"])
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.import_scene.gltf(filepath=str(folder / "modell.glb"))
+        bpy.ops.import_scene.gltf(filepath=str(folder / "model.glb"))
         result = next(o for o in bpy.context.scene.objects if o.type == "MESH")
         mesh = result.data
         assert len(mesh.uv_layers) == 1

@@ -1,4 +1,4 @@
-"""Blender background operations for modellbau.py."""
+"""Blender background operations for model_builder.py."""
 
 import hashlib
 import json
@@ -19,7 +19,7 @@ from mesh_normals import orient_faces
 from mesh_topology import optimize_static
 from model_surface import finish_model, finish_surface
 from profile_ledge import profile_ledge
-from profilpfad import build_sweep
+from profile_path import build_sweep
 from railing import build_railing
 from assembly_lattice import revise_assembly
 from assembly_joins import assemble_modules
@@ -164,9 +164,9 @@ def build(plan, dest):
                 )
         operations.append(dict(teil=piece["name"], operation=op, orientierung=orientation, **stats))
         if plan.get("zwischenansichten"):
-            directory = dest / f"stand-{len(operations):02d}"
+            directory = dest / f"step-{len(operations):02d}"
             directory.mkdir()
-            filename = directory / "modell.blend"
+            filename = directory / "model.blend"
             bpy.ops.wm.save_as_mainfile(filepath=str(filename), copy=True, compress=True)
             extent.extend(tuple(v.co) for v in base.data.vertices)
             checkpoints.append(
@@ -201,13 +201,13 @@ def build(plan, dest):
     result = geometry(base)
     if not valid_body(result, orientation):
         raise ValueError(f"The evaluated geometry is not a closed solid: {result}")
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"))
     report = dict(bestanden=True, schritte=operations, ergebnis=result,
                   topologie=topology, orientierung=orientation, **surface)
     if checkpoints:
-        directory = dest / "endansichten"
+        directory = dest / "final-views"
         directory.mkdir()
-        checkpoints.append(dict(teil="Endstand", ordner=directory.name, szene="modell.blend"))
+        checkpoints.append(dict(teil="Endstand", ordner=directory.name, szene="model.blend"))
         report.update(
             kontrollstaende=checkpoints,
             bildraum=[fn(p[i] for p in extent) for fn in (min, max) for i in range(3)],
@@ -269,7 +269,7 @@ def grip(plan, dest):
     ):
         raise ValueError("The hand anchor requires an undistorted right-handed coordinate system.")
     bpy.ops.file.make_paths_absolute()
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), relative_remap=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), relative_remap=False)
     return dict(
         bestanden=True,
         frame=frame,
@@ -337,7 +337,7 @@ def folds(plan, dest):
     model = finish_model(ob, frames=plan.get("pruefframes"), front=plan.get("vorderseite"),
                          size=plan.get("atlasgroesse", 512), pixels_per_meter=plan.get("texeldichte"))
     bpy.ops.file.make_paths_absolute()
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), relative_remap=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), relative_remap=False)
     return dict(
         bestanden=True,
         objekt=ob.name,
