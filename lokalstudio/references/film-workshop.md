@@ -8,10 +8,10 @@ Choose a new output directory for each run. Blender and FFmpeg use the same exec
 
 ```powershell
 python "$skill/scripts/run_tool.py" production plan --title "Architectural detail in raking light" --output work/dreh
-python "$skill/scripts/run_tool.py" production edit-plan work/dreh/filmplan.json --output work/zeit
+python "$skill/scripts/run_tool.py" production edit-plan work/dreh/film-plan.json --output work/zeit
 ```
 
-Edit `filmplan.json` between these commands. Record the goal, lighting mood, source of the visual reference and the question the image should answer. For each shot, specify the subject, camera name, focal length, effective horizontal sensor width (`sensor_horizontal_mm`), movement (`movement`) and continuity into the next cut (`continuity`). A wide shot can establish location and scale. A detail shot of the same object can reveal a joint or an engraving. Keep framing and light fixed for material comparisons. If the reference is a reconstruction, record which features the evidence establishes.
+Edit `film-plan.json` between these commands. Record the goal, lighting mood, source of the visual reference and the question the image should answer. For each shot, specify the subject, camera name, focal length, effective horizontal sensor width (`sensor_horizontal_mm`), movement (`movement`) and continuity into the next cut (`continuity`). A wide shot can establish location and scale. A detail shot of the same object can reveal a joint or an engraving. Keep framing and light fixed for material comparisons. If the reference is a reconstruction, record which features the evidence establishes.
 
 Source frame numbers `start` and `end` are inclusive. `schedule.json` gives the start time and duration of each shot on the shared timeline and the horizontal angle of view of a rectilinear lens. Supply the horizontal sensor width appropriate to the output. The planned angle of view leaves the saved Blender camera settings intact. Once the image sequences exist at the planned locations, run `python "$skill/scripts/studio.py" cut work/zeit/cut.json work/film.mp4`. Paths in the film plan are relative to the plan file.
 
@@ -30,9 +30,9 @@ Enter the film title (`title`), frame rate (`fps`), duration in seconds (`durati
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" production plan --briefing work/briefing.json --output work/auftrag
-python "$skill/scripts/run_tool.py" film-workshop shooting-plan work/dreh --scene work/sockel.blend --shots work/auftrag/filmplan.json --preview
-python "$skill/scripts/studio.py" render work/dreh/einstellung-001.blend work/dreh/bilder-001
-python "$skill/scripts/studio.py" render work/dreh/einstellung-002.blend work/dreh/bilder-002
+python "$skill/scripts/run_tool.py" film-workshop shooting-plan work/dreh --scene work/sockel.blend --shots work/auftrag/film-plan.json --preview
+python "$skill/scripts/studio.py" render work/dreh/shot-001.blend work/dreh/images-001
+python "$skill/scripts/studio.py" render work/dreh/shot-002.blend work/dreh/images-002
 python "$skill/scripts/studio.py" cut work/dreh/cut.json work/sockel.mp4
 ~~~
 
@@ -79,7 +79,7 @@ python "$skill/scripts/run_tool.py" production pack work/arch.blend --output wor
 
 Set `--field` (field) to `brennweite` (focal length) to compare framing from the same perspective camera position, `belichtung` (exposure) to vary exposure in stops, or `samples` for Cycles sampling. Pass the values with `--values`. The `sekunden` field measures render and write time per frame in the same Blender session. Shader compilation can slow down the first run. Repeat in reverse order before making a timing decision. Compare the PNGs with `studio.py compare`.
 
-`pack` embeds packable resources in a new `szene.blend`, reopens it and checks Blender’s external file paths. Linked Blender libraries or remaining external files stop the operation. Check the separate transfer of video strips, simulations or add-on dependencies on the target machine. The report records the Blender version and frame range. Use `studio.py render` to produce the handoff frame or sequence.
+`pack` embeds packable resources in a new `scene.blend`, reopens it and checks Blender’s external file paths. Linked Blender libraries or remaining external files stop the operation. Check the separate transfer of video strips, simulations or add-on dependencies on the target machine. The report records the Blender version and frame range. Use `studio.py render` to produce the handoff frame or sequence.
 
 ## Analyze cuts and motion in a reference film
 

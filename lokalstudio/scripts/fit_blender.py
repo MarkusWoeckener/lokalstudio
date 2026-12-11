@@ -11,7 +11,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
-from mesh_abstand import coords, fabric_clearance, signed_contact, surface
+from mesh_distance import coords, fabric_clearance, signed_contact, surface
 from scene_names import find, resolve
 
 
@@ -448,7 +448,7 @@ def main():
     result = {"figur": fit_figure, "kleidung": fit_clothing}[plan["modus"]](plan, file.parent)
     result.update(modus=plan["modus"], frame=bpy.context.scene.frame_current)
     bpy.ops.file.make_paths_absolute()
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "passform.blend"), compress=True, relative_remap=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "fit.blend"), compress=True, relative_remap=False)
     (out / "report.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False), "utf8"
     )

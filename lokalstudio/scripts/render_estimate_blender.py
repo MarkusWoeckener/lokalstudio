@@ -23,7 +23,7 @@ starts = sorted(
 def render(n):
     t = time.perf_counter()
     s.frame_set(n)
-    s.render.filepath = str(out / "stichprobe.png")
+    s.render.filepath = str(out / "sample.png")
     bpy.ops.render.render(write_still=True)
     return time.perf_counter() - t
 
@@ -60,4 +60,4 @@ if int(check):
         tatsaechlich_s=total,
         relativer_fehler_prozent=(prediction - total) / total * 100,
     )
-(out / "prognose.json").write_text(json.dumps(report, indent=2), "utf8")
+(out / "forecast.json").write_text(json.dumps(report, indent=2), "utf8")

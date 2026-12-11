@@ -12,7 +12,7 @@ python "$skill/scripts/run_tool.py" model-builder body-poses standing.blend body
 
 The [practice sculpt](examples/body-poses/standing.blend) and [complete example plan](examples/body-poses/plan.json) use a standing A-pose. For your own project, set `body` to the mesh name in the active scene. The tool takes the evaluated sculpt at the saved frame, including its modifiers. Supply world coordinates in Blender units with Z up, the face toward −Y and anatomical left toward +X. Place hip, knee, ankle, toe, shoulder, elbow, wrist and hand landmarks on each side. The wrist starts the hand bone and the hand point ends it near the knuckles. Keep the limbs separated in the source pose.
 
-Open `posed/modell.blend`. The new **Body poses** scene contains the skinned mesh and armature. Frame 1 is **Standing**, frame 2 is **Seated**. Select the armature in Pose Mode to edit the keyed joints. Use Weight Paint on the body to refine a particular sculpt.
+Open `posed/model.blend`. The new **Body poses** scene contains the skinned mesh and armature. Frame 1 is **Standing**, frame 2 is **Seated**. Select the armature in Pose Mode to edit the keyed joints. Use Weight Paint on the body to refine a particular sculpt.
 
 The tool reopens the file and renders both poses from the same front and oblique cameras. In `findings.json`, `neutral_max_distance` measures the greatest distance between corresponding standing and sculpt vertices. It must be within `neutral_tolerance` in Blender units. The copied surface retains the source topology.
 
@@ -50,7 +50,7 @@ Position a single-layer garment around a closed body with outward-facing normals
 
 Run `python "$skill/scripts/run_tool.py" model-builder drape cut.blend soft.json result` with a new output folder. The names select objects in the active view layer. Choose a local garment object. Blender simulates its evaluated mesh against the body's current pose. Increasing angular bending stiffness makes the fabric resist folding. The [skirt example](examples/skirt-drape/README.md) includes the cut, two stiffness settings and both editable results.
 
-Open `result/modell.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `findings.json` reports the frame count, residual motion and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
+Open `result/model.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `findings.json` reports the frame count, residual motion and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
 
 ## Grow a hairstyle from guide strands
 
@@ -68,6 +68,6 @@ For a part, split the scalp mesh along the part into disconnected islands within
 python "$skill/scripts/run_tool.py" model-builder hair head.blend hair.json result
 ```
 
-Open `result/modell.blend`. Each guide supplies one root projected onto the patch. The remaining roots are distributed by surface area. Nearby guides blend their shapes. Static generation uses the current frame. For motion, set the scene's frame range to the head animation, beginning in the resting style. The command bakes damped spring motion into shape keys with increasing influence toward the tips. Playback works without an external cache. This model follows rigid head motion and omits body and strand collisions.
+Open `result/model.blend`. Each guide supplies one root projected onto the patch. The remaining roots are distributed by surface area. Nearby guides blend their shapes. Static generation uses the current frame. For motion, set the scene's frame range to the head animation, beginning in the resting style. The command bakes damped spring motion into shape keys with increasing influence toward the tips. Playback works without an external cache. This model follows rigid head motion and omits body and strand collisions.
 
 To revise a section, reveal the guide object using its eye icon in the Outliner and edit a guide in the saved scene, save the file and repeat the command with that file as input and a fresh output folder. It replaces the generated hair for that scalp and guide pair. Regenerate after changing the head animation or frame rate. [Editable ponytail and playback measurements](examples/guide-hair/README.md)

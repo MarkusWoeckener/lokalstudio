@@ -9,7 +9,7 @@ import unittest
 SCRIPTS = Path(__file__).resolve().parents[1] / "lokalstudio/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from modellplan import prepare
+from model_plan import prepare
 from plan_fields import plan_fields
 
 
@@ -40,7 +40,7 @@ class PlanFieldsTest(unittest.TestCase):
                             "focal_length_mm": 40, "duration_s": 0.5}]}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            cmd = [sys.executable, str(SCRIPTS / "produktion.py")]
+            cmd = [sys.executable, str(SCRIPTS / "production.py")]
             for index, source in enumerate((brief, plan_fields(brief, "film"))):
                 with self.subTest(index=index):
                     project = root / str(index)
@@ -48,9 +48,9 @@ class PlanFieldsTest(unittest.TestCase):
                     (project / "brief.json").write_text(json.dumps(source))
                     subprocess.run([*cmd, "plan", "--briefing", "brief.json", "--ausgabe", "plan"],
                                    cwd=project, check=True, capture_output=True)
-                    film = json.loads((project / "plan/filmplan.json").read_text("utf8"))
+                    film = json.loads((project / "plan/film-plan.json").read_text("utf8"))
                     self.assertEqual(film["shots"][0]["focal_length_mm"], 40)
                     self.assertEqual(film["shots"][0]["end"], 12)
-                    subprocess.run([*cmd, "schnittplan", "plan/filmplan.json", "--ausgabe", "edit"],
+                    subprocess.run([*cmd, "schnittplan", "plan/film-plan.json", "--ausgabe", "edit"],
                                    cwd=project, check=True, capture_output=True)
                     self.assertEqual(json.loads((project / "edit/cut.json").read_text("utf8"))["shots"][0]["end"], 12)

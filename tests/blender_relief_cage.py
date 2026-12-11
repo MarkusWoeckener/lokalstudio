@@ -125,7 +125,7 @@ def check(skill, folder):
                         "--detail-source", source.name, "--ray-distance", ".16", "--size", "512", *options],
                        check=True, env=dict(os.environ, LOKALSTUDIO_BLENDER=bpy.app.binary_path))
         before = set(bpy.context.scene.objects)
-        bpy.ops.import_scene.gltf(filepath=str(dest/"modell.glb"))
+        bpy.ops.import_scene.gltf(filepath=str(dest/"model.glb"))
         mapped, = set(bpy.context.scene.objects) - before
         assert mapped.type == "MESH" and len(mapped.data.uv_layers) == 1
         objects[label] = mapped

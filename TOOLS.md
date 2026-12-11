@@ -21,18 +21,18 @@ Open the folder containing your models, photos, image sequences or recordings. W
 ## Materials, lighting and still images
 
 - `run_tool.py material-families` and `look.py` assign materials and set up lighting for comparisons. `bake_asset.py` bakes an opaque static model’s surface to a texture atlas for GLB export. `game_asset.py` turns a detailed model into a GLB within a triangle budget or deviation tolerance and reports the deviation, texture sizes and a same-camera comparison. With `--plan` it regenerates the game mesh from the model's own construction plan within outside, inside, sweep-path and section tolerances.
-- `run_tool.py image-design` helps plan composition, focal length and focus. `landschaft.py` builds a modular coastal scene. `run_tool.py scene-tools` checks planned movement before rendering.
+- `run_tool.py image-design` helps plan composition, focal length and focus. `landscape.py` builds a modular coastal scene. `run_tool.py scene-tools` checks planned movement before rendering.
 - `studio.py example` creates the editable arch scene. `studio.py render` renders an existing Blender scene to one PNG or a sequence. `studio.py views` captures the same model from named scene cameras.
 - `studio.py compare` places two equally sized images side by side and calculates the mean color difference. `critique.py` compares regions with the same framing. Lighting, material and camera differences can all affect pixels.
 - `run_tool.py image-review` prepares blind comparisons, sequence reviews and model checks. `run_tool.py image-direction`, `run_tool.py cgi-review` and `run_tool.py review-rounds` support image critique, checks of specific visual features and comparisons across revisions.
 
 ## Film, sound and delivery
 
-- `run_tool.py film-workshop` and `run_tool.py production` turn shot lists into shots, render variants and prepare the edit. `filmjournal.py` records assignments, decisions and approvals across sessions.
+- `run_tool.py film-workshop` and `run_tool.py production` turn shot lists into shots, render variants and prepare the edit. `film_journal.py` records assignments, decisions and approvals across sessions.
 - `run_tool.py render-estimate` estimates render time from test images. `run_tool.py scene-test` times scene variants. `run_tool.py render-job` distributes frames among render processes.
 - `run_tool.py audio-workshop` searches local sound effects, mixes tracks and finds beat-aligned edit points. It can also retrieve freely licensed recordings from Wikimedia Commons.
 - `studio.py cut` uses an edit plan and FFmpeg to combine image sequences and audio tracks into an MP4.
-- `run_tool.py film-check` compares cuts, including shot duration and movement. `filmstreifen.py` extracts frames with their actual playback times. `run_tool.py reference-distance` finds visually similar passages in two films.
+- `run_tool.py film-check` compares cuts, including shot duration and movement. `film_strip.py` extracts frames with their actual playback times. `run_tool.py reference-distance` finds visually similar passages in two films.
 - `run_tool.py film-transfer` packages and checks a production folder for another render machine. `run_tool.py film-delivery` prepares a delivery version and an accompanying draft post.
 
 ## Interactive views and game engines

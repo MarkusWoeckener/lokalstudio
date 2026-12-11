@@ -168,11 +168,11 @@ if args.glb:
             tangent_export = prepare_tangent_export(obj, graph)
             if tangent_export:
                 row["tangent_export"] = tangent_export
-    result = bpy.ops.export_scene.gltf(filepath=str(args.folder / "modell.glb"),
+    result = bpy.ops.export_scene.gltf(filepath=str(args.folder / "model.glb"),
                                        export_format="GLB", use_selection=True, export_apply=True,
                                        export_tangents=not reasons)
     if "FINISHED" not in result:
         raise RuntimeError("GLB export failed")
 if args.views:
     views(objects, rows, args.folder, args.bildraum)
-(args.folder / "modell.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+(args.folder / "model.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

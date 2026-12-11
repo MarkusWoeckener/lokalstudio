@@ -1,4 +1,4 @@
-"""Internal Blender-side operations used by produktion.py."""
+"""Internal Blender-side operations used by production.py."""
 import argparse
 import json
 from pathlib import Path
@@ -50,7 +50,7 @@ def portable(args):
     if bpy.data.libraries:
         # A packed linked .blend may itself have unresolved sidecars.
         raise ValueError("Make linked Blender libraries local before creating a single-file package.")
-    dest = args.output / "szene.blend"
+    dest = args.output / "scene.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(dest), copy=True, compress=True)
     bpy.ops.wm.open_mainfile(filepath=str(dest), load_ui=False, use_scripts=False)
     # Blender also reports its own default brush asset in freshly created scenes.

@@ -1,4 +1,4 @@
-"""Construct and verify the editable meshes for formstudie.py inside background Blender."""
+"""Construct and verify the editable meshes for shape_study.py inside background Blender."""
 import json
 import math
 from pathlib import Path
@@ -200,8 +200,8 @@ def main():
         extra["orientierung"] = orient_faces(obj.data)
     extra.update(finish_surface(obj))
     report = {**describe(obj), **extra, "blender":bpy.app.version_string}
-    bpy.ops.wm.save_as_mainfile(filepath=str(out/"modell.blend"),copy=True)
-    (out/"modellpruefung.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/"model.blend"),copy=True)
+    (out/"model-check.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
 
 
 main()

@@ -36,7 +36,7 @@ Fixed points (`role` set to `fixed`) hold registered locations in place. Give ea
 ## Fit a separate garment mesh to the body
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" fit work/angepasst/passform.blend kleidung.json work/angezogen
+python "$skill/scripts/run_tool.py" fit work/angepasst/fit.blend kleidung.json work/angezogen
 ~~~
 
 ~~~json

@@ -150,7 +150,7 @@ def check(folder):
                    env=dict(os.environ, LOKALSTUDIO_BLENDER=bpy.app.binary_path))
     target.hide_render = True
     before = set(bpy.context.scene.objects)
-    bpy.ops.import_scene.gltf(filepath=str(dest/"modell.glb"))
+    bpy.ops.import_scene.gltf(filepath=str(dest/"model.glb"))
     mapped, = [o for o in set(bpy.context.scene.objects)-before if o.type == "MESH"]
     target.data.calc_loop_triangles()
     mapped.data.calc_loop_triangles()

@@ -84,7 +84,7 @@ For the surface check, these orthographic Cycles renders use the same framing an
 python "$skill/scripts/bake_asset.py" work/materialstudio.blend Sample-2-oak work/oak-export --size 512
 ```
 
-The tool takes the static mesh with evaluated modifiers and builds a dedicated UV atlas. Cycles bakes albedo, roughness, metallic and tangent-space normals. The output contains three PNGs and `modell.glb` with embedded textures. In the combined map, green stores roughness and blue stores metallic. Import the GLB directly into the target engine.
+The tool takes the static mesh with evaluated modifiers and builds a dedicated UV atlas. Cycles bakes albedo, roughness, metallic and tangent-space normals. The output contains three PNGs and `model.glb` with embedded textures. In the combined map, green stores roughness and blue stores metallic. Import the GLB directly into the target engine.
 
 Modeling and baking compare two layouts on the finished geometry. *Minimum Stretch* uses marked seams. Without seam marks it recovers cuts from existing UV discontinuities, such as the 0/1 wrap of a turned body, checking the render UV before the active editor UV. If neither provides cuts, it derives them from angle projection. *Smart UV Project* supplies the second candidate. Islands receive consistent mean texel density per unit of surface area and space for the bake to extend edge pixels. For example, `--size 1024 --pixels-per-meter 256` requests 256 pixels per meter. With no fixed density the tool fills the available atlas. Baking continues to sample photographs, masks and inscriptions through their source UVs.
 
@@ -112,7 +112,7 @@ Regions name the parts that matter most. A box covers a part seen up close in wo
 ]}
 ```
 
-The output folder holds `report.md`, `report.json`, `comparison.png`, the bake setup `setup.blend` and one folder per texture size with `modell.glb` and its PNGs. Read the report in this order:
+The output folder holds `report.md`, `report.json`, `comparison.png`, the bake setup `setup.blend` and one folder per texture size with `model.glb` and its PNGs. Read the report in this order:
 
 1. **Result.** A failed check exits with status 1 and keeps the measured report. Each failure names the budget, the overall tolerance or the region.
 2. **Triangles.** Counted in each reimported GLB against the budget.
@@ -130,7 +130,7 @@ If you built the model from a plan with the skill's own builders, regenerate the
 
 ```powershell
 python "$skill/scripts/game_asset.py" result/jar.blend "Storage jar" jar-plan-game --plan jar.json --outside 0.0015 --size 512
-python "$skill/scripts/game_asset.py" molding/modell.blend Molding molding-game --plan molding.json --outside 0.0005
+python "$skill/scripts/game_asset.py" molding/model.blend Molding molding-game --plan molding.json --outside 0.0005
 ```
 
 These builders can regenerate their parts:
@@ -177,7 +177,7 @@ If that reach picks up a neighboring wall, duplicate the target in place as a pr
 python "$skill/scripts/bake_asset.py" channel.blend Walls work/channel-export --detail-source Sculpt --cage "Projection cage" --ray-distance 0.16
 ```
 
-Reimport `modell.glb` and compare both faces under the same raking light. The clipped corner is upper right on the ring side and upper left on the chevron side. Follow each groove across the central UV seam, then check the flat field behind the other face’s motif. The source and the [exported game mesh](examples/relief/engraving.glb) are shown side by side below.
+Reimport `model.glb` and compare both faces under the same raking light. The clipped corner is upper right on the ring side and upper left on the chevron side. Follow each groove across the central UV seam, then check the flat field behind the other face’s motif. The source and the [exported game mesh](examples/relief/engraving.glb) are shown side by side below.
 
 ![Two rows in matching raking light. The source is on the left and the reimported GLB on the right. Both show one engraved ring on the front and two chevrons on the back, with the square hole open.](examples/relief/engraving-comparison.jpg)
 

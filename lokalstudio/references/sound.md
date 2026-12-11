@@ -27,7 +27,7 @@ The default is 4/4 time with the first detected beat treated as beat one. For a 
 
 ## Detect effects cut short
 
-The `mix` command warns when an effect extends beyond the film’s end. In `spuren.json`, `warnungen` (warnings) gives the track, its start time and exactly how many seconds and samples were cut off. The output mix has the duration specified in the plan. To avoid an unintended cutoff, start the sound earlier, use a shorter recording or adjust the film duration.
+The `mix` command warns when an effect extends beyond the film’s end. In `tracks.json`, `warnungen` (warnings) gives the track, its start time and exactly how many seconds and samples were cut off. The output mix has the duration specified in the plan. To avoid an unintended cutoff, start the sound earlier, use a shorter recording or adjust the film duration.
 
 ## Film sound and final checks
 
@@ -76,7 +76,7 @@ FFmpeg is found on the executable search path or through `LOKALSTUDIO_FFMPEG`. R
 ## Master audio locally and document the sources
 
 ```powershell
-python "$skill/scripts/run_tool.py" production master work/mischung.wav --sources work/dreh/audioquellen.csv --lufs -23 --true-peak -1 --output work/master
+python "$skill/scripts/run_tool.py" production master work/mischung.wav --sources work/dreh/audio-sources.csv --lufs -23 --true-peak -1 --output work/master
 ```
 
 For every source in the finished mix, record its file, origin, creator, license or own-recording status, evidence and edits in the CSV. Record any uncertainty about origin. Check rights separately from the source log.

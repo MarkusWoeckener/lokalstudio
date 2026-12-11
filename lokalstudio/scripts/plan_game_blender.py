@@ -50,7 +50,7 @@ def _sweep(data):
     if "pfad_mm" not in plan or "profil_mm" not in plan:
         return None
     plan.setdefault("name", "Sweep")
-    from profilpfad import game_sweep
+    from profile_path import game_sweep
     return plan, lambda plan, settings: game_sweep(plan, settings, bezier_path)
 
 

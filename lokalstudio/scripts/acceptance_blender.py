@@ -10,7 +10,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mesh_abstand import fabric_clearance, signed_contact
+from mesh_distance import fabric_clearance, signed_contact
 from scene_names import find, resolve
 
 

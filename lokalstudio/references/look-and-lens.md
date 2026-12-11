@@ -4,7 +4,7 @@
 
 ## Choose a look before writing the shot list
 
-Six editable look cards specify light colors and positions, exposure, focal length and three camera distances. The cards cover a large structure, an evening interior, the sea at night, a morning window, grassland and a forest path. Each card’s `base` (base set) names a compatible studio set. When editing cards, `subject` is the subject, `light` and `fill` are the key and fill colors, `light_position` is the key light position, `ev` the exposure, `camera_move` the three camera distances and `focal_length_mm` the focal length in millimeters. Applying a card to an existing model creates a scene copy with its own camera and two area lights. The copy disables existing scene lights for rendering and retains the materials for comparison. The same seed and card list reproduce the same selection. Copy the bundled file into the project to edit it and select it with `--cards work/lookkarten.json`. [Look card template](../templates/atelier/lookkarten.json)
+Six editable look cards specify light colors and positions, exposure, focal length and three camera distances. The cards cover a large structure, an evening interior, the sea at night, a morning window, grassland and a forest path. Each card’s `base` (base set) names a compatible studio set. When editing cards, `subject` is the subject, `light` and `fill` are the key and fill colors, `light_position` is the key light position, `ev` the exposure, `camera_move` the three camera distances and `focal_length_mm` the focal length in millimeters. Applying a card to an existing model creates a scene copy with its own camera and two area lights. The copy disables existing scene lights for rendering and retains the materials for comparison. The same seed and card list reproduce the same selection. Copy the bundled file into the project to edit it and select it with `--cards work/look-cards.json`. [Look card template](../templates/atelier/look-cards.json)
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" image-design choose-look work/vorschlag --seed 17 --omit waldweg
@@ -16,7 +16,7 @@ Without a scene, the command returns the selected card. With a scene, it creates
 ## Plan framing and depth of field
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-design optics work/optik --scene modell.blend --subject Sitz --subject Lehne --image-width 0.65 --blur-px 1
+python "$skill/scripts/run_tool.py" image-design optics work/optik --scene model.blend --subject Sitz --subject Lehne --image-width 0.65 --blur-px 1
 ~~~
 
 The current perspective camera supplies position and viewing direction. Use `--camera` and `--frame` to choose another camera or frame. At the selected frame, the tool uses evaluated mesh vertices to compute the focal length for the requested horizontal frame coverage (`--image-width`), the subject’s near and far planes, focus distance and aperture. Repeat `--subject` for a group of named meshes, such as the seat (`Sitz`) and backrest (`Lehne`). The focal length applies to the design camera’s horizontal sensor. A subject clipped by the frame or behind the camera raises an error. For a different perspective, change the camera position in the scene first.
@@ -42,7 +42,7 @@ The check reports pairs of continuous matching passages in the two films. Timest
 ## Select designs against visual goals
 
 ~~~powershell
-python "$skill/scripts/run_tool.py" image-direction design "$skill/templates/atelier/bildziele.json" work/entscheidung tag.png nacht.png
+python "$skill/scripts/run_tool.py" image-direction design "$skill/templates/atelier/image-goals.json" work/entscheidung tag.png nacht.png
 ~~~
 
 The goal plan combines weighted measurements of image regions with visual yes/no questions in your own words. Define each region in normalized coordinates as x, y, width and height from the top left. In `goals`, set `metric` or `question` and optionally `weight`. Metrics are `brightness` (brightness), `contrast` (contrast), `edges` (edge signal), `warmth` (warmth), `light_clipping` and `dark_clipping` (light and dark clipping fractions). A weight of 2 counts twice. For each design, the report gives the individual findings and weighted goal attainment and reports a tie if applicable. Interpret the result against the stated goals and verify visual model judgments against the images.
@@ -51,7 +51,7 @@ The goal plan combines weighted measurements of image regions with visual yes/no
 
 ~~~powershell
 python "$skill/scripts/run_tool.py" image-direction reference-direction referenz.mp4 work/regie --image-analysis
-python "$skill/scripts/run_tool.py" film-workshop shot-list work/film --scene kulisse.blend --shots work/regie/shots.json
+python "$skill/scripts/run_tool.py" film-workshop shot-list work/film --scene set.blend --shots work/regie/shots.json
 ~~~
 
 The report measures cut times, sustained directional image motion, isolated flashes and continuous brightness changes. It generates corresponding keyframes for light movement and brightness changes. Optional image analysis (`--image-analysis`) extracts a visible design idea per shot with evidence from the actual extracted frame. Set `--base kamera.json` to supply the starting camera name, position, target, lens, focus and exposure (`camera`, `position`, `target`, `lens`, `focus`, `ev`). The default camera is named `Film camera`. A pan, a traveling camera and a moving subject can produce similar image motion. Treat the proposed camera keyframes as an editable draft and inspect very brief or similar-looking shots at the reported timestamps.

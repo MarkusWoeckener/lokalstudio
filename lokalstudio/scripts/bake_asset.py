@@ -258,7 +258,7 @@ def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, r
     # transform as-is, while the importer converts meters back to scene units.
     obj.matrix_world = Matrix.Scale(scene.unit_settings.scale_length, 4) @ obj.matrix_world
     result = bpy.ops.export_scene.gltf(
-        filepath=str(folder / "modell.glb"),
+        filepath=str(folder / "model.glb"),
         export_format="GLB",
         use_selection=True,
         export_tangents=True,

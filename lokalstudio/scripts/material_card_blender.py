@@ -29,7 +29,7 @@ for i, f in enumerate(json.loads((out / "atlas.json").read_text())["felder"]):
     for v in obj.data.uv_layers.active.data:
         x, y = v.uv
         v.uv = (a + (c - a) * x, b + (d - b) * y)
-bpy.ops.export_scene.gltf(filepath=str(out / "materialien.glb"), export_format="GLB")
+bpy.ops.export_scene.gltf(filepath=str(out / "materials.glb"), export_format="GLB")
 s.render.engine = "CYCLES"
 s.cycles.samples = 4
 bpy.ops.object.camera_add(location=(0, 0, 5))
@@ -46,7 +46,7 @@ lamp.data.size = 4
 s.render.resolution_x = 480
 s.render.resolution_y = 320
 s.render.resolution_percentage = 100
-s.render.filepath = "//materialien.png"
-bpy.ops.wm.save_as_mainfile(filepath=str(out / "materialien.blend"), compress=True)
-s.render.filepath = str(out / "materialien.png")
+s.render.filepath = "//materials.png"
+bpy.ops.wm.save_as_mainfile(filepath=str(out / "materials.blend"), compress=True)
+s.render.filepath = str(out / "materials.png")
 bpy.ops.render.render(write_still=True)

@@ -1,24 +1,10 @@
-"""Measure render variants, repeated frames and bisected object groups in a Blender scene."""
-
-import argparse
+"""Legacy German name of scene_test.py, kept so existing commands keep working."""
+import runpy
+import sys
 from pathlib import Path
-import tempfile
-from studio import new_path, run_blender
-
-
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("szene", metavar="scene", type=Path)
-    p.add_argument("plan", type=Path)
-    p.add_argument("ausgabe", metavar="output")
-    a = p.parse_args()
-    dest = new_path(a.ausgabe)
-    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-        stage = Path(tmp) / "vergleich"
-        stage.mkdir()
-        run_blender("szenentest_blender.py", [a.plan.resolve(strict=True), stage], a.szene)
-        stage.rename(dest)
-
 
 if __name__ == "__main__":
-    main()
+    sys.argv[0] = str(Path(__file__).with_name("scene_test.py"))
+    runpy.run_path(sys.argv[0], run_name="__main__")
+else:
+    from scene_test import *  # noqa: F401,F403
