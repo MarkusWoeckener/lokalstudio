@@ -117,7 +117,7 @@ def main():
             if s.get("sichtfrage"):
                 lines.append("   Open visual check: " + s["sichtfrage"])
         summary = "\n".join(lines) + "\n"
-        (stage / "modellplan.txt").write_text(summary, encoding="utf8")
+        (stage / "model-plan.txt").write_text(summary, encoding="utf8")
         stage.rename(target)
     print(summary, end="")
     return 2 if data["masspruefung_bestanden"] is False else 0
