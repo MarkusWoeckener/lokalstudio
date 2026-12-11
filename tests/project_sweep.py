@@ -11,7 +11,7 @@ def inspect_result(root, folder):
     import bpy
 
     name, count = ("Rail", 0) if folder == "plain" else ("Molding", 4)
-    bpy.ops.wm.open_mainfile(filepath=str(root / folder / "modell.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(root / folder / "model.blend"))
     path = bpy.context.scene.objects[name]
     graph = bpy.context.evaluated_depsgraph_get()
     body = path.evaluated_get(graph).to_mesh()

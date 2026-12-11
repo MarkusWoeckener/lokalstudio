@@ -193,7 +193,7 @@ def main(*, english=False):
         draw.line([tuple(p) for p in guide], fill="cyan", width=1)
         for (x, y), keep in zip(pts, ok):
             draw.point((round(x), round(y)), fill="orange" if keep else "red")
-        im.save(dest / "kontrolle.png")
+        im.save(dest / "check.png")
         with (dest / "punkte.csv").open("w", newline="", encoding="utf8") as f:
             wr = csv.writer(f)
             wr.writerow(samples)

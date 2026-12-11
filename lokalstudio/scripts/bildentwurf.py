@@ -10,7 +10,7 @@ from pathlib import Path
 
 from studio import digest, new_path, run_blender
 
-CARDS = Path(__file__).resolve().parents[1] / "templates/atelier/lookkarten.json"
+CARDS = Path(__file__).resolve().parents[1] / "templates/atelier/look-cards.json"
 
 
 def save(path, data):
@@ -41,12 +41,12 @@ def reveal(args, stage):
     rows = []
     for frame in args.frames:
         entry = dict(frame=frame, objekte=args.motiv, ebene=args.ebene, kamera=args.kamera, faktor=1)
-        folder = stage / f"bild-{frame}"
+        folder = stage / f"frame-{frame}"
         folder.mkdir()
         save(folder / "measurement.json", dict(entry, deckungsprobe=True))
         run_blender("fotomaske_blender.py", [folder], args.szene)
         counts = []
-        for name in ("maske", "ohne_verdeckung"):
+        for name in ("mask", "unoccluded"):
             with Image.open(folder / (name + ".png")) as im:
                 counts.append(int((np.asarray(im.convert("L")) >= 128).sum()))
         visible, isolated = counts

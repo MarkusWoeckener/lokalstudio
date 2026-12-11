@@ -39,7 +39,7 @@ def main():
             options.append(a.plan.resolve(strict=True))
         run_blender("szenenwerkzeug_blender.py", options, getattr(a, "szene", None))
         dest.rename(target)
-    if a.cmd == "bewegung" and not json.loads((target / "bewegung.json").read_text("utf8"))["bestanden"]:
+    if a.cmd == "bewegung" and not json.loads((target / "motion.json").read_text("utf8"))["bestanden"]:
         raise SystemExit(2)
 
 

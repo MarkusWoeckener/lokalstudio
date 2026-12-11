@@ -607,12 +607,12 @@ else:
 if shot_file:
     shots(shot_file[0])
 s.frame_set(s.frame_start if still == "auto" else int(still))
-s.render.filepath = "//vorschau.png"
+s.render.filepath = "//preview.png"
 s.render.image_settings.file_format = "PNG"
 bpy.ops.wm.save_as_mainfile(filepath=str(dest / "film.blend"), relative_remap=False, compress=True)
-s.render.filepath = str(dest / "vorschau.png")
+s.render.filepath = str(dest / "preview.png")
 bpy.ops.render.render(write_still=True)
-(dest / "szene.json").write_text(
+(dest / "scene.json").write_text(
     json.dumps(
         dict(
             look=look,

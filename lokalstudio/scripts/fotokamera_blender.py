@@ -37,9 +37,9 @@ if max(errors)>.05: raise ValueError(f"Blender projection differs by {max(errors
 data['blender_projektionsdifferenz_max_px']=max(errors)
 r.image_settings.file_format='PNG'
 bpy.ops.file.make_paths_absolute()
-r.filepath='//modell.png'
+r.filepath='//model.png'
 bpy.ops.wm.save_as_mainfile(filepath=str(dest/'fotokamera.blend'),compress=True,relative_remap=False,copy=True)
-r.filepath=str(dest/'modell.png')
+r.filepath=str(dest/'model.png')
 record = proof.still(s)
 data['render_sha256'] = record['sha256']
 (dest/'views.json').write_text(json.dumps({**proof.source, 'views': [record]}), encoding='utf-8')

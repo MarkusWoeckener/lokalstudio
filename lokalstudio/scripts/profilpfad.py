@@ -175,5 +175,5 @@ def build_sweep(plan, dest):
     bpy.ops.object.select_all(action="DESELECT")
     path.select_set(True)
     bpy.context.view_layer.objects.active = path
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
     return {"bestanden": True, "pfad": path.name, "profil": section.name, "querschnitte": rings}

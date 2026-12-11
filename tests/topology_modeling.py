@@ -148,7 +148,7 @@ def main():
                         *([str(source)] if source else []), str(recipe), str(output)], check=True)
         report = json.loads((output/"findings.json").read_text(encoding="utf8"))
         assert report["bestanden"]
-        return output/"modell.blend", report["topologie"]
+        return output/"model.blend", report["topologie"]
 
     def square(name, radius, heights):
         return dict(name=name, kontur=[[-radius,-radius],[radius,-radius],[radius,radius],[-radius,radius]],

@@ -258,7 +258,7 @@ def body_poses(plan, dest):
             view.view_distance = float(np.linalg.norm(np.ptp(rest, axis=0))) * 1.3
             view.view_rotation = Vector((-.8, 1.2, -.15)).to_track_quat("-Z", "Y")
     body_name, rig_name = body.name, rig.name
-    path = str(dest / "modell.blend")
+    path = str(dest / "model.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene

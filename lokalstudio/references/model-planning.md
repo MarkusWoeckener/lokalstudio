@@ -81,7 +81,7 @@ The mask shows the named object as seen by the active camera. Repeat `--object` 
 ~~~json
 {
   "points_px": [[34,21],[31,32],[29,43]],
-  "masks": {"Ohr": "work/ohrmaske/maske.png"},
+  "masks": {"Ohr": "work/ohrmaske/mask.png"},
   "acceptance": {"min_fraction": 0.95, "masks": {"Ohr": {"p95_px": 2}}}
 }
 ~~~

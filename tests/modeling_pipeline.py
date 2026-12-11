@@ -28,12 +28,12 @@ def check_model(scripts):
         report = json.loads((model / "findings.json").read_text(encoding="utf8"))
         assert report["bestanden"] and report["uv_atlas"]["selected"], report
         assert sorted(shell["cavity"] for shell in report["orientierung"]["shells"]) == [False, True]
-        source = model / "modell.blend"
+        source = model / "model.blend"
         export = root / "export"
         run("studio.py", "asset", source, export, "--glb")
-        objects = json.loads((export / "modell.json").read_text(encoding="utf8"))["objects"]
+        objects = json.loads((export / "model.json").read_text(encoding="utf8"))["objects"]
         assert len(objects) == 1 and objects[0]["uv_layers"] == [report["uv_atlas"]["layer"]], objects
-        run("modellbau.py", "rueckimport", source, export / "modell.glb", root / "roundtrip",
+        run("modellbau.py", "rueckimport", source, export / "model.glb", root / "roundtrip",
             "--objekt", "Case")
         # Matching two equally collapsed UV sets would also pass a round trip. Inspect the
         # reloaded editable file directly to catch a lost reference mesh after save.

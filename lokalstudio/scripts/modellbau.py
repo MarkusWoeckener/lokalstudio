@@ -111,10 +111,10 @@ def main():
             dimensions = prepare(a.modellplan)
             if not any(step.get("masse") for step in dimensions["schritte"]):
                 raise ValueError("Include a measured project dimension in the model plan.")
-            dimensions.update(frame=None, szene="modell.blend", szene_sha256=digest(dest / "modell.blend"))
+            dimensions.update(frame=None, szene="model.blend", szene_sha256=digest(dest / "model.blend"))
             record = dest / "model-plan.json"
             record.write_text(json.dumps(plan_fields(dimensions, "model_plan", english=True)), encoding="utf8")
-            run_blender("modellplan_blender.py", [record], dest / "modell.blend")
+            run_blender("modellplan_blender.py", [record], dest / "model.blend")
             report["dimensions_passed"] = json.loads(record.read_text("utf8"))["dimensions_passed"]
             report["bestanden"] &= report["dimensions_passed"]
             (dest / "findings.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf8")

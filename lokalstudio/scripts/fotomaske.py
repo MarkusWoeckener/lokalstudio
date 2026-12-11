@@ -29,7 +29,7 @@ def main():
                                           szene_sha256=digest(a.szene))), encoding="utf8")
         run_blender("fotomaske_blender.py", [stage], a.szene)
         data = json.loads(recipe.read_text("utf8"))
-        png = stage / "maske.png"
+        png = stage / "mask.png"
         with Image.open(png) as im:
             hist = im.convert("L").histogram()
         data.update(maske_sha256=digest(png), vordergrund_px=sum(hist[128:]))

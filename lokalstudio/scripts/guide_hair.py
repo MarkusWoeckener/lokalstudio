@@ -246,6 +246,6 @@ def hairstyle(plan, dest):
             motion = list(tip_motion(root + path[-1] - path[0], matrices, dt))
             bake_motion(obj, motion, scene.frame_start)
         scene.frame_set(scene.frame_start)
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
     return dict(bestanden=True, guides=len(paths), strands=len(roots), density_per_cm2=density,
                 simulated=simulate, sections=[o.name for o in curves])

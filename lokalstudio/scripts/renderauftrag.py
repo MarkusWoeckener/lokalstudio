@@ -14,7 +14,7 @@ import time
 import uuid
 from PIL import Image
 from renderherkunft import sequence_report
-from studio import HERE, blender, new_path, run_blender
+from studio import HERE, blender, legacy_name, new_path, run_blender
 
 
 def sha(path):
@@ -30,12 +30,12 @@ def create(a):
         stage = Path(tmp) / "auftrag"
         stage.mkdir()
         run_blender("produktion_blender.py", ["packen", stage], a.szene)
-        (stage / "bilder").mkdir()
+        (stage / "images").mkdir()
         info = json.loads((stage / "report.json").read_text("utf8"))
         config = dict(
-            szene_sha256=sha(stage / "szene.blend"), skala=a.skala, blender=info["blender"], fps=info["fps"]
+            szene_sha256=sha(stage / "scene.blend"), skala=a.skala, blender=info["blender"], fps=info["fps"]
         )
-        with sqlite3.connect(stage / "auftrag.db") as db:
+        with sqlite3.connect(stage / "job.db") as db:
             db.execute("create table config (json text not null)")
             db.execute("insert into config values (?)", (json.dumps(config),))
             db.execute(
@@ -47,19 +47,28 @@ def create(a):
         stage.rename(job)
 
 
+def scene_file(job):
+    return legacy_name(job / "scene.blend", "szene.blend")
+
+
+def frames_dir(job):
+    """Frame folder of the job; jobs created before the English names use bilder/."""
+    return legacy_name(job / "images", "bilder")
+
+
 def framefile(job, n):
-    return job / "bilder" / f"frame-{n:06}.png"
+    return frames_dir(job) / f"frame-{n:06}.png"
 
 
 def publish_sequence(db, job, config):
     """Publish the normal Blender manifest only when every leased result is committed."""
-    manifest = job / "bilder" / "frames.json"
+    manifest = frames_dir(job) / "frames.json"
     with db:
         db.execute("begin immediate")
         if db.execute("select 1 from frames where hash is null or evidence is null limit 1").fetchone():
             return
         records = [json.loads(row[0]) for row in db.execute("select evidence from frames order by n")]
-        report = sequence_report(job / "szene.blend", records, config["fps"], config["blender"])
+        report = sequence_report(scene_file(job), records, config["fps"], config["blender"])
         with tempfile.TemporaryDirectory(dir=manifest.parent) as tmp:
             staged = Path(tmp) / manifest.name
             staged.write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -98,7 +107,7 @@ def work(db, job, config, a):
         for n in bad:
             row = db.execute("select hash from frames where n=?", (n,)).fetchone()
             if row[0] and (not framefile(job, n).is_file() or sha(framefile(job, n)) != row[0]):
-                (job / "bilder/frames.json").unlink(missing_ok=True)
+                (frames_dir(job) / "frames.json").unlink(missing_ok=True)
                 db.execute("update frames set hash=null, evidence=null, sec=null, bereit=?, wartezeit=null, renderzeit=null where n=?", (time.time(),n))
     count = 0
     while a.max is None or count < a.max:
@@ -127,7 +136,7 @@ def work(db, job, config, a):
                     "--disable-autoexec",
                     "-t",
                     "4",
-                    str(job / "szene.blend"),
+                    str(scene_file(job)),
                     "--python-exit-code",
                     "1",
                     "--python",
@@ -208,9 +217,9 @@ def main():
     if a.action == "neu":
         return create(a)
     job = a.job.resolve(strict=True)
-    db = sqlite3.connect((job / "auftrag.db").as_uri() + "?mode=rw", uri=True, timeout=45)
+    db = sqlite3.connect(legacy_name(job / "job.db", "auftrag.db").as_uri() + "?mode=rw", uri=True, timeout=45)
     config = json.loads(db.execute("select json from config").fetchone()[0])
-    if sha(job / "szene.blend") != config["szene_sha256"]:
+    if sha(scene_file(job)) != config["szene_sha256"]:
         raise ValueError("Scene checksum mismatch.")
     if a.action in ("arbeiter", "ersetzen"):
         with db:
@@ -240,7 +249,7 @@ def main():
                 "select 1 from frames where n between ? and ? and deadline>?", (a.von, a.bis, time.time())
             ).fetchone():
                 raise ValueError("Frame range is already being processed.")
-            (job / "bilder/frames.json").unlink(missing_ok=True)
+            (frames_dir(job) / "frames.json").unlink(missing_ok=True)
             db.execute(
                 "update frames set hash=null, evidence=null, sec=null, token=null,deadline=null, bereit=?, wartezeit=null, renderzeit=null where n between ? and ?",
                 (time.time(),a.von, a.bis),

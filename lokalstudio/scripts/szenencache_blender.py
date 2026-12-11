@@ -48,12 +48,12 @@ if action == "backen":
             ob.data.calc_loop_triangles()
             count += len(ob.data.loop_triangles)
         numbers[lod] = count
-    bpy.data.libraries.write(str(out / "baustein.blend"), set(cols), path_remap="ABSOLUTE", compress=True)
+    bpy.data.libraries.write(str(out / "blocks.blend"), set(cols), path_remap="ABSOLUTE", compress=True)
     report = dict(
         modus=action, gefrorener_frame=s.frame_current, objekte=[o.name for o in chosen], dreiecke=numbers
     )
 else:
-    with bpy.data.libraries.load(str(Path(extra[0]) / "baustein.blend"), link=False) as (src, dst):
+    with bpy.data.libraries.load(str(next(p for p in (Path(extra[0]) / "blocks.blend", Path(extra[0]) / "baustein.blend") if p.exists())), link=False) as (src, dst):
         dst.collections = [resolve(src.collections, lod) for lod in ("Fine", "Coarse")]
     if any(c is None for c in dst.collections):
         raise RuntimeError("Cache library incomplete")
@@ -82,4 +82,4 @@ else:
     report = dict(
         modus=action, instanzen=len(cfg.get("positionen", [[0, 0, 0]])), einstellungen=cfg["einstellungen"]
     )
-(out / "geometrie.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")
+(out / "geometry.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")

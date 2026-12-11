@@ -193,7 +193,7 @@ def profile_ledge(plan, dest):
     obj["profile_ledge_plan"] = json.dumps({k: v for k, v in plan.items() if k != "eingaben"})
     bpy.context.view_layer.update()
     result = measurements(obj, cage, plan)
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "modell.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
     passed = max(result["max_outline_error_mm"], result["max_ledge_error_mm"]) <= plan["toleranz_mm"]
     return dict(bestanden=passed, control_vertices=len(coords), **result)
 

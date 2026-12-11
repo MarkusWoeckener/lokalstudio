@@ -559,7 +559,7 @@ def compare(args):
     glb_triangles = {}
     for size in args.sizes:
         before = set(scene.objects)
-        result = bpy.ops.import_scene.gltf(filepath=str(Path(args.folder) / str(size) / "modell.glb"))
+        result = bpy.ops.import_scene.gltf(filepath=str(Path(args.folder) / str(size) / "model.glb"))
         if "FINISHED" not in result:
             raise RuntimeError(f"GLB import failed: {size}")
         meshes = [o for o in set(scene.objects) - before if o.type == "MESH"]

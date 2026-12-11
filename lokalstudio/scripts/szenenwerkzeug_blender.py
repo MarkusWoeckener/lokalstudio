@@ -191,7 +191,7 @@ def motion(cfg):
         if angles[n] < rules.get(n, {}).get("min_drehung_grad", 0):
             issue(last, n, "Rotation below the minimum")
     write(
-        "bewegung.json",
+        "motion.json",
         dict(
             bestanden=not findings,
             befunde=findings,
@@ -352,8 +352,8 @@ def mechanism(cfg):
     if not report:
         raise ValueError("Specify getriebe or schale in the plan.")
     s.frame_set(1)
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "mechanik.blend"), compress=True)
-    write("mechanik.json", report)
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "mechanism.blend"), compress=True)
+    write("mechanism.json", report)
 
 
 if mode == "himmel":
