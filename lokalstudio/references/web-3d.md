@@ -69,15 +69,3 @@ python "$skill/scripts/engine_unity.py" work/modell.fbx work/new-unity-project
 ```
 
 The tool creates a separate project with an empty package manifest. The installed editor imports the FBX in batch mode without a graphics window, creates a camera and light, saves `Assets/StudioScene.unity` and reloads the scene. `studio-result.json` records the Unity version, renderer information, triangle count and dimensions in Unity units. Check `studio-unity.log` for import and licensing diagnostics. Existing projects remain intact. If multiple versions are installed, the helper selects the highest version number it finds. Set `LOKALSTUDIO_UNITY` to select a specific editor. Unity requires a valid local activation and access to its licence service. Godot is also available as a free engine. [Unity batch mode](https://docs.unity3d.com/6000.0/Documentation/Manual/EditorCommandLineArguments.html)
-
-## Generate a Roblox model locally
-
-TODO (#125): this export covers cuboids and bounding boxes only; real mesh export is not implemented yet.
-
-```powershell
-blender --background --disable-autoexec building.blend --python-exit-code 1 --python "$skill/scripts/engine_roblox.py" -- work/building.rbxmx
-```
-
-The helper sends Blender cuboids to the free local Rojo compiler to create a native model with anchored block Parts. Choose human-readable `.rbxmx` or binary `.rbxm` output. World position, rotation, size and basic material colour are preserved. The default scale is 0.28 m per stud. Use `--metres-per-stud` if the project uses a different scale. `--selected` limits the export to selected meshes. [Roblox units](https://create.roblox.com/docs/physics/units) · [Rojo data types](https://rojo.space/docs/v7/properties/)
-
-With `--bounds`, the helper can export arbitrary meshes as explicitly named bounding boxes for collision or blockouts. By default it reports shapes that block Parts cannot represent. To transfer the actual complex surface, use the separate FBX/mesh import in Roblox Studio. The local workflow creates model files without signing in or publishing. Provide Rojo 7.7.1 through `LOKALSTUDIO_ROJO` or on PATH. The official ZIP had SHA-256 `d4dfa3493a1613a43fc87312d6dac660d7c8bf38e6a99aa5dcd0d26154ba0b82`. [Rojo release](https://github.com/rojo-rbx/rojo/releases/tag/v7.7.1) · [Roblox export requirements](https://create.roblox.com/docs/art/modeling/export-requirements)
