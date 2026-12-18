@@ -29,13 +29,18 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
+            device: auto
             archive: blender-4.5.3-linux-x64.tar.xz
             sha256: 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+          # The virtual Metal card never finishes the test render and would cost 10 minutes per attempt.
           - os: macos-15
+            device: cpu
             archive: blender-4.5.3-macos-arm64.dmg
             sha256: 73ea841053b55404bb3a71a9a22366f1f8821787fe5c899f8b55a7fff929d01b
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    env:
+      LOKALSTUDIO_DEVICE: ${{ matrix.device }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

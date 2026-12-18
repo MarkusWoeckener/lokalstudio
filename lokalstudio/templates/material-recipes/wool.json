@@ -1,0 +1,24 @@
+{
+  "name": "wool",
+  "structure": "weave",
+  "tile_size": 0.1,
+  "relief_depth": 0.0006,
+  "colors": [
+    "6C9184",
+    "5D8175",
+    "45655A"
+  ],
+  "roughness": [
+    0.88,
+    1.0
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "weave": {
+    "thread_spacing": 0.002,
+    "pattern": "twill",
+    "gap": 0.05,
+    "fuzz": 0.8,
+    "irregularity": 0.4
+  }
+}

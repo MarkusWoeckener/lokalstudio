@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 from scipy import fft, special
 
-STRUCTURES = ("wood", "weave", "stone", "metal")
+STRUCTURES = ("wood", "weave", "stone", "metal", "panel")
 MIN_SIZE, MAX_SIZE = 256, 4096
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "material-recipes"
 
@@ -32,6 +32,7 @@ COMMON = {
     "roughness": ("range", (0.0, 1.0), None),
     "metallic": ("float", (0.0, 1.0), 0.0),
     "seed": ("int", (0, 2**31 - 1), 0),
+    "emission": ("float", (0.0, 50.0), 0.0),
 }
 STRUCTURE = {
     "wood": {
@@ -63,6 +64,15 @@ STRUCTURE = {
         "brush_angle": ("float", (0.0, 180.0), 0.0),
         "mottling": ("float", (0.0, 1.0), 0.3),
     },
+    "panel": {
+        "panel_size": ("float", (0.01, 5.0), 0.5),
+        "aspect": ("float", (0.25, 4.0), 1.0),
+        "groove_width": ("float", (0.0005, 0.05), 0.006),
+        "grain": ("float", (0.0, 1.0), 0.3),
+        "glow": ("choice", ("none", "grooves", "windows"), "none"),
+        "window_fraction": ("float", (0.1, 0.9), 0.5),
+        "glow_color": ("color", None, None),
+    },
 }
 LAYERS = {
     "scratches": {
@@ -87,7 +97,7 @@ LAYERS = {
 
 
 LENGTHS = {"tile_size", "relief_depth", "ring_spacing", "pore_size", "thread_spacing", "grain_size",
-           "mottling_size", "vein_spacing", "length", "width"}
+           "mottling_size", "vein_spacing", "length", "width", "panel_size", "groove_width"}
 
 
 class RecipeError(ValueError):
@@ -390,6 +400,32 @@ def _metal(g, p):
     return height, tone, rough, None
 
 
+def _panel(g, p):
+    columns = max(1, round(g.tile / p["panel_size"]))
+    rows = max(1, round(g.tile / (p["panel_size"] * p["aspect"])))
+    fu, fv = np.mod(g.u * columns, 1.0), np.mod(g.v * rows, 1.0)
+    # Distance to the nearest joint in meters.
+    du = np.minimum(fu, 1 - fu) * g.tile / columns
+    dv = np.minimum(fv, 1 - fv) * g.tile / rows
+    half = p["groove_width"] / 2
+    groove = 1 - _smooth(half * 0.5, half * 1.3, np.minimum(du, dv))
+    grain = g.noise("grain", g.tile / 60, g.tile / 4) * p["grain"]
+    height = -0.7 * groove + 0.08 * grain
+    tone = 0.25 + 0.45 * groove + 0.08 * grain
+    rough = 0.45 + 0.35 * groove + 0.1 * grain
+    glow = None
+    if p["glow"] == "grooves":
+        glow = groove
+    elif p["glow"] == "windows":
+        inside = (1 - _smooth(0.32, 0.36, np.abs(fu - 0.5)))
+        inside = inside * (1 - _smooth(p["window_fraction"] / 2 - 0.02, p["window_fraction"] / 2 + 0.02,
+                                       np.abs(fv - 0.5)))
+        glow = inside
+        height = height - 0.2 * inside
+    g.glow = glow
+    return height, tone, rough, None
+
+
 def _scratches(g, layer):
     angles = [layer["angle"]] if layer["angle"] is not None else [15.0, 75.0, 130.0]
     lines = np.zeros((g.n, g.n), np.float32)
@@ -416,7 +452,7 @@ def generate(recipe, size, extras=None, minimum=MIN_SIZE):
     if kind == "weave":
         height, tone, rough, override = _weave(g, p, recipe["colors"])
     else:
-        height, tone, rough, override = {"wood": _wood, "stone": _stone, "metal": _metal}[kind](g, p)
+        height, tone, rough, override = {"wood": _wood, "stone": _stone, "metal": _metal, "panel": _panel}[kind](g, p)
     metal = np.full((size, size), recipe["metallic"], np.float32)
     if recipe.get("scratches") and recipe["scratches"]["amount"] > 0:
         lines = _scratches(g, recipe["scratches"])
@@ -487,12 +523,18 @@ def generate(recipe, size, extras=None, minimum=MIN_SIZE):
     if extras is not None:
         extras["tone"] = t
         extras["masks"] = masks
-    return {
+    maps = {
         "color": _srgb(color),
         "orm": np.stack((occlusion, np.clip(roughness, 0.02, 1), np.clip(metal, 0, 1)), axis=2),
         "normal": normal * 0.5 + 0.5,
         "height": (meters - low_m) / ((high_m - low_m) or 1.0),
-    }, (low_m, high_m)
+    }
+    if recipe["emission"] > 0:
+        glow = getattr(g, "glow", None)
+        glow = np.ones((size, size), np.float32) if glow is None else glow
+        tint = (p.get("glow_color") if kind == "panel" else None) or recipe["colors"][0]
+        maps["emission"] = glow[..., None] * (np.frombuffer(bytes.fromhex(tint), np.uint8) / 255.0)
+    return maps, (low_m, high_m)
 
 
 def _save(pixels, path, bits=8):
@@ -523,14 +565,20 @@ def _linear_image(srgb):
     return np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
 
 
-def write_maps(recipe, size, folder, prefix=None):
-    """Write <name>-color/-orm/-normal/-height PNGs and material.json into folder."""
+def write_maps(recipe, size, folder, prefix=None, kinds=None, describe=True, occlusion=True):
+    """Write <name>-color/-orm/-normal/-height (and -emission) PNGs and material.json into folder.
+
+    occlusion=False leaves the ORM red channel at 1, as the shared library does: its renderers read only
+    roughness and metallic, and the constant channel keeps the files smaller.
+    """
     started = time.perf_counter()
     maps, (low, high) = generate(recipe, size)
+    if not occlusion:
+        maps["orm"][..., 0] = 1.0
     seconds = time.perf_counter() - started
     prefix = prefix or recipe["name"]
     files = {}
-    for kind in ("color", "orm", "normal", "height"):
+    for kind in kinds or maps:
         files[kind] = f"{prefix}-{kind}.png"
         _save(maps[kind], folder / files[kind], 16 if kind == "height" else 8)
     description = {
@@ -538,14 +586,17 @@ def write_maps(recipe, size, folder, prefix=None):
         "tile_size_m": recipe["tile_size"],
         "resolution": size,
         "maps": files,
-        "color_space": {"color": "sRGB", "orm": "Non-Color", "normal": "Non-Color", "height": "Non-Color"},
+        "color_space": {"color": "sRGB", "orm": "Non-Color", "normal": "Non-Color", "height": "Non-Color",
+                        "emission": "sRGB"},
+        "emission": recipe["emission"],
         "orm": "red: ambient occlusion, green: roughness, blue: metallic",
         "normal_convention": "opengl",
         "height_range_m": [round(low, 7), round(high, 7)],
         "seconds": round(seconds, 2),
         "recipe": recipe,
     }
-    (folder / "material.json").write_text(json.dumps(description, indent=2) + "\n", "utf8")
+    if describe:
+        (folder / "material.json").write_text(json.dumps(description, indent=2) + "\n", "utf8")
     return description, maps
 
 

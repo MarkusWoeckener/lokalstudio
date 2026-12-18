@@ -1,0 +1,27 @@
+{
+  "name": "steel",
+  "structure": "metal",
+  "tile_size": 0.2,
+  "relief_depth": 6e-05,
+  "colors": [
+    "B5C0C7",
+    "AAB6BE",
+    "8E99A0"
+  ],
+  "roughness": [
+    0.24,
+    0.36
+  ],
+  "metallic": 0.95,
+  "seed": 1,
+  "metal": {
+    "brushing": 0.7,
+    "brush_angle": 0,
+    "mottling": 0.2
+  },
+  "scratches": {
+    "amount": 0.25,
+    "length": 0.04,
+    "width": 0.0001
+  }
+}

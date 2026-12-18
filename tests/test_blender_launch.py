@@ -77,6 +77,19 @@ class LocationsTest(unittest.TestCase):
                     os.environ.pop("LOKALSTUDIO_BLENDER", None)
                     self.assertEqual(blender_launch.blender(), str(standard.resolve()))
 
+    def test_archive_wins_over_snap_on_path(self):
+        with TemporaryDirectory() as folder:
+            snap, archive, other = (Path(folder) / name / "blender" for name in ("snap/bin", "opt", "bin"))
+            for path in (snap, archive, other):
+                path.parent.mkdir(parents=True)
+                path.touch()
+            with mock.patch.object(blender_launch, "standard_locations", side_effect=lambda *_: [archive, snap]), \
+                 mock.patch.dict(os.environ):
+                os.environ.pop("LOKALSTUDIO_BLENDER", None)
+                for found, expected in ((snap, archive), (other, other), (None, archive)):
+                    with mock.patch.object(blender_launch.shutil, "which", return_value=found and str(found)):
+                        self.assertEqual(blender_launch.blender(), str(expected.resolve()))
+
     @unittest.skipIf(sys.platform == "win32", "Creating links needs extra rights on Windows.")
     def test_snap_launcher_keeps_its_command_name(self):
         with TemporaryDirectory() as folder:

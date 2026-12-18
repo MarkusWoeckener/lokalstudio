@@ -6,9 +6,9 @@ import shutil
 import sys
 
 
-def program(name, candidates):
+def program(name, candidates, search=True):
     explicit = os.environ.get("LOKALSTUDIO_" + name.upper())
-    for candidate in ([explicit] if explicit else [shutil.which(name), *candidates]):
+    for candidate in ([explicit] if explicit else [shutil.which(name) if search else None, *candidates]):
         if candidate and Path(candidate).is_file():
             resolved = Path(candidate).resolve()
             # Snap links every command to one launcher that needs the name it was called by.
@@ -17,7 +17,12 @@ def program(name, candidates):
 
 
 def blender():
-    return program("blender", standard_locations(sys.platform, Path.home(), os.environ))
+    locations = standard_locations(sys.platform, Path.home(), os.environ)
+    found = shutil.which("blender")
+    # An unpacked archive wins over a Snap or Flatpak on PATH, which may not read project folders.
+    if found and not {"snap", "flatpak"} & set(Path(found).parts):
+        locations.insert(0, Path(found))
+    return program("blender", locations, search=False)
 
 
 def standard_locations(system, home, environment, root=Path("/")):

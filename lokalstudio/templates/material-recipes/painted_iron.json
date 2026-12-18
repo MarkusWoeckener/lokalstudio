@@ -1,0 +1,31 @@
+{
+  "name": "painted_iron",
+  "structure": "metal",
+  "tile_size": 0.3,
+  "relief_depth": 0.0002,
+  "colors": [
+    "6E7073",
+    "505356"
+  ],
+  "roughness": [
+    0.35,
+    0.5
+  ],
+  "metallic": 0.9,
+  "seed": 1,
+  "metal": {
+    "brushing": 0.1,
+    "brush_angle": 0,
+    "mottling": 0.4
+  },
+  "scratches": {
+    "amount": 0.2,
+    "length": 0.03,
+    "width": 0.0002
+  },
+  "coating": {
+    "coverage": 0.8,
+    "color": "384852",
+    "roughness": 0.34
+  }
+}

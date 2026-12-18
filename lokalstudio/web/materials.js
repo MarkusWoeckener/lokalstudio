@@ -49,9 +49,12 @@ export async function loadRecipeMaterial(folder,{metersPerUv}={}) {
     t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);
     return t;
   }
-  const [map,orm,normalMap]=await Promise.all([texture("color",true),texture("orm"),texture("normal")]);
+  const glow=spec.emission>0&&spec.maps.emission;
+  const [map,orm,normalMap,emissiveMap]=await Promise.all([texture("color",true),texture("orm"),texture("normal"),
+    glow?texture("emission",true):null]);
   const m=new T.MeshStandardMaterial({map,roughness:1,roughnessMap:orm,metalness:1,metalnessMap:orm,
-    aoMap:orm,normalMap,side:spec.recipe?.structure==="weave"?T.DoubleSide:T.FrontSide});
+    aoMap:orm,normalMap,emissive:glow?0xffffff:0,emissiveIntensity:spec.emission||0,emissiveMap,
+    side:spec.recipe?.structure==="weave"?T.DoubleSide:T.FrontSide});
   m.name="Lokalstudio · "+spec.name;m.userData.tileSizeM=spec.tile_size_m;
   return m;
 }

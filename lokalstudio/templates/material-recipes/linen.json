@@ -4,12 +4,13 @@
   "tile_size": 0.05,
   "relief_depth": 0.0003,
   "colors": [
-    "D8CDB4",
-    "B9AC90"
+    "D2BD98",
+    "C5AE88",
+    "A8916C"
   ],
   "roughness": [
-    0.7,
-    0.9
+    0.82,
+    0.95
   ],
   "metallic": 0,
   "seed": 1,

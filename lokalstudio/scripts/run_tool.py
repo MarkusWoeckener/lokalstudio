@@ -23,6 +23,7 @@ TOOLS = {
     "photo-camera": "photo_camera",
     "photo-contour": "photo_contour",
     "photo-mask": "photo_mask",
+    "photo-series": "photo_series",
     "production": "production",
     "reference-distance": "reference_distance",
     "render-estimate": "render_estimate",
