@@ -218,6 +218,8 @@ class Field:
         decides how many shells fit.
         """
         lo, hi = self.tile / max(longest, shortest), self.tile / shortest
+        if hi < 1:  # even the shortest wavelength is longer than the tile
+            return np.zeros((self.n, self.n), np.float32)
         full = min(int(math.ceil(hi * 1.3)), MAX_SIZE // 2)
         k = min(full, self.n // 2 - 1)
         a = math.radians(angle)
@@ -236,7 +238,9 @@ class Field:
         step = max(1, full // 192)
         gx = np.arange(0, full + 1, step, dtype=np.float32)[None, :]
         gy = np.arange(-full, full + 1, step, dtype=np.float32)[:, None]
-        rms = math.sqrt(4 * float(np.sum(weight(gx, gy).astype(np.float64) ** 2)) * step * step) or 1.0
+        rms = math.sqrt(4 * float(np.sum(weight(gx, gy).astype(np.float64) ** 2)) * step * step)
+        if rms < 1e-9:
+            return np.zeros((self.n, self.n), np.float32)
 
         real = np.zeros((2 * k + 1, k + 1), np.float32)
         imag = np.zeros_like(real)
@@ -390,9 +394,12 @@ def _scratches(g, layer):
     return lines
 
 
-def generate(recipe, size):
-    """Return the material maps as float arrays (color is sRGB) and the measured height range."""
-    if not MIN_SIZE <= size <= MAX_SIZE:
+def generate(recipe, size, extras=None, minimum=MIN_SIZE):
+    """Return the material maps as float arrays (color is sRGB) and the measured height range.
+
+    extras, if given, receives the tone that selects the colors and the masks of the color layers.
+    """
+    if not minimum <= size <= MAX_SIZE:
         raise RecipeError(f"size: {size} is outside the allowed range {MIN_SIZE} to {MAX_SIZE}")
     g = Field(size, recipe["tile_size"], recipe["seed"])
     kind = recipe["structure"]
@@ -424,8 +431,10 @@ def generate(recipe, size):
         index = np.minimum(position.astype(int), len(stops) - 2)
         frac = (position - index)[..., None]
         color = stops[index] * (1 - frac) + stops[index + 1] * frac
+    masks = {}
     if override is not None:
         mask, weft = override
+        masks["weft"] = mask
         color = color * (1 - mask[..., None]) + weft * (1.15 - 0.3 * t)[..., None] * mask[..., None]
     low, high = recipe["roughness"]
     roughness = low + (high - low) * np.clip(rough, 0, 1)
@@ -437,11 +446,13 @@ def generate(recipe, size):
     if "dirt" in recipe:
         dirt = np.clip(hollow * 1.5 + 0.2 * variation, 0, 1) * recipe["dirt"]["amount"]
         color = color * (1 - dirt[..., None]) + _linear(recipe["dirt"]["color"]) * 0.6 * dirt[..., None]
+        masks["dirt"] = dirt
         roughness = roughness + (0.9 - roughness) * dirt * 0.6
     if "patina" in recipe:
         layer = recipe["patina"]
         crust = np.clip(hollow * 1.8 + 0.5 * variation - (1.6 - 2.0 * layer["amount"]), 0, 1)
         crust = _smooth(0.0, 1.0, crust)
+        masks["patina"] = crust
         color = color * (1 - crust[..., None]) + _linear(layer["color"]) * crust[..., None]
         roughness = roughness * (1 - crust) + layer["roughness"] * crust
         metal = metal * (1 - crust)
@@ -450,6 +461,7 @@ def generate(recipe, size):
         layer = recipe["coating"]
         exposure = peak * 1.2 + 0.6 * g.noise("coating-wear", recipe["tile_size"] / 40, recipe["tile_size"] / 4)
         paint = _smooth(-0.15, 0.15, (2.2 * layer["coverage"] - 1.1) - exposure)
+        masks["coating"] = paint
         color = color * (1 - paint[..., None]) + _linear(layer["color"]) * paint[..., None]
         roughness = roughness * (1 - paint) + layer["roughness"] * paint
         metal = metal * (1 - paint)
@@ -463,6 +475,9 @@ def generate(recipe, size):
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     occlusion = 1 - 0.45 * np.clip(cavity * 1.5, 0, 1)
     low_m, high_m = float(meters.min()), float(meters.max())
+    if extras is not None:
+        extras["tone"] = t
+        extras["masks"] = masks
     return {
         "color": _srgb(color),
         "orm": np.stack((occlusion, np.clip(roughness, 0.02, 1), np.clip(metal, 0, 1)), axis=2),
@@ -552,6 +567,12 @@ def main():
     build.add_argument("--size", type=int, default=2048, help=f"pixels per side, {MIN_SIZE} to {MAX_SIZE}")
     build.add_argument("--seed", type=int, help="replace the recipe's seed")
     build.add_argument("--maps-only", action="store_true", help="skip the Blender material")
+    fit = commands.add_parser("fit", help="adjust a recipe to a reference photograph")
+    fit.add_argument("recipe", type=Path)
+    fit.add_argument("reference", type=Path, help="a photo of the flat surface, seen straight on")
+    fit.add_argument("output")
+    fit.add_argument("--image-width", type=float, help="meters the reference spans; fits the lengths")
+    fit.add_argument("--variants", type=int, default=300, help="recipe variants to compare (default 300)")
     a = parser.parse_args()
     if a.action == "list":
         print("\n".join(templates()))
@@ -571,6 +592,27 @@ def main():
         parser.error(str(error))
     if a.action == "check":
         print(json.dumps(recipe, indent=2))
+        return
+    if a.action == "fit":
+        import material_fit
+
+        if a.image_width is not None and not 0.001 <= a.image_width <= 100:
+            parser.error(f"--image-width: {a.image_width:g} is outside the allowed range 0.001 to 100 m")
+        if not 20 <= a.variants <= 5000:
+            parser.error(f"--variants: {a.variants} is outside the allowed range 20 to 5000")
+        dest = new_path(a.output)
+        with tempfile.TemporaryDirectory(prefix="fit-", dir=dest.parent) as tmp:
+            stage = Path(tmp) / "fit"
+            stage.mkdir()
+            fitted, report, images = material_fit.fit(recipe, a.reference.resolve(strict=True), a.image_width,
+                                                      a.variants)
+            material_fit.write(fitted, report, images, stage)
+            stage.rename(dest)
+        b, f = report["before"]["total"], report["after"]["total"]
+        print(f"{report['verdict']}: mismatch {b:.2f} -> {f:.2f} in {report['evaluations']} variants, "
+              f"{report['seconds']} s -> {dest}")
+        for reason in report["reasons"]:
+            print("  " + reason)
         return
     dest = new_path(a.output)
     with tempfile.TemporaryDirectory(prefix="recipe-", dir=dest.parent) as tmp:
