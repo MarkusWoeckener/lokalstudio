@@ -334,7 +334,9 @@ def build_material(spec_path):
     mapping = tree.nodes.new("ShaderNodeMapping")
     mapping.label = f"Tile {width * 100:.1f} x {height * 100:.1f} cm (object meters)"
     # Box projection keeps the tile at its real size without UVs; faces along X use the height scale.
-    mapping.inputs["Scale"].default_value = (1 / width, 1 / height, 1 / height)
+    # Object coordinates are in scene units; convert them to meters first.
+    meters = bpy.context.scene.unit_settings.scale_length
+    mapping.inputs["Scale"].default_value = (meters / width, meters / height, meters / height)
     tree.links.new(coords.outputs["Object"], mapping.inputs["Vector"])
     coords.location, mapping.location, shader.location = (-900, 0), (-700, 0), (250, 0)
     tree.nodes.get("Material Output").location = (550, 0)
