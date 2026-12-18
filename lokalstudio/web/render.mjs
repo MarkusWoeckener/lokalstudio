@@ -48,7 +48,7 @@ if(scene==="interior" || scene==="workshop" || scene==="plan"){
 }
 if(scene==="workshop" || scene==="plan"){
   if(layoutFile)sourceHash.update(fs.readFileSync(layoutFile));else hashFile("werkstatt.json");
-  hashFile("materials.json");for(const file of fs.readdirSync(path.join(root,"material-maps")).sort())hashFile("material-maps/"+file);
+  hashFile("materials.json");for(const file of fs.readdirSync(path.join(root,"material-maps"),{recursive:true}).sort()){const name="material-maps/"+file.replaceAll("\\","/");if(fs.statSync(path.join(root,name)).isFile())hashFile(name);}
 }
 if(scene==="interior"&&values.light!=="live")for(const file of fs.readdirSync(path.join(root,"lightmaps")).sort())hashFile("lightmaps/"+file);
 const params={optics:Object.fromEntries(opticalKeys.filter(k=>values[k]).map(k=>[k,values[k]])),model:model?hash(fs.readFileSync(model)):null,source:sourceHash.digest("hex"),shot,fps,samples,shutter,aperture,
