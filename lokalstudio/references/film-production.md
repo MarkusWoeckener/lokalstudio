@@ -30,7 +30,7 @@ Leave denoising on and keep the sample count low. Blender enables denoising in n
 | Final images | 64 |
 | Final images with fine texture, hair, glass or dim interiors | 128, then 256 if a full-size crop still looks smeared |
 
-In three test scenes (masonry arch, material samples and interior), 12 denoised samples were closer to a 4096-sample reference than 64 samples without denoising, with a fifth of the samples. Compare a full-size crop before raising the count for a whole sequence. Denoising can smooth away fine surface relief and can flicker between frames, so check three consecutive frames before a film render. Masks, measurements and comparison tools switch denoising off themselves. Leave those settings unchanged.
+Measured against a 4096-sample reference, 12 denoised samples had about half the error of 64 samples without denoising in an interior and a material scene, and the same error in the simple arch scene. Compare a full-size crop before raising the count for a whole sequence. Denoising can smooth away fine surface relief and can flicker between frames, so check three consecutive frames before a film render. Masks, measurements and comparison tools switch denoising off themselves. Leave those settings unchanged.
 
 ### Verify the source of a set of review images
 
