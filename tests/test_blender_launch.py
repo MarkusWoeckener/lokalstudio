@@ -1,7 +1,8 @@
-"""Share the processor between Blender processes."""
+"""Find Blender and share the processor between its processes."""
 import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest import mock
 
@@ -34,6 +35,56 @@ class ThreadsTest(unittest.TestCase):
         for value in ("0", "-2", "many"):
             with self.assertRaisesRegex(ValueError, "LOKALSTUDIO_THREADS"):
                 self.count(limit=value)
+
+
+class LocationsTest(unittest.TestCase):
+    def found(self, system, files, environment=None):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in files:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).touch()
+            environment = {key: str(root / value) for key, value in (environment or {}).items()}
+            paths = blender_launch.standard_locations(system, root / "home", environment, root)
+            return [path.relative_to(root).as_posix() for path in paths]
+
+    def test_windows_prefers_the_newest_version(self):
+        files = [f"Programs/Blender Foundation/Blender {v}/blender.exe" for v in ("4.5", "10.0", "5.3")]
+        self.assertEqual(self.found("win32", files, {"ProgramFiles": "Programs"}), [files[1], files[2], files[0]])
+        self.assertEqual(self.found("win32", files), [])
+
+    def test_macos_applications(self):
+        files = ["Applications/Blender.app/Contents/MacOS/Blender",
+                 "home/Applications/Blender 4.5.app/Contents/MacOS/Blender"]
+        self.assertEqual(self.found("darwin", files), files)
+
+    def test_linux_archives_before_snap_and_flatpak(self):
+        files = ["opt/blender-5.3.0-linux-x64/blender", "opt/blender-4.5.3-linux-x64/blender",
+                 "home/blender-5.2.0-linux-x64/blender", "snap/bin/blender",
+                 "var/lib/flatpak/exports/bin/org.blender.Blender"]
+        self.assertEqual(self.found("linux", files), files)
+
+    def test_environment_variable_takes_precedence(self):
+        with TemporaryDirectory() as folder:
+            chosen, standard = Path(folder) / "chosen-blender", Path(folder) / "blender"
+            chosen.touch()
+            standard.touch()
+            with mock.patch.object(blender_launch, "standard_locations", return_value=[standard]), \
+                 mock.patch.object(blender_launch.shutil, "which", return_value=None):
+                with mock.patch.dict(os.environ, LOKALSTUDIO_BLENDER=str(chosen)):
+                    self.assertEqual(blender_launch.blender(), str(chosen.resolve()))
+                with mock.patch.dict(os.environ):
+                    os.environ.pop("LOKALSTUDIO_BLENDER", None)
+                    self.assertEqual(blender_launch.blender(), str(standard.resolve()))
+
+    @unittest.skipIf(sys.platform == "win32", "Creating links needs extra rights on Windows.")
+    def test_snap_launcher_keeps_its_command_name(self):
+        with TemporaryDirectory() as folder:
+            launcher, command = Path(folder) / "snap", Path(folder) / "blender"
+            launcher.touch()
+            command.symlink_to(launcher)
+            with mock.patch.dict(os.environ, LOKALSTUDIO_BLENDER=str(command)):
+                self.assertEqual(blender_launch.blender(), str(command))
 
 
 if __name__ == "__main__":

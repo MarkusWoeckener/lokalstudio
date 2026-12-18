@@ -2,10 +2,10 @@
 
 Lokalstudio is a toolkit for local 3D production. Compare a model with a reference photograph, study a material under two lighting setups, or turn a Blender scene into a film with sound. Use it with any agent that can read local files and run commands, or run it directly with Python.
 
-## Get started on Windows
+## Get started
 
 1. Open [Releases](https://github.com/MarkusWoeckener/lokalstudio/releases?q=draft%3Afalse), choose the most recent Nightly and extract `Lokalstudio-Windows.zip`.
-2. Open the extracted folder in your agent and paste the [installation prompt](INSTALL-PROMPT.txt), or run `py -3.11 install.py` in PowerShell there. The installer verifies the files and prints the skill folder. The arch example requires Python 3.11 or newer, Pillow and Blender. [Installation guide](INSTALL.md)
+2. Open the extracted folder in your agent and paste the [installation prompt](INSTALL-PROMPT.txt), or run `py -3.11 install.py` there in PowerShell, `python3 install.py` on macOS and Linux. The ZIP is the same for all three systems. The installer verifies the files and prints the skill folder. The arch example requires Python 3.11 or newer, Pillow and Blender. [Installation guide](INSTALL.md)
 3. Open your project folder in the agent and ask it to create the example arch and render frame 1 in the background. The [first-render guide](USER-GUIDE.md) gives the full agent request, equivalent PowerShell commands and the expected 320 × 180 PNG.
 
 ## Choose a workflow

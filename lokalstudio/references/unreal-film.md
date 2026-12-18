@@ -35,7 +35,7 @@ python "$skill/scripts/unreal_render.py" `
   --log "work/Ausgaben/Runde-01/render.log"
 ```
 
-The launcher creates a separate Windows desktop for the process, leaves the active desktop in place and sets `-RenderOffscreen`. Rendering requires a working graphics interface. Reserve `-nullrhi` for commandlets that create assets. If Windows refuses to create the private desktop, the launcher exits before starting the engine.
+The launcher runs only on Windows. It creates a separate desktop for the process, leaves the active desktop in place and sets `-RenderOffscreen`. Rendering requires a working graphics interface. Reserve `-nullrhi` for commandlets that create assets. If Windows refuses to create the private desktop, the launcher exits before starting the engine.
 
 Check the actual frame count, dimensions and contents of the PNG or EXR images. For a moving shot compare its first and last frames. If frames are black, check the camera binding and the lighting. Encode the film at the sequence frame rate. If there is sound, include the corresponding local WAV in the edit.
 

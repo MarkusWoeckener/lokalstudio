@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import zipfile
 
@@ -26,6 +27,8 @@ FILES = [
 
 
 def setup(dest):
+    if sys.platform != "win32":
+        raise ValueError("The bundled image reviewer setup runs only on Windows x64.")
     if dest.exists():
         raise ValueError(f"Destination already exists: {dest}")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -64,4 +67,7 @@ def setup(dest):
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("--destination", "--ziel", dest="ziel", type=Path, default=ROOT)
-    setup(p.parse_args().ziel)
+    try:
+        setup(p.parse_args().ziel)
+    except ValueError as error:
+        p.error(str(error))

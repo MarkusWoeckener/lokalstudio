@@ -1,0 +1,83 @@
+name: Linux and macOS core commands
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/linux-macos.yml'
+      - 'install.py'
+      - 'tools/package.py'
+      - 'lokalstudio/scripts/**'
+      - 'lokalstudio/web/*'
+      - 'tests/core_commands.py'
+      - 'tests/modeling_pipeline.py'
+      - 'tests/blender_render_device.py'
+      - 'tests/test_*.py'
+      - 'tests/web-render.mjs'
+
+# A newer push to the same pull request makes the older run obsolete, so stop it.
+concurrency:
+  group: linux-macos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            archive: blender-4.5.3-linux-x64.tar.xz
+            sha256: 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+          - os: macos-14
+            archive: blender-4.5.3-macos-arm64.dmg
+            sha256: 73ea841053b55404bb3a71a9a22366f1f8821787fe5c899f8b55a7fff929d01b
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Download Blender
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/$ARCHIVE" "https://download.blender.org/release/Blender4.5/$ARCHIVE"
+          echo "$SHA256  $RUNNER_TEMP/$ARCHIVE" | shasum -a 256 -c -
+      - name: Install Blender in a standard Linux folder
+        if: runner.os == 'Linux'
+        run: |
+          sudo tar -xf "$RUNNER_TEMP/${{ matrix.archive }}" -C /opt
+          sudo apt-get update -q
+          sudo apt-get install -qy ffmpeg libegl1 libgl1 libice6 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+      - name: Install Blender in the macOS applications folder
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/blender" "$RUNNER_TEMP/${{ matrix.archive }}"
+          cp -R "$RUNNER_TEMP/blender/Blender.app" /Applications/
+          hdiutil detach "$RUNNER_TEMP/blender"
+          brew install ffmpeg
+      - name: Install the Python packages
+        run: |
+          "$(command -v python3.12 || command -v python3.11 || command -v python3)" -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/python" -m pip install Pillow numpy scipy
+      - name: Run the core commands from the release ZIP
+        run: |
+          "$RUNNER_TEMP/env/bin/python" tools/package.py --output "$RUNNER_TEMP/Lokalstudio-Windows.zip"
+          "$RUNNER_TEMP/env/bin/python" tests/core_commands.py "$RUNNER_TEMP/Lokalstudio-Windows.zip"
+      - name: Run the Python tests
+        run: |
+          "$RUNNER_TEMP/env/bin/python" -m unittest discover -s tests
+      - name: Export images from the web viewer
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web" playwright-core@1.56.0
+          if [ "$RUNNER_OS" = macOS ]; then
+            export STUDIO_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          else
+            export STUDIO_CHROMIUM="$(command -v google-chrome)"
+          fi
+          STUDIO_PLAYWRIGHT="$RUNNER_TEMP/web/node_modules/playwright-core" node --test tests/web-render.mjs
