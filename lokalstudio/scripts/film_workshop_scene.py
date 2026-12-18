@@ -10,6 +10,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
+from render_device import RenderDevice
 from scene_names import find
 
 look, dest, engine, still, *shot_file = sys.argv[sys.argv.index("--") + 1 :]
@@ -611,12 +612,14 @@ s.render.filepath = "//preview.png"
 s.render.image_settings.file_format = "PNG"
 bpy.ops.wm.save_as_mainfile(filepath=str(dest / "film.blend"), relative_remap=False, compress=True)
 s.render.filepath = str(dest / "preview.png")
-bpy.ops.render.render(write_still=True)
+device = RenderDevice()
+device.render(s)
 (dest / "scene.json").write_text(
     json.dumps(
         dict(
             look=look,
             engine=s.render.engine,
+            device=device.report,
             frame=s.frame_current,
             objects=len(s.objects),
             focus_m=s.camera.data.dof.focus_distance,

@@ -1,21 +1,26 @@
 """Portable Blender frame jobs. Each worker owns a revocable frame lease."""
 
 from cli_help import ArgumentParser
+import contextlib
 import hashlib
 import json
 import math
 import os
 from pathlib import Path
+import queue
 import sqlite3
 import statistics
 import subprocess
 import tempfile
+from threading import Thread
 import time
 import uuid
 from PIL import Image
 from render_provenance import sequence_report
 from blender_launch import blender, threads
-from studio import HERE, legacy_name, new_path, run_blender
+from studio import DEVICES, HERE, crashed, legacy_name, new_path, processor_after_crash, run_blender
+
+READY = "LOKALSTUDIO-FRAME-READY "  # Printed by render_frames.py --serve.
 
 
 def sha(path):
@@ -101,7 +106,81 @@ def inspect(db, job):
     )
 
 
+class Renderer:
+    """Keep one Blender with the loaded scene alive and ask it for one frame at a time."""
+
+    def __init__(self, scene, scale, images):
+        self.command = [blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", str(threads()),
+                        str(scene), "--python-exit-code", "1", "--python", str(HERE / "render_frames.py"),
+                        "--", "--scale", str(scale), "--serve", str(images)]
+        self.environment = dict(os.environ)
+        self.process = None
+
+    def start(self):
+        self.lines = queue.Queue()
+        self.process = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        encoding="utf-8", errors="replace", env=self.environment)
+        Thread(target=self.read, args=(self.process.stdout, self.lines), daemon=True).start()
+
+    @staticmethod
+    def read(stream, lines):
+        for line in stream:
+            lines.put(line)
+        lines.put(None)
+
+    def render(self, frame, folder, share, renew):
+        if self.process is None:
+            self.start()
+        try:
+            self.process.stdin.write(json.dumps(dict(frame=frame, folder=str(folder), threads=share)) + "\n")
+            self.process.stdin.flush()
+        except OSError:
+            pass  # Blender has ended. Its output and exit code follow below.
+        renewed = time.monotonic()
+        while True:
+            try:
+                line = self.lines.get(timeout=20)
+            except queue.Empty:
+                line = ""
+            if time.monotonic() - renewed >= 20:
+                renew()
+                renewed = time.monotonic()
+            if line is None:
+                code = self.process.wait()
+                self.process = None
+                if not crashed(code) or self.environment.get("LOKALSTUDIO_DEVICE", "").lower() == "cpu":
+                    raise RuntimeError(f"Blender failed at frame {frame}.")
+                print(f"Blender crashed at frame {frame}. Continuing on the processor.", flush=True)
+                self.environment.update(processor_after_crash(code))
+                return self.render(frame, folder, share, renew)
+            if line.startswith(READY):
+                return
+            if line.strip():
+                print(line, end="", flush=True)
+
+    def close(self, stop=False):
+        if self.process is None:
+            return
+        if stop:
+            self.process.kill()
+        with contextlib.suppress(OSError):
+            self.process.stdin.close()
+        self.process.wait()
+
+
 def work(db, job, config, a):
+    todo = inspect(db, job)["offen"]
+    renderer = Renderer(scene_file(job), config["skala"], todo if a.max is None else min(todo, a.max))
+    try:
+        claim_frames(db, job, config, a, renderer)
+    except BaseException:
+        renderer.close(stop=True)
+        raise
+    renderer.close()
+    publish_sequence(db, job, config)
+
+
+def claim_frames(db, job, config, a, renderer):
     bad = inspect(db, job)["beschaedigt"]
     with db:
         db.execute("begin immediate")
@@ -129,44 +208,17 @@ def work(db, job, config, a):
             )
             # Every live lease is one Blender process on this machine, including this one.
             active = db.execute("select count(*) from frames where deadline>?", (time.time(),)).fetchone()[0]
+
+        def renew():
+            with db:
+                if not db.execute("update frames set deadline=? where n=? and token=?",
+                                  (time.time() + 120, n, token)).rowcount:
+                    raise RuntimeError("The job was reassigned.")
+
         try:
             start = time.perf_counter()
             with tempfile.TemporaryDirectory(dir=job) as tmp:
-                cmd = [
-                    blender(),
-                    "-b",
-                    "--factory-startup",
-                    "--disable-autoexec",
-                    "-t",
-                    str(threads(active)),
-                    str(scene_file(job)),
-                    "--python-exit-code",
-                    "1",
-                    "--python",
-                    str(HERE / "render_frames.py"),
-                    "--",
-                    tmp,
-                    "--start",
-                    str(n),
-                    "--end",
-                    str(n),
-                    "--scale",
-                    str(config["skala"]),
-                ]
-                with subprocess.Popen(cmd) as proc:
-                    while True:
-                        try:
-                            if proc.wait(timeout=20):
-                                raise RuntimeError(f"Blender failed at frame {n}.")
-                            break
-                        except subprocess.TimeoutExpired:
-                            with db:
-                                if not db.execute(
-                                    "update frames set deadline=? where n=? and token=?",
-                                    (time.time() + 120, n, token),
-                                ).rowcount:
-                                    proc.terminate()
-                                    raise RuntimeError("The job was reassigned.")
+                renderer.render(n, tmp, threads(active), renew)
                 source = Path(tmp) / framefile(job, n).name
                 actual = json.loads((Path(tmp) / "frames.json").read_text("utf8"))
                 if actual["blender"] != config["blender"]:
@@ -190,7 +242,6 @@ def work(db, job, config, a):
         finally:
             with db:
                 db.execute("update frames set token=null,deadline=null where n=? and token=?", (n, token))
-    publish_sequence(db, job, config)
 
 
 def main():
@@ -210,6 +261,7 @@ def main():
         cmd.add_argument("job", type=Path)
         if k == "arbeiter":
             cmd.add_argument("--max", type=int)
+            cmd.add_argument("--device", choices=DEVICES, help="Render device (default: auto)")
             cmd.add_argument("--name", default=f"{os.getpid()}")
         if k == "ersetzen":
             cmd.add_argument("--start", "--von", dest="von", type=int, required=True)
@@ -258,6 +310,8 @@ def main():
                 (time.time(),a.von, a.bis),
             )
     elif a.action == "arbeiter":
+        if a.device:
+            os.environ["LOKALSTUDIO_DEVICE"] = a.device
         work(db, job, config, a)
     result = inspect(db, job)
     print(json.dumps(result, ensure_ascii=False))

@@ -1,9 +1,10 @@
 """Estimate render time from representative frames per shot and optionally verify the full sequence."""
 
 from cli_help import ArgumentParser
+import os
 from pathlib import Path
 import tempfile
-from studio import new_path, run_blender
+from studio import DEVICES, new_path, run_blender
 
 
 def main():
@@ -13,10 +14,13 @@ def main():
     p.add_argument("--scale", "--skala", dest="skala", type=int, default=100)
     p.add_argument("--per-shot", "--je-einstellung", dest="je_einstellung", type=int, default=3)
     p.add_argument("--samples", type=int)
+    p.add_argument("--device", choices=DEVICES, help="Render device (default: auto)")
     p.add_argument("--remeasure", "--nachmessen", dest="nachmessen", action="store_true")
     a = p.parse_args()
     if not 1 <= a.skala <= 100 or a.je_einstellung < 1 or (a.samples is not None and a.samples < 1):
         p.error("Invalid scale or sample count.")
+    if a.device:
+        os.environ["LOKALSTUDIO_DEVICE"] = a.device
     target = new_path(a.ausgabe)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         dest = Path(tmp) / "messung"

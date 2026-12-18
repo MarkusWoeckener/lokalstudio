@@ -11,6 +11,7 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
 from animation_channels_blender import clear_channels
+from render_device import RenderDevice
 from scene_names import find
 
 
@@ -49,4 +50,4 @@ bpy.ops.wm.save_as_mainfile(filepath=output + ".blend", relative_remap=False, co
 if int(preview):
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = output + ".png"
-    bpy.ops.render.render(write_still=True)
+    RenderDevice().render(scene)
