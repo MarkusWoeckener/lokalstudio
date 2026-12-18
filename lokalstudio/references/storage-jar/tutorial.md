@@ -27,7 +27,7 @@ Edit `jar.json` before building. The program revolves the section you enter and 
 Run the build into a new output folder:
 
 ~~~powershell
-& $blender --background --factory-startup --disable-autoexec --threads 3 --python-exit-code 1 --python "$skill/scripts/storage_jar.py" -- jar.json result
+& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python "$skill/scripts/storage_jar.py" -- jar.json result
 if ($LASTEXITCODE -ne 0) { throw "Jar build failed." }
 Get-Content -LiteralPath result/measurements.json -Raw
 ~~~
