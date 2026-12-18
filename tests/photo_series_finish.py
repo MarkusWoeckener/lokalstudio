@@ -22,7 +22,12 @@ from bpy_extras.object_utils import world_to_camera_view as view
 from mathutils import Vector
 bpy.context.view_layer.update()
 corner = min((v.co for v in bpy.data.objects["Photo model"].data.vertices), key=lambda c: (round(c.x, 4), round(c.y, 4), -c.z))
-rows = {o.data.name: list(view(bpy.context.scene, o, corner)) for o in bpy.data.objects if o.type == "CAMERA"}
+scene, rows = bpy.context.scene, {}
+for o in bpy.data.objects:
+    if o.type == "CAMERA":
+        seen = view(scene, o, corner)
+        assert o.data.clip_start < seen.z < o.data.clip_end, (o.name, seen.z)
+        rows[o.data.name] = list(seen)
 print("PROBE" + json.dumps(rows))
 """
 
@@ -41,6 +46,9 @@ def main():
         (scan / "photos").mkdir(parents=True)
         (scan / "mesh").mkdir()
         cameras = ring(8, (0, 25, 50))
+        for row in cameras:  # slightly non-square pixels, like some calibrated lenses
+            row["focal"] = [1500.0, 1470.0]
+            row["center"] = [810.0, 585.0]
         for row in cameras:
             Image.new("RGB", SIZE, "gray").save(scan / "photos" / row["photo"])
         # The subject, surroundings that only a crop removes, and a floating fragment.

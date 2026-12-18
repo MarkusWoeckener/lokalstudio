@@ -41,7 +41,7 @@ def ring(count, heights=(0,), sector=360):
 
 def mark(row, point):
     seen = np.array(row["rotation"]) @ (np.array(point, float) - row["position"])
-    return (seen[:2] / seen[2] * FOCAL + row["center"]).tolist()
+    return (seen[:2] / seen[2] * row["focal"] + row["center"]).tolist()
 
 
 class DetectionTest(unittest.TestCase):

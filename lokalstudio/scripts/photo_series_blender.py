@@ -117,7 +117,7 @@ def materials(obj):
             tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
 
 
-def add_cameras(scan, cameras, transform):
+def add_cameras(scan, cameras, transform, points):
     collection = bpy.data.collections.new("Photo cameras")
     bpy.context.scene.collection.children.link(collection)
     turn = transform[:3, :3] / np.cbrt(np.linalg.det(transform[:3, :3]))
@@ -128,10 +128,16 @@ def add_cameras(scan, cameras, transform):
         longest = max(width, height)
         data.sensor_fit = "HORIZONTAL" if width >= height else "VERTICAL"
         data.sensor_width = data.sensor_height = 36
-        data.lens = 36 * row["focal"][0] / longest
-        data.shift_x = (width / 2 - row["center"][0]) / longest
-        data.shift_y = (row["center"][1] - height / 2) / longest
+        # Blender has one focal length, along the longer side. The render pixel aspect carries the other.
+        focal = np.array(row["focal"])
+        main = focal[0] if width >= height else focal[1]
+        data.lens = 36 * main / longest
+        offset = (np.array(row["center"]) - [width / 2, height / 2]) * main / focal / longest
+        data.shift_x, data.shift_y = -offset[0], offset[1]
         position = transform[:3, :3] @ np.array(row["position"]) + transform[:3, 3]
+        distance = np.linalg.norm(points - position, axis=1)
+        data.clip_end = 2 * distance.max()
+        data.clip_start = max(distance.min() / 2, data.clip_end * 1e-5)
         facing = turn @ np.array(row["rotation"]).T @ np.diag([1, -1, -1])
         obj = bpy.data.objects.new("Photo " + Path(row["photo"]).stem, data)
         obj.matrix_world = Matrix(affine(facing, position).tolist())
@@ -153,6 +159,11 @@ def spread(objects, center, count=4):
         nearest[chosen] = 2
         chosen.append(int(nearest.argmin()))
     return chosen
+
+
+def pixel_aspect(scene, focal):
+    scene.render.pixel_aspect_x = max(1, focal[1] / focal[0])
+    scene.render.pixel_aspect_y = max(1, focal[0] / focal[1])
 
 
 def compare(stage, scan, obj, rows, cameras):
@@ -194,6 +205,7 @@ def compare(stage, scan, obj, rows, cameras):
             width, height = rows[index]["size"]
             factor = VIEW_SIZE / max(width, height)
             scene.render.resolution_x, scene.render.resolution_y = round(width * factor), round(height * factor)
+            pixel_aspect(scene, rows[index]["focal"])
             scene.camera = cameras[index]
             sun.matrix_world = cameras[index].matrix_world @ Matrix.Rotation(-0.9, 4, "Y") @ Matrix.Rotation(-0.6, 4, "X")
             scene.render.filepath = str(stage / "views" / f"{number}-{kind}.png")
@@ -204,6 +216,7 @@ def compare(stage, scan, obj, rows, cameras):
         tree.nodes.remove(emission)
         shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
         tree.links.new(shader.outputs[0], output.inputs["Surface"])
+    pixel_aspect(scene, rows[0]["focal"])
     scene.camera = cameras[0]
     scene.render.resolution_x, scene.render.resolution_y = rows[0]["size"]
     scene.render.filepath = "//"
@@ -240,7 +253,7 @@ def main():
     obj["scale_known"] = job["scale"] is not None
     materials(obj)
     transform = affine(turn * scale, -origin * scale)
-    cameras = add_cameras(scan, job["cameras"], transform)
+    cameras = add_cameras(scan, job["cameras"], transform, coordinates(obj.data))
     views = compare(stage, scan, obj, job["cameras"], cameras)
     blend = stage / "model.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend), compress=True)
