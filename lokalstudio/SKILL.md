@@ -57,7 +57,7 @@ For a first-render request, follow [Render your first image](references/first-re
 
 ### Materials and light
 
-- Material library, custom textures, lighting setups and HDR environments: [material studio](references/material-studio.md). For materials shared between Blender and the web, use the [shared PBR library](references/web-components.md#shared-pbr-library-for-blender-and-the-web). To turn a surface photograph into a seamless material of known size, use [photo materials](references/material-studio.md#turn-a-surface-photograph-into-a-seamless-material).
+- Material library, custom textures, lighting setups and HDR environments: [material studio](references/material-studio.md). For a material that is not in the library, [create it from a recipe](references/material-studio.md#create-a-material-from-a-recipe) with its real-world dimensions. For materials shared between Blender and the web, use the [shared PBR library](references/web-components.md#shared-pbr-library-for-blender-and-the-web). To turn a surface photograph into a seamless material of known size, use [photo materials](references/material-studio.md#turn-a-surface-photograph-into-a-seamless-material).
 - Composition of a shot: [plan the composition](references/look-and-lens.md#plan-the-composition). Compare [surface roughness and light](references/material-studio.md#compare-surface-roughness-and-light). To bake an existing world sky to EXR, see [bake a world sky](references/environments.md#bake-an-existing-blender-world-sky).
 - Atmosphere and environments: [fog, rock, water and sky](references/environments.md), and [compare light and atmosphere in Cycles and EEVEE](references/film-pipeline.md#check-light-and-atmosphere).
 

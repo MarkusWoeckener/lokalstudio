@@ -1,0 +1,25 @@
+{
+  "name": "oak",
+  "structure": "wood",
+  "tile_size": 0.4,
+  "relief_depth": 0.0004,
+  "colors": [
+    "C29A68",
+    "A27A4C",
+    "6E4E2E"
+  ],
+  "roughness": [
+    0.5,
+    0.72
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "wood": {
+    "ring_spacing": 0.004,
+    "ring_contrast": 0.6,
+    "figure": 0.5,
+    "pores": 0.6,
+    "pore_size": 0.0005,
+    "fiber": 0.5
+  }
+}

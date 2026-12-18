@@ -36,3 +36,22 @@ export async function makeMaterials(names) {
   }));
   return result;
 }
+// Loads a material folder written by `run_tool.py material-recipe build`. One texture repeat covers the
+// recipe's tile size when metersPerUv says how many meters one UV unit spans; without it, one per UV unit.
+export async function loadRecipeMaterial(folder,{metersPerUv}={}) {
+  const base=new URL(String(folder).replace(/\/?$/,"/"),globalThis.document?.baseURI??root);
+  const r=await fetch(new URL("material.json",base));
+  if(!r.ok)throw Error("material.json is missing in "+base);
+  const spec=await r.json(),loader=new T.TextureLoader(),repeat=metersPerUv?metersPerUv/spec.tile_size_m:1;
+  async function texture(kind,srgb=false){
+    const t=await loader.loadAsync(new URL(spec.maps[kind],base).href);
+    if(srgb)t.colorSpace=T.SRGBColorSpace;
+    t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);
+    return t;
+  }
+  const [map,orm,normalMap]=await Promise.all([texture("color",true),texture("orm"),texture("normal")]);
+  const m=new T.MeshStandardMaterial({map,roughness:1,roughnessMap:orm,metalness:1,metalnessMap:orm,
+    aoMap:orm,normalMap,side:spec.recipe?.structure==="weave"?T.DoubleSide:T.FrontSide});
+  m.name="Lokalstudio · "+spec.name;m.userData.tileSizeM=spec.tile_size_m;
+  return m;
+}
