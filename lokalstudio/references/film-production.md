@@ -20,6 +20,18 @@ python "$skill/scripts/studio.py" render work/arch.blend work/bilder
 
 `--scale` is a percentage of the scene’s saved resolution. `--samples` overrides Cycles sampling for this run. Omit them to use the saved quality settings. Give each command a new destination so that an interrupted run cannot be mistaken for a finished sequence. External textures or linked libraries used by your scene must be accessible locally.
 
+### Choose the sample count
+
+Leave denoising on and keep the sample count low. Blender enables denoising in new scenes, and `frames.json` records it per frame as `denoising`.
+
+| Purpose | `--samples` with denoising |
+| --- | --- |
+| Composition, camera and lighting previews | 8 to 12 |
+| Final images | 64 |
+| Final images with fine texture, hair, glass or dim interiors | 128, then 256 if a full-size crop still looks smeared |
+
+Measured against a 4096-sample reference, 12 denoised samples had about half the error of 64 samples without denoising in an interior and a material scene, and the same error in the simple arch scene. Compare a full-size crop before raising the count for a whole sequence. Denoising can smooth away fine surface relief and can flicker between frames, so check three consecutive frames before a film render. Masks, measurements and comparison tools switch denoising off themselves. Leave those settings unchanged.
+
 ### Verify the source of a set of review images
 
 For each PNG, `studio.py render` records the SHA-256 hashes of the model and image, frame number, camera and geometry objects enabled at render time in `frames.json`. For `studio.py views`, the photo camera and turntable views, this evidence is in `views.json`. Keep the individual images with their render report for reuse.

@@ -1,9 +1,16 @@
 """Create a measured, non-overlapping UV atlas on the final mesh in Blender."""
 
+import itertools
 import math
+import time
 
 import bpy
 import numpy as np
+
+
+# Island shapes Blender's packer places. Bounding boxes pack in a fraction of a second;
+# convex hulls fill the atlas slightly better but can take tens of seconds on game meshes.
+PACKING = {"fast": "AABB", "tight": "CONVEX"}
 
 
 def _coordinates(layer):
@@ -239,8 +246,14 @@ def _scale_islands(layer, geometry, density, size):
     layer.uv.foreach_set("vector", coords.ravel())
 
 
-def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None):
-    """Set an independent active atlas layer and return measured candidate decisions."""
+def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None, packing="fast"):
+    """Set an independent active atlas layer and return measured candidate decisions.
+
+    ``packing`` "fast" packs island bounding boxes and falls back to convex hulls only
+    when no bounding-box layout is valid; "tight" packs convex hulls directly.
+    """
+    if packing not in PACKING:
+        raise ValueError(f"Choose the UV packing from {', '.join(PACKING)}.")
     if size < 1 or (pixels_per_meter is not None and (
             not math.isfinite(pixels_per_meter) or pixels_per_meter <= 0)):
         raise ValueError("Specify a positive atlas size and texel density.")
@@ -263,6 +276,7 @@ def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None):
     bpy.context.scene.tool_settings.use_uv_select_sync = True
     report = dict(layer=name, size=size, required_gap_px=gap, bake_padding_px=padding,
                   target_pixels_per_meter=pixels_per_meter, candidates=[])
+    shapes = list(dict.fromkeys((PACKING[packing], PACKING["tight"])))
     best_score = math.inf
     best_coords = None
     seams = np.empty(len(mesh.edges), dtype=bool)
@@ -277,8 +291,10 @@ def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None):
                     construction, seam_uv = cuts, source
                     break
     try:
-        for method in ("minimum_stretch", "smart_project"):
-            entry = {"method": method}
+        for shape, method in itertools.product(shapes, ("minimum_stretch", "smart_project")):
+            if best_coords is not None and shape != shapes[0] and method == "minimum_stretch":
+                break  # Enter the fallback shape only when the requested one found no valid layout.
+            entry = {"method": method, "pack_shape": shape}
             report["candidates"].append(entry)
             try:
                 if method == "minimum_stretch":
@@ -296,9 +312,11 @@ def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None):
                 bpy.ops.object.mode_set(mode="OBJECT")
                 _scale_islands(mesh.uv_layers[name], geometry, pixels_per_meter, size)
                 bpy.ops.object.mode_set(mode="EDIT")
+                start = time.perf_counter()
                 bpy.ops.uv.pack_islands(udim_source="ACTIVE_UDIM", scale=pixels_per_meter is None,
                                         margin_method="FRACTION", margin=(padding+0.5)/size,
-                                        shape_method="CONVEX")
+                                        shape_method=shape)
+                entry["pack_seconds"] = round(time.perf_counter() - start, 4)
                 bpy.ops.object.mode_set(mode="OBJECT")
                 layer = mesh.uv_layers[name]
                 entry.update(measure_layout(obj, layer, size, geometry))
@@ -316,17 +334,22 @@ def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None):
                 if score < best_score:
                     best_score, best_coords = score, _coordinates(layer)
                     report["selected"] = method
+                    winner = entry
             except (RuntimeError, ValueError) as exc:
                 entry["invalid"] = str(exc)
             finally:
                 if obj.mode != "OBJECT":
                     bpy.ops.object.mode_set(mode="OBJECT")
         if best_coords is None:
-            reasons = ", ".join(e["method"] + ": " + e["invalid"] for e in report["candidates"])
+            reasons = ", ".join(f"{e['method']} ({e['pack_shape']}): {e['invalid']}" for e in report["candidates"])
             raise ValueError("No usable atlas at this resolution: " + reasons)
         layer = mesh.uv_layers[name]
         layer.uv.foreach_set("vector", best_coords.ravel())
         layer.active_render = True
+        report["packing"] = dict(
+            requested=packing, shape=winner["pack_shape"], fallback=winner["pack_shape"] != PACKING[packing],
+            seconds=round(sum(e.get("pack_seconds", 0) for e in report["candidates"]), 4),
+            occupied_fraction=winner["occupied_fraction"])
     except Exception:
         if old_coords is None:
             mesh.uv_layers.remove(mesh.uv_layers[name])

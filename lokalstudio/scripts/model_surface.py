@@ -39,7 +39,8 @@ def _discard_reference(reference):
             bpy.data.meshes.remove(data)
 
 
-def finish_model(obj, *, tolerances=None, front=None, frames=None, size=512, pixels_per_meter=None):
+def finish_model(obj, *, tolerances=None, front=None, frames=None, size=512, pixels_per_meter=None,
+                 packing="fast"):
     """Finish a generated mesh in a background modeling job and return its report."""
     if obj.data.users > 1:
         obj.data = obj.data.copy()
@@ -49,10 +50,10 @@ def finish_model(obj, *, tolerances=None, front=None, frames=None, size=512, pix
         topology = optimize_static(obj, tolerances)
     orientation = orient_faces(obj.data, front if front is not None else obj.get("front_direction"))
     return {"topologie": topology, "orientierung": orientation,
-            **finish_surface(obj, size, pixels_per_meter)}
+            **finish_surface(obj, size, pixels_per_meter, packing)}
 
 
-def finish_surface(obj, size=512, pixels_per_meter=None):
+def finish_surface(obj, size=512, pixels_per_meter=None, packing="fast"):
     """Generate the atlas after modifiers, keeping their stack and source texture UVs."""
     mesh = obj.data
     original_active = mesh.uv_layers.active
@@ -71,7 +72,8 @@ def finish_surface(obj, size=512, pixels_per_meter=None):
         bpy.context.scene.collection.objects.link(reference)
         reference.matrix_world = obj.matrix_world.copy()
         try:
-            atlas = build_atlas(reference, size=size, pixels_per_meter=pixels_per_meter, replace_layer=owned)
+            atlas = build_atlas(reference, size=size, pixels_per_meter=pixels_per_meter, replace_layer=owned,
+                                packing=packing)
             shading = validate_shading(evaluated, atlas["layer"])
         except Exception:
             bpy.data.objects.remove(reference, do_unlink=True)
@@ -117,7 +119,7 @@ def finish_surface(obj, size=512, pixels_per_meter=None):
         if previous:
             _discard_reference(previous)
     else:
-        atlas = build_atlas(obj, size=size, pixels_per_meter=pixels_per_meter, replace_layer=owned)
+        atlas = build_atlas(obj, size=size, pixels_per_meter=pixels_per_meter, replace_layer=owned, packing=packing)
         shading = validate_shading(mesh, atlas["layer"])
     # Unqualified image textures and normal maps keep sampling their original layer.
     if active_name:

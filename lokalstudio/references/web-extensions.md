@@ -31,7 +31,7 @@ node "web/render.mjs" work/entwurf 1 24 wide --scene interior --light live --lay
 python "$skill/web/bake_room.py" work/raum.json work/licht --blender blender --workers 3 --size 128 --samples 192
 ```
 
-Copy the twelve PNGs to `web/lightmaps/` in the project copy. Keep the JSON records in the working folder so the bake can resume or repair results. For separate machines, use the same inputs and a shared output folder. Run worker A with `--partition 1/2` and worker B with `--partition 2/2`. Each partition processes its own receivers and light sources. The acceptance check used three local processes and tested both partitions separately on the same machine.
+Copy the twelve PNGs to `web/lightmaps/` in the project copy. Keep the JSON records in the working folder so the bake can resume or repair results. For separate machines, use the same inputs and a shared output folder. Run worker A with `--partition 1/2` and worker B with `--partition 2/2`. Each partition processes its own receivers and light sources. The workers (`--workers`) share the processor threads of their machine. The acceptance check used three local processes and tested both partitions separately on the same machine.
 
 | Parameter | Effect |
 | --- | --- |
