@@ -78,11 +78,13 @@ def check_package(archive, project):
                    cwd=project, check=True)
     for script, args in (("blender_profile_revision.py", [sys.executable, str(skill)]),
                          ("blender_packed_material.py", [sys.executable, str(skill), str(project / "material import")]),
+                         ("blender_material_recipe.py", [sys.executable, str(skill), str(project / "recipe material")]),
                          ("blender_region_views.py", [sys.executable, str(skill)]),
                          ("blender_edge_control.py", [str(skill)]),
                          ("blender_assembly_fit.py", [str(skill)]),
                          ("blender_print_export.py", [sys.executable, str(skill), str(project / "print project")]),
                          ("blender_cloth_drape.py", [sys.executable, str(skill)]),
+                         ("blender_render_device.py", [str(skill)]),
                          ("blender_body_poses.py", [str(skill), str(project / "body poses")]),
                          ("blender_guide_hair.py", [sys.executable, str(skill)]),
                          ("blender_railing.py", [str(project / "railing/model.blend")])):

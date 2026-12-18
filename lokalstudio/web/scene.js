@@ -178,9 +178,14 @@ async function start() {
   window.renderStudioFrame = (seconds, degrees, framing, options = {}) => {
     if (lost) throw new Error("WebGL context lost.");
     const {samples=1, shutterSeconds=0, aperture=0} = options;
+    const intact = image => {
+      // The lost-context event arrives only after this function. Check before accepting a blank image.
+      if (renderer.getContext().isContextLost()) throw new Error("WebGL context lost.");
+      return image;
+    };
     if (samples === 1) {
       render(seconds, degrees, framing);
-      return canvas.toDataURL("image/png");
+      return intact(canvas.toDataURL("image/png"));
     }
     const sum = new Float32Array(copy.width * copy.height * 3);
     const image = pixels.createImageData(copy.width, copy.height);
@@ -204,7 +209,7 @@ async function start() {
       image.data[p+3] = 255;
     }
     pixels.putImageData(image,0,0);
-    return copy.toDataURL("image/png");
+    return intact(copy.toDataURL("image/png"));
   };
   updateControls();
   draw();

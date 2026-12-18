@@ -1,0 +1,25 @@
+{
+  "name": "regolith",
+  "structure": "stone",
+  "tile_size": 0.5,
+  "relief_depth": 0.002,
+  "colors": [
+    "948A80",
+    "81766C",
+    "5E554D"
+  ],
+  "roughness": [
+    0.9,
+    1.0
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "stone": {
+    "grain_size": 0.004,
+    "mottling_size": 0.3,
+    "speckles": 0.5,
+    "veins": 0,
+    "vein_spacing": 0.08,
+    "pits": 0.8
+  }
+}

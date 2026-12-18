@@ -46,7 +46,8 @@ render.film_transparent = True
 render.image_settings.file_format = "PNG"
 render.image_settings.color_mode = "RGBA"
 views = []
-proof = RenderProof()
+proof = RenderProof(images=len(cameras))
+render.use_persistent_data = True
 for index, camera in enumerate(cameras, start=1):
     scene.camera = camera
     filename = f"ansicht-{index:02d}.png"

@@ -29,7 +29,9 @@ node "$web/render.mjs" work/detail 24 24 detail --samples 8 --shutter 0.5 --aper
 
 The first example outputs two seconds of motion as 48 PNGs at 960 × 540 pixels. Use a new or empty target folder. One sample is sufficient for preview. With multiple samples, the tool averages exposures in linear RGB. `--shutter` sets exposure time as a fraction of the frame duration. `--aperture` sets lens radius in preview scene units. Multiple offset camera views sharing a focus target approximate depth of field geometrically. Process the resulting sequence with the local film-editing workflow.
 
-The exporter runs Chrome or Edge without a visible window, using software WebGL and a local `playwright-core` package. It reads page data from your `$web/` working copy and any GLB you provide. For an unchanged example, you can also run `node "$skill/web/render.mjs" work/web-images 48 24` from the project folder. On other installations, set `STUDIO_CHROMIUM` to the Chromium executable and `STUDIO_PLAYWRIGHT` to the local package directory. The interactive viewer itself only needs the browser. Each export reports load time, triangle count, draw calls, and median and 95th-percentile times for capturing and writing a PNG. These times include image compression.
+The exporter runs Chrome or Edge without a visible window, using a local `playwright-core` package. It uses the graphics card if the browser passes a short test image and software rendering otherwise. The output and `metrics.json` name the renderer and the reason. It reads page data from your `$web/` working copy and any GLB you provide. For an unchanged example, you can also run `node "$skill/web/render.mjs" work/web-images 48 24` from the project folder. On other installations, set `STUDIO_CHROMIUM` to the Chromium executable and `STUDIO_PLAYWRIGHT` to the local package directory. The interactive viewer itself only needs the browser. Each export reports load time, triangle count, draw calls, and median and 95th-percentile times for capturing and writing a PNG. These times include image compression.
+
+Use `--renderer software` when images must match pixel for pixel across machines, for example in before and after comparisons with another computer. `--renderer hardware` stops with an error if the card is not usable. `STUDIO_RENDERER` sets the same choice for `render.mjs` and `poster.mjs`. Between both renderers, antialiased edges differ slightly: up to 0.3 of 255 on average in the example scenes. A resumed sequence keeps its first renderer. `budget.mjs` always measures with software rendering so that its time limits stay comparable.
 
 ### Bake the lighting
 
@@ -40,7 +42,7 @@ blender --background --factory-startup --python-exit-code 1 --python "$skill/web
 blender --background --disable-autoexec meine-szene.blend --python-exit-code 1 --python "$skill/web/bake_light.py" -- work/wand.png --object Wand --size 512 --samples 64
 ```
 
-Replace `blender` with your local Blender executable if necessary. The receiver needs an active, non-overlapping UV map. The helper saves only the new PNG. In your web material, assign the receiver UVs to the lightmap channel. Bake again if the lighting or static geometry changes.
+Replace `blender` with your local Blender executable if necessary. The receiver needs an active, non-overlapping UV map. The helper saves only the new PNG. In your web material, assign the receiver UVs to the lightmap channel. Bake again if the lighting or static geometry changes. Light bakes use a supported graphics card from about a million pixel samples, for example 256 × 256 pixels with 16 samples.
 
 ## Import a Blender asset into Godot
 

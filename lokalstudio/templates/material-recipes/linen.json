@@ -1,0 +1,24 @@
+{
+  "name": "linen",
+  "structure": "weave",
+  "tile_size": 0.05,
+  "relief_depth": 0.0003,
+  "colors": [
+    "D2BD98",
+    "C5AE88",
+    "A8916C"
+  ],
+  "roughness": [
+    0.82,
+    0.95
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "weave": {
+    "thread_spacing": 0.0007,
+    "pattern": "plain",
+    "gap": 0.12,
+    "fuzz": 0.4,
+    "irregularity": 0.5
+  }
+}

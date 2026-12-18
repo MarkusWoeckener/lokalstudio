@@ -1,0 +1,25 @@
+{
+  "name": "window_band",
+  "structure": "panel",
+  "tile_size": 0.5,
+  "relief_depth": 0.002,
+  "colors": [
+    "ADBDC8",
+    "8A9AA5"
+  ],
+  "roughness": [
+    0.3,
+    0.42
+  ],
+  "metallic": 0.64,
+  "seed": 1,
+  "emission": 1.6,
+  "panel": {
+    "panel_size": 0.25,
+    "aspect": 0.5,
+    "groove_width": 0.008,
+    "grain": 0.2,
+    "glow": "windows",
+    "window_fraction": 0.4
+  }
+}

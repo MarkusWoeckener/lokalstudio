@@ -1,0 +1,30 @@
+{
+  "name": "bronze",
+  "structure": "metal",
+  "tile_size": 0.2,
+  "relief_depth": 0.0002,
+  "colors": [
+    "93633A",
+    "86562D",
+    "6A4222"
+  ],
+  "roughness": [
+    0.42,
+    0.6
+  ],
+  "metallic": 0.86,
+  "seed": 1,
+  "metal": {
+    "brushing": 0.2,
+    "brush_angle": 0,
+    "mottling": 0.6
+  },
+  "wear": {
+    "amount": 0.3
+  },
+  "patina": {
+    "amount": 0.35,
+    "color": "4E7A62",
+    "roughness": 0.8
+  }
+}
