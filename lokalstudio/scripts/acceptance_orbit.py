@@ -57,7 +57,7 @@ scene.render.use_border = False
 scene.render.pixel_aspect_x = scene.render.pixel_aspect_y = 1
 scene.render.image_settings.file_format = "PNG"
 scene.cycles.samples = 4
-proof = RenderProof()
+proof = RenderProof(images=count)
 views = []
 for i in range(count):
     angle = math.tau*i/count

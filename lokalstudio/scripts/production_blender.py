@@ -8,6 +8,9 @@ from statistics import median
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from render_device import RenderDevice
+
 
 def variants(args):
     scene = bpy.context.scene
@@ -22,6 +25,7 @@ def variants(args):
     scene.render.resolution_percentage = args.scale
     scene.render.image_settings.file_format = "PNG"
     scene.render.use_file_extension = True
+    device = RenderDevice(images=len(args.values))
     runs = []
     for index, value in enumerate(args.values, 1):
         if args.field == "brennweite" and 1 <= value <= 5000:
@@ -36,12 +40,12 @@ def variants(args):
         image = args.output / f"variante-{index:02d}.png"
         scene.render.filepath = str(image)
         start = time.perf_counter()
-        bpy.ops.render.render(write_still=True)
+        device.render(scene)
         runs.append({"wert": value, "datei": image.name, "sekunden": round(time.perf_counter()-start, 4),
                      "kamera": camera.name, "brennweite_mm": camera.data.lens,
                      "sensorbreite_mm": camera.data.sensor_width, "belichtung_ev": scene.view_settings.exposure,
                      "samples": scene.cycles.samples if scene.render.engine == "CYCLES" else None})
-    return {"szene": bpy.data.filepath, "blender": bpy.app.version_string, "engine": scene.render.engine,
+    return {"szene": bpy.data.filepath, "blender": bpy.app.version_string, "engine": scene.render.engine, "device": device.report,
             "bild": args.frame, "aufloesung_prozent": args.scale, "variiert": args.field, "laeufe": runs}
 
 
@@ -102,11 +106,12 @@ def benchmark(args):
     add("Motion blur off",render,"use_motion_blur",False)
     if not settings:
         raise ValueError("None of the supported settings are active in this scene.")
+    device = RenderDevice(images=2 * args.repeats * len(settings))
     def timed(filename):
         render.filepath = str(args.output/filename)
         bpy.context.view_layer.update()
         start = time.perf_counter()
-        bpy.ops.render.render(write_still=True)
+        device.render(scene)
         return time.perf_counter()-start
     warm = timed("basis.png")
     results = []
@@ -129,7 +134,7 @@ def benchmark(args):
                             prozent=median([100*d/p["basis"] for p,d in zip(pairs,diffs)]),
                             richtung="faster in every pair" if min(diffs)>0 else
                             "slower in every pair" if max(diffs)<0 else "no consistent speed difference"))
-    return dict(szene=bpy.data.filepath, engine=render.engine, blender=bpy.app.version_string,
+    return dict(szene=bpy.data.filepath, engine=render.engine, blender=bpy.app.version_string, device=device.report,
                 bild=scene.frame_current,kamera=scene.camera.name,aufwaermen_s=warm,
                 aufloesung_px=[render.resolution_x*args.scale//100,render.resolution_y*args.scale//100],
                 skala=args.scale,wiederholungen=args.repeats,inaktiv_oder_nicht_verfuegbar=skipped,

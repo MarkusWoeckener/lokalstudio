@@ -28,6 +28,8 @@ on:
       - 'tools/paket.py'
       - 'lokalstudio/scripts/studio.py'
       - 'lokalstudio/scripts/blender_launch.py'
+      - 'lokalstudio/scripts/render_*.py'
+      - 'tests/blender_render_device.py'
       - 'lokalstudio/scripts/build_arch.py'
       - 'lokalstudio/scripts/asset.py'
       - 'lokalstudio/scripts/model_builder*.py'

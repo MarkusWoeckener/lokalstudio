@@ -5,6 +5,7 @@ import bpy
 import numpy as np
 from mathutils import Quaternion, Vector
 from look import studio_rig
+from render_device import RenderDevice
 
 
 POSES = {"Standing": 1, "Seated": 2}
@@ -202,12 +203,12 @@ def render_views(scene, body, poses, dest):
     camera.ortho_scale = size
     camera.clip_start, camera.clip_end = size / 1000, size * 5
     scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
     scene.cycles.samples = 8
     scene.cycles.use_denoising = True
     scene.view_layers[0].material_override = bpy.data.materials.new("Neutral clay")
     scene.render.resolution_x = scene.render.resolution_y = 768
     scene.render.resolution_percentage = 100
+    device = RenderDevice(images=2 * len(POSES))
     for view, direction in (("front", (0, -1, 0)), ("oblique", (1, -.65, .15))):
         ray = Vector(direction).normalized()
         obj.location = center + ray * size * 2
@@ -217,7 +218,7 @@ def render_views(scene, body, poses, dest):
         for label, frame in POSES.items():
             scene.frame_set(frame)
             scene.render.filepath = str(dest / f"{label.lower()}-{view}.png")
-            bpy.ops.render.render(write_still=True)
+            device.render(scene)
 
 
 def body_poses(plan, dest):
