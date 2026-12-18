@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lokalstudio/scripts"))
 
-from game_asset import checks, measure_silhouette, read_regions  # noqa: E402
+from game_asset import checks, measure_silhouette, packing_lines, read_regions, uv_packing  # noqa: E402
 
 
 def measured(maximum):
@@ -88,6 +88,26 @@ class CheckTest(unittest.TestCase):
         failures = checks(report(budget=99, triangles=100))[1]
         self.assertEqual(len(failures), 2)
         self.assertIn("Triangle budget exceeded: 100 > 99", failures[0])
+
+
+class UvPackingReportTest(unittest.TestCase):
+    def test_report_names_method_time_and_occupied_fraction(self):
+        atlas = {"selected": "smart_project", "candidates": [],
+                 "packing": {"requested": "fast", "shape": "AABB", "fallback": False, "seconds": 0.31,
+                             "occupied_fraction": 0.22}}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "asset.json"
+            path.write_text(json.dumps({"uv_atlas": atlas}), "utf-8")
+            entry = uv_packing(path)
+        self.assertEqual(entry["shape"], "AABB")
+        lines = "\n".join(packing_lines({"uv_packing": {"512": entry}}))
+        self.assertIn("| 512 px | fast | AABB | 0.31 s | 22.0% | smart project |", lines)
+
+    def test_fallback_is_marked_and_unbaked_report_has_no_section(self):
+        entry = {"layout": "minimum_stretch", "requested": "fast", "shape": "CONVEX", "fallback": True,
+                 "seconds": 12.0, "occupied_fraction": 0.3}
+        self.assertIn("CONVEX (fallback)", "\n".join(packing_lines({"uv_packing": {"256": entry}})))
+        self.assertEqual(packing_lines({"uv_packing": {}}), [])
 
 
 if __name__ == "__main__":
