@@ -12,6 +12,8 @@ import sys
 import tempfile
 import time
 
+from blender_launch import threads
+
 TYPES = ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL")
 CACHE = Path.home() / ".cache" / "lokalstudio" / "render-device.json"
 SMALL = 1_000_000  # Pixel samples that finish on the processor before a card has loaded its kernels.
@@ -135,7 +137,7 @@ def test_type(kind):
 
     with tempfile.TemporaryDirectory(prefix="lokalstudio-card-") as folder:
         command = [bpy.app.binary_path, "--background", "--factory-startup", "--disable-autoexec",
-                   "--python-exit-code", "1", "--python", str(Path(__file__).resolve()), "--", kind, folder]
+                   "--threads", str(threads()), "--python-exit-code", "1", "--python", str(Path(__file__).resolve()), "--", kind, folder]
         try:
             done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
