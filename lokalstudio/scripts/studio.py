@@ -4,7 +4,6 @@ import hashlib
 import html
 import json
 import math
-import os
 import shutil
 import subprocess
 import sys
@@ -12,6 +11,8 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
+
+from blender_launch import blender, program, threads
 
 
 HERE = Path(__file__).resolve().parent
@@ -22,21 +23,6 @@ CUT_SOURCES_TAG = "lokalstudio_cut_sources_sha256"
 def digest(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
-
-
-def program(name, candidates):
-    explicit = os.environ.get("LOKALSTUDIO_" + name.upper())
-    for candidate in ([explicit] if explicit else [shutil.which(name), *candidates]):
-        if candidate and Path(candidate).is_file():
-            return str(Path(candidate).resolve())
-    raise ValueError(f"Cannot find {name}. Set LOKALSTUDIO_{name.upper()} to the executable path.")
-
-
-def blender():
-    folders = os.environ.get("ProgramFiles")
-    candidates = sorted((Path(folders) / "Blender Foundation").glob("Blender */blender.exe"),
-                        reverse=True) if folders else []
-    return program("blender", candidates)
 
 
 def ffmpeg():
@@ -52,7 +38,7 @@ def new_path(name):
 
 
 def run_blender(script, arguments, blend=None):
-    cmd = [blender(), "--background", "--factory-startup", "--disable-autoexec", "--threads", "4"]
+    cmd = [blender(), "--background", "--factory-startup", "--disable-autoexec", "--threads", str(threads())]
     if blend:
         cmd.append(str(Path(blend).resolve(strict=True)))
     subprocess.run([*cmd, "--python-exit-code", "1", "--python", str(HERE / script),

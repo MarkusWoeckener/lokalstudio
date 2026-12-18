@@ -45,6 +45,7 @@ for frame in range(start, end + 1):
     record["qualitaet"] = dict(
         engine=scene.render.engine, skala=scene.render.resolution_percentage,
         samples=scene.cycles.samples if scene.render.engine=="CYCLES" else None,
+        denoising=scene.cycles.use_denoising if scene.render.engine=="CYCLES" else None,
         bildgroesse=[width,height],
         farbansicht=scene.view_settings.view_transform, look=scene.view_settings.look,
         belichtung=scene.view_settings.exposure, gamma=scene.view_settings.gamma)
