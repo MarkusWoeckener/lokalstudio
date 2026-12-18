@@ -33,3 +33,10 @@ spacing stay editable in the saved Blender file.
 
 Tested in Blender 5.3 ...
 ```
+
+## Test only what the change affects
+
+Run the tests that cover the files you changed, and nothing else. Do not run the whole suite, the
+Windows ZIP acceptance run or Blender tests for code you did not touch, and do not repeat a run
+that already passed when no file changed since. Documentation-only changes need only
+`tests/test_project_guides.py`.

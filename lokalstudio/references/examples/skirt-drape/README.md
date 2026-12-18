@@ -8,9 +8,9 @@ To repeat the comparison, use [the prepared cut](cut.blend) as the input to the 
 
 ## Cut and solver settings
 
-The waist is 1.083 m above the origin. The flared cut has 64 vertices around each of 21 rings, with about 24 mm between rings along the fabric. The top 64 vertices form the Waist pin group. The simulation uses gravity of 9.81 m/s² at 24 fps, eight solver steps per frame, four collision iterations, 3 mm body and cloth collision margins and 4 mm self-collision distance.
+The waist is 1.083 m above the origin. The flared cut has 64 vertices around each of 21 rings, with about 24 mm between rings along the fabric. The top 64 vertices form the Waist pin group. The simulation uses gravity of 9.81 m/s² at 24 fps, eight solver steps per frame, four collision iterations, 3 mm body and cloth collision margins and 4 mm self-collision distance. These are the settings of the standard quality. The preview uses five steps and two collision iterations, and the final quality uses 16 steps and six collision iterations.
 
-Settling requires eight consecutive frames in which every vertex moves at most 0.5 mm per frame, within a limit of 240 frames. The pin drift tolerance is 0.1 mm. The final triangle surfaces are checked against the closed body, including crossings through face interiors. The body penetration tolerance is 1 mm.
+Settling requires eight consecutive frames in which every vertex moves at most 0.5 mm per frame, within a limit of 240 frames. The preview accepts four frames at 1 mm within 160 frames, and the final quality requires twelve frames at 0.25 mm within 360 frames. The pin drift tolerance is 0.1 mm. The final triangle surfaces are checked against the closed body, including crossings through face interiors. The body penetration tolerance is 1 mm.
 
 ## Measurements on the two saved meshes
 
