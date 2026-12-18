@@ -213,32 +213,51 @@ class Field:
     def noise(self, key, shortest, longest, slope=1.0, stretch=1.0, angle=90.0):
         """Gaussian noise with unit deviation and wavelengths from shortest to longest (meters).
 
-        stretch > 1 elongates features along angle (degrees from the u axis). The random spectrum
-        is drawn for the whole band, whatever n is; n only decides which frequencies fit.
+        stretch > 1 elongates features along angle (degrees from the u axis). Random coefficients are
+        drawn in frequency shells with their own seeds, so a shell is the same at every n; n only
+        decides how many shells fit.
         """
         lo, hi = self.tile / max(longest, shortest), self.tile / shortest
-        k = min(int(math.ceil(hi * 1.3)), MAX_SIZE // 2)
-        rng = self._rng(key)
-        shape = (2 * k + 1, k + 1)
-        real = rng.standard_normal(shape, dtype=np.float32)
-        imag = rng.standard_normal(shape, dtype=np.float32)
-        ky = np.arange(-k, k + 1, dtype=np.float32)[:, None]
-        kx = np.arange(k + 1, dtype=np.float32)[None, :]
+        full = min(int(math.ceil(hi * 1.3)), MAX_SIZE // 2)
+        k = min(full, self.n // 2 - 1)
         a = math.radians(angle)
-        along = kx * np.float32(math.cos(a)) + ky * np.float32(math.sin(a))
-        across = ky * np.float32(math.cos(a)) - kx * np.float32(math.sin(a))
-        f2 = (along * np.float32(stretch)) ** 2 + across**2
-        f2[k, 0] = 1.0
-        weight = f2 ** np.float32(-slope / 2)
-        weight *= 1 - np.exp(-((f2 / np.float32(lo * lo)) ** 2))
-        weight *= np.exp(-((f2 / np.float32(hi * hi)) ** 2))
-        weight[k, 0] = 0.0
-        coeff = (real * weight) + 1j * (imag * weight)
-        rms = math.sqrt(2 * float(np.sum(np.abs(coeff) ** 2))) or 1.0
-        cut = min(k, self.n // 2 - 1)
+        cos, sin = np.float32(math.cos(a)), np.float32(math.sin(a))
+
+        def weight(kx, ky):
+            along = kx * cos + ky * sin
+            across = ky * cos - kx * sin
+            f2 = np.maximum((along * np.float32(stretch)) ** 2 + across**2, np.float32(1e-6))
+            w = f2 ** np.float32(-slope / 2)
+            w *= 1 - np.exp(-((f2 / np.float32(lo * lo)) ** 2))
+            w *= np.exp(-((f2 / np.float32(hi * hi)) ** 2))
+            return np.where((kx == 0) & (ky == 0), np.float32(0), w)
+
+        # Expected deviation of the whole band, from a grid sampled coarsely enough to stay cheap.
+        step = max(1, full // 192)
+        gx = np.arange(0, full + 1, step, dtype=np.float32)[None, :]
+        gy = np.arange(-full, full + 1, step, dtype=np.float32)[:, None]
+        rms = math.sqrt(4 * float(np.sum(weight(gx, gy).astype(np.float64) ** 2)) * step * step) or 1.0
+
+        real = np.zeros((2 * k + 1, k + 1), np.float32)
+        imag = np.zeros_like(real)
+        low, shell = 0, 0
+        while low <= k:
+            high = 2 if shell == 0 else low * 2  # Chebyshev radius [low, high)
+            rng = self._rng(f"{key}:{shell}")
+            draw = rng.standard_normal((2, 2 * high + 1, high + 1), dtype=np.float32)
+            span = min(high - 1, k)
+            ys, xs = slice(k - span, k + span + 1), slice(0, span + 1)
+            ky = np.arange(-span, span + 1)[:, None]
+            kx = np.arange(span + 1)[None, :]
+            ring = np.maximum(np.abs(ky), kx) >= low
+            sub = (slice(high - span, high + span + 1), slice(0, span + 1))
+            real[ys, xs] = np.where(ring, draw[0][sub], real[ys, xs])
+            imag[ys, xs] = np.where(ring, draw[1][sub], imag[ys, xs])
+            low, shell = high, shell + 1
+        w = weight(np.arange(k + 1, dtype=np.float32)[None, :], np.arange(-k, k + 1, dtype=np.float32)[:, None])
         spectrum = np.zeros((self.n, self.n // 2 + 1), np.complex64)
-        rows = np.arange(-cut, cut + 1) % self.n
-        spectrum[rows, : cut + 1] = coeff[k - cut : k + cut + 1, : cut + 1]
+        rows = np.arange(-k, k + 1) % self.n
+        spectrum[rows, : k + 1] = (real * w) + 1j * (imag * w)
         out = fft.irfft2(spectrum, s=(self.n, self.n), workers=-1) * (self.n * self.n / rms)
         # Image rows run downward while v runs upward.
         return np.ascontiguousarray(out[::-1]).astype(np.float32)
@@ -266,7 +285,9 @@ class Field:
 
 def _wood(g, p):
     count = max(1, round(g.tile / p["ring_spacing"]))
-    shift = 0.07 * p["figure"] * g.noise("figure", g.tile / 5, g.tile, slope=1.5, stretch=3)
+    # Rings bend slowly along the grain and drift a little across it.
+    shift = p["figure"] * (0.05 * g.noise("figure", g.tile / 2, g.tile, slope=1.5, stretch=1.5, angle=0)
+                           + 0.025 * g.noise("drift", g.tile / 3, g.tile, slope=1.5, stretch=2))
     shift += 0.25 / count * g.noise("wiggle", p["ring_spacing"] * 3, g.tile / 4, stretch=4)
     phase = count * (g.u + shift)
     late = g.periodic(phase, lambda t: _smooth(0.45, 0.88, t) * (1 - _smooth(0.9, 1.0, t)))

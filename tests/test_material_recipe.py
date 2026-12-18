@@ -107,7 +107,7 @@ class RecipeMapsTest(unittest.TestCase):
         maps, _ = recipes.generate(recipe, 1024)
         profile = maps["color"].mean(axis=(0, 2))
         spectrum = np.abs(np.fft.rfft(profile - profile.mean()))
-        rings = int(np.argmax(spectrum))
+        rings = 10 + int(np.argmax(spectrum[10:]))  # skip the broad colour variation
         self.assertAlmostEqual(rings, round(recipe["tile_size"] / recipe["wood"]["ring_spacing"]), delta=2)
 
     def test_command_writes_maps_without_blender(self):
