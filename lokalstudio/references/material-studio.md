@@ -78,6 +78,24 @@ python "$skill/scripts/look.py" apply work/table.blend work/table-walnut.blend -
 
 Or append the material from `material.blend` (**File → Append → Material**) and set the scale of its *Tiles per UV unit* mapping node. It exports to glTF without changes. In a three.js page, `await loadRecipeMaterial("walnut/", {metersPerUv: 1})` from `web/materials.js` returns the matching `MeshStandardMaterial`.
 
+### Fit a recipe to a reference photograph
+
+Instead of judging each attempt in a render, let the skill adjust the recipe to a photograph of the surface:
+
+```powershell
+python "$skill/scripts/run_tool.py" material-recipe fit work/walnut.json refs/walnut-board.jpg work/walnut-fit --image-width 0.3
+python "$skill/scripts/run_tool.py" material-recipe build work/walnut-fit/recipe.json work/walnut-material
+```
+
+Use a photo of a flat part of the surface, seen straight on under even light, without the object's outline. The command compares the color distribution and the size, direction and sparsity of the structure on the same physical window, so it tries about 300 variants in 5 to 15 seconds without rendering. `--image-width` gives the width the photo spans in meters and lets the fit change the lengths, such as the ring or thread spacing. Without it, the recipe's lengths stay and the fit estimates the width instead.
+
+The output folder holds `recipe.json` (the adjusted recipe), `report.md` and `report.json`, and `comparison.png` (reference, recipe before, fitted recipe). Read the report in this order:
+
+1. **Result.** *match*, *approximate* or *no match*. *No match* names what still differs, for example a regular pattern of tiles, cobbles or tread plate that the structure cannot produce, and a better recipe would need another structure or hand modeling. Do not present such a result as a match.
+2. **Mismatch before and after**, in total and for color, size, direction and pattern.
+3. **Turn the material** if the report gives an angle: the reference's structure runs in another direction than the recipe's, so rotate the texture on the object.
+4. **Not determined by the image.** A single photo under unknown light does not show roughness, metallic or relief depth, and the seed only places features. The report also names fitted parameters that barely change the mismatch. Take these values from the project's sources, or compare renders under the [raking light rig](#compare-lighting).
+
 ### Write a recipe
 
 ```json
