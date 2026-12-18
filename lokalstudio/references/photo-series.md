@@ -24,7 +24,7 @@ python "$skill/scripts/run_tool.py" photo-series finish work/scan-sized work/sca
 | Linux | COLMAP with OpenMVS | Same commands, not tested. |
 | macOS | COLMAP with OpenMVS | Same commands, not tested. |
 
-RealityScan is found through its Windows installation entry. COLMAP and OpenMVS are found on PATH and in their usual folders. For a portable copy, set `LOKALSTUDIO_REALITYSCAN`, `LOKALSTUDIO_COLMAP` or `LOKALSTUDIO_OPENMVS` to the program or its folder. Choose a route with `--software realityscan` or `--software colmap`. If one route leaves photos unplaced, try the other: in a real series of 10 photos of a stone relief, RealityScan placed 8 and COLMAP all 10.
+RealityScan is found through its Windows installation entry. COLMAP and OpenMVS are found on PATH and in their usual folders. For a portable copy, set `LOKALSTUDIO_REALITYSCAN`, `LOKALSTUDIO_COLMAP` or `LOKALSTUDIO_OPENMVS` to the program or its folder. RealityScan and the comparison renders use a supported graphics card. COLMAP uses one only in a build with CUDA, which `colmap help` shows in its first line. Choose a route with `--software realityscan` or `--software colmap`. If one route leaves photos unplaced, try the other: in a real series of 10 photos of a stone relief, RealityScan placed 8 and COLMAP all 10.
 
 ## Photos and coverage
 

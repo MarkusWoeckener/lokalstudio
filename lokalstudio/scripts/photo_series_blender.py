@@ -11,6 +11,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from render_device import RenderDevice
+
 NAME = "Photo model"
 VIEW_SIZE = 900
 # Keep separate parts of a subject and drop the fragments that float around a reconstruction.
@@ -156,7 +159,6 @@ def compare(stage, scan, obj, rows, cameras):
     """Render the textured model without added light, then its bare surface under a side light."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
     scene.cycles.use_denoising = False
     scene.view_settings.view_transform = "Standard"
     scene.render.image_settings.file_format = "PNG"
@@ -184,6 +186,7 @@ def compare(stage, scan, obj, rows, cameras):
             tree.links.new(emission.outputs[0], output.inputs["Surface"])
             glow.append((tree, emission, output))
     chosen = spread(cameras, coordinates(obj.data).mean(axis=0))
+    device = RenderDevice(images=2 * len(chosen))
     for kind, samples, override in (("textured", 4, None), ("plain", 16, plain)):
         bpy.context.view_layer.material_override = override
         scene.cycles.samples = samples
@@ -194,7 +197,7 @@ def compare(stage, scan, obj, rows, cameras):
             scene.camera = cameras[index]
             sun.matrix_world = cameras[index].matrix_world @ Matrix.Rotation(-0.9, 4, "Y") @ Matrix.Rotation(-0.6, 4, "X")
             scene.render.filepath = str(stage / "views" / f"{number}-{kind}.png")
-            bpy.ops.render.render(write_still=True)
+            device.render(scene)
     bpy.context.view_layer.material_override = None
     bpy.data.materials.remove(plain)
     for tree, emission, output in glow:
