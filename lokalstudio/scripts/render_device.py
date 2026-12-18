@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # Blender does not add it for --python.
 from blender_launch import threads
 
 TYPES = ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL")
@@ -147,7 +148,8 @@ def test_type(kind):
     for line in done.stdout.splitlines():
         if line.startswith(MARK):
             return json.loads(line[len(MARK):])
-    return dict(cards=[], error=f"The test render ended with code {done.returncode}.")
+    cause = next((line for line in reversed(done.stdout.splitlines()) if "Error" in line), "")
+    return dict(cards=[], error=f"The test render ended with code {done.returncode}. {cause}".strip())
 
 
 def examine(cards):

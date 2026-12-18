@@ -99,3 +99,5 @@ with TemporaryDirectory() as folder:
         device.render(scene)
         assert Path(scene.render.filepath).is_file()
         print("Real device:", device.report)
+        # A card may fail, but the test script itself must run.
+        assert "ended with code 1" not in device.report["reason"], device.report
