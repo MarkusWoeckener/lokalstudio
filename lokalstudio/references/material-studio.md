@@ -48,6 +48,15 @@ python "$skill/scripts/look.py" apply work/arch.blend work/stein-orm.blend --obj
 
 Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` for −Y maps with either packing. `--tiling` sets repeats per UV unit. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.
 
+## Compare material variants on one sheet
+
+```powershell
+python "$skill/scripts/material_sheet.py" render work/vase.blend work/vase-materials --object "Vase*" --materials bronze painted_iron --vary wear=0.2,0.5,0.8
+python "$skill/scripts/material_sheet.py" apply work/vase-materials/sheet.json E work/vase.blend work/vase-chosen.blend
+```
+
+One Blender run renders every variant with the scene's camera, lights and exposure and writes `sheet.png` with a label under each tile, plus `sheet.json`, which maps each label to its settings. Without a scene camera it adds a three-quarter view. `--rig` and `--exposure` set the same studio light or exposure for all tiles. Give variants as `--materials` (one tile each), `--material` with `--vary wear=…` or `--vary tiling=…`, repeatable `--variant "worn:material=bronze,wear=0.9"` or a JSON list with `--variants`. A variant takes the `look.py apply` settings `material`, `wear`, `albedo`, `roughness_map`, `metal_map`, `orm_map`, `normal_map`, `normal_convention` and `tiling`. `--size` (default 360 px) and `--samples` (default 16, denoised) keep previews quick. `apply` assigns the chosen tile to a copy of the project with `look.py apply`; `--with-light` also copies the sheet's rig and exposure.
+
 ## Compare lighting
 
 ```powershell

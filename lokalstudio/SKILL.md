@@ -57,7 +57,7 @@ For a first-render request, follow [Render your first image](references/first-re
 
 ### Materials and light
 
-- Material library, custom textures, lighting setups and HDR environments: [material studio](references/material-studio.md). For materials shared between Blender and the web, use the [shared PBR library](references/web-components.md#shared-pbr-library-for-blender-and-the-web).
+- Material library, custom textures, lighting setups and HDR environments: [material studio](references/material-studio.md). For materials shared between Blender and the web, use the [shared PBR library](references/web-components.md#shared-pbr-library-for-blender-and-the-web). To choose between several materials or settings, [render them on one labelled sheet](references/material-studio.md#compare-material-variants-on-one-sheet) and apply the chosen tile by its label.
 - Composition of a shot: [plan the composition](references/look-and-lens.md#plan-the-composition). Compare [surface roughness and light](references/material-studio.md#compare-surface-roughness-and-light). To bake an existing world sky to EXR, see [bake a world sky](references/environments.md#bake-an-existing-blender-world-sky).
 - Atmosphere and environments: [fog, rock, water and sky](references/environments.md), and [compare light and atmosphere in Cycles and EEVEE](references/film-pipeline.md#check-light-and-atmosphere).
 
