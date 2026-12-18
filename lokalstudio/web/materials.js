@@ -13,7 +13,10 @@ export async function materialCatalog() {
   }).catch(e=>{palette=null;throw e;});
   return palette;
 }
-export async function makeMaterials(names) {
+// Recipe materials load the small WebP set in material-maps/web by default. Pass {fullMaps:true}, or open
+// the viewer with ?maps=full, to load the full-size PNGs that Blender uses.
+const fullByDefault=new URLSearchParams(globalThis.location?.search??"").get("maps")==="full";
+export async function makeMaterials(names,{fullMaps=fullByDefault}={}) {
   const {specs,aliases}=await materialCatalog(),loader=new T.TextureLoader();
   const result={};
   await Promise.all([...new Set(names)].map(async requested=>{
@@ -21,7 +24,8 @@ export async function makeMaterials(names) {
     if(!name)throw Error("Unknown material: "+requested);
     const s=specs[name];
     async function texture(kind,srgb=false){
-      const t=await loader.loadAsync(new URL("material-maps/"+name+"-"+kind+".png",root).href);
+      const file=s.recipe&&!fullMaps?"web/"+name+"-"+kind+".webp":name+"-"+kind+".png";
+      const t=await loader.loadAsync(new URL("material-maps/"+file,root).href);
       if(srgb)t.colorSpace=T.SRGBColorSpace;
       t.wrapS=t.wrapT=T.RepeatWrapping;
       return t;

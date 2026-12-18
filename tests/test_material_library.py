@@ -33,15 +33,19 @@ class MaterialLibraryTest(unittest.TestCase):
             self.assertLessEqual(set(spec), FIELDS, name)
 
     def test_files_use_the_english_identifiers_without_duplicates(self):
-        maps = {p.name for p in MAPS.iterdir()}
+        maps = {p.name for p in MAPS.iterdir() if p.is_file()}
+        web_maps = {p.name for p in (MAPS / "web").iterdir()}
         assets = {p.name for p in ASSETS.iterdir()}
-        expected_maps, expected_assets = set(), set()
+        expected_maps, expected_web, expected_assets = set(), set(), set()
         for name, spec in self.palette.items():
             suffixes = ["color", "normal", "orm"] + (["emission"] if spec.get("emission") else [])
             expected_maps |= {f"{name}-{suffix}.png" for suffix in suffixes}
+            if spec.get("recipe"):
+                expected_web |= {f"{name}-{suffix}.webp" for suffix in suffixes}
             if spec.get("blender_asset"):
                 expected_assets.add(name + ".blend")
         self.assertEqual(maps, expected_maps)
+        self.assertEqual(web_maps, expected_web)
         self.assertEqual(assets, expected_assets)
 
 
@@ -70,6 +74,8 @@ class RecipeLibraryTest(unittest.TestCase):
                 for kind in ("color", "orm", "normal"):
                     with Image.open(MAPS / f"{name}-{kind}.png") as image:
                         self.assertGreaterEqual(min(image.size), 1024)
+                    with Image.open(MAPS / "web" / f"{name}-{kind}.webp") as image:
+                        self.assertEqual(image.size, (256, 256))
 
     def test_shipped_maps_match_their_recipes(self):
         import tempfile
@@ -80,7 +86,10 @@ class RecipeLibraryTest(unittest.TestCase):
         subset = {name: self.palette[name] for name in ("oak", "glowing_seam")}
         with tempfile.TemporaryDirectory() as tmp:
             generate(subset, Path(tmp))
-            for path in sorted(Path(tmp).iterdir()):
-                with self.subTest(map=path.name), Image.open(path) as fresh, Image.open(MAPS / path.name) as shipped:
+            written = sorted(p.relative_to(tmp) for p in Path(tmp).rglob("*") if p.is_file())
+            self.assertEqual(len(written), 2 * (3 + 4))
+            for path in written:
+                with self.subTest(map=str(path)), Image.open(Path(tmp, path)) as fresh, \
+                        Image.open(MAPS / path) as shipped:
                     difference = np.abs(np.asarray(fresh, float) - np.asarray(shipped, float)).mean()
                     self.assertLess(difference, 1.0)

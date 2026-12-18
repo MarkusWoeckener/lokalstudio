@@ -192,3 +192,23 @@ test("Both offline viewers validate model resources and place the same GLB for t
     await browser.close();
   }
 });
+
+test("The workshop scene loads the small web maps unless full maps are requested", async () => {
+  const browser = await studioBrowser();
+  try {
+    for (const [query, ending, limit] of [["", ".webp", 2], ["&maps=full", ".png", Infinity]]) {
+      const {page, bytes} = await studioPage(browser);
+      const maps = [];
+      page.on("request", request => request.url().includes("/material-maps/") && maps.push(request.url()));
+      await page.goto(origin + "/index.html?scene=workshop" + query);
+      await waitForScene(page, 60000);
+      assert.ok(maps.length > 0);
+      assert.ok(maps.every(url => url.endsWith(ending)), maps.join("\n"));
+      assert.equal(maps.some(url => url.includes("/material-maps/web/")), ending === ".webp");
+      assert.ok(bytes() / 1e6 < limit, `${bytes()} bytes`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
