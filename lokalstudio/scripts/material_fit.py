@@ -112,7 +112,8 @@ def features(srgb):
     for sigma in (1.0, 2.5, 6.0):
         band = ndimage.gaussian_filter(norm, sigma, mode="wrap") - ndimage.gaussian_filter(norm, 2 * sigma, mode="wrap")
         z = (band - band.mean()) / (band.std() + 1e-9)
-        sparsity.append(math.log(float(np.mean(z**4))))
+        # A uniform image has no band-pass contrast at all; keep its kurtosis finite.
+        sparsity.append(math.log(max(float(np.mean(z**4)), 1e-3)))
     return {"quantiles": quantiles, "size": by_size, "angle": by_angle, "coherence": coherence,
             "direction": direction, "peak": peak, "contrast": float(np.std(lab[..., 0])),
             "sparsity": np.array(sparsity)}
@@ -124,6 +125,8 @@ def regularity(srgb):
     lum = lum - lum.mean()
     window = _frequencies()[5]
     acf = np.fft.fftshift(np.real(np.fft.ifft2(np.abs(np.fft.fft2(lum * window)) ** 2)))
+    if acf.max() <= 1e-12:  # a uniform image does not repeat
+        return 0.0
     base = np.fft.fftshift(np.real(np.fft.ifft2(np.abs(np.fft.fft2(window)) ** 2)))
     acf, base = acf / acf.max(), base / base.max()
     n = acf.shape[0]
@@ -166,13 +169,33 @@ def view(recipe, width, extras=None, size=ANALYSIS):
         n = max(64, int(round(size * tile / width)))
         side = int(round(width / tile * n))
     maps, _ = recipes.generate(recipe, n, extras, minimum=64)
-    color = maps["color"]
-    reps = int(math.ceil(side / n))
-    tiled = np.tile(color, (reps, reps, 1)) if reps > 1 else color
-    image = Image.fromarray(np.uint8(np.rint(np.clip(tiled[:side, :side], 0, 1) * 255)))
-    if side != size:
+    tiled = _repeat(maps["color"], n, side, 2 * size)
+    image = Image.fromarray(np.uint8(np.rint(np.clip(tiled, 0, 1) * 255)))
+    if tiled.shape[0] != size:
         image = image.resize((size, size), Image.BOX)
     return np.asarray(image, np.float64) / 255.0, n, side
+
+
+def _repeat(field, n, side, limit):
+    """`field` (n pixels per tile) repeated over `side` pixels, sampled at most `limit` pixels wide.
+
+    A small tile on a wide window would need side x side pixels; above `limit` the repeat is sampled
+    at `limit` pixels instead, box-filtered with up to 4 x 4 samples per pixel, so memory stays bounded.
+    """
+    if side <= limit:
+        reps = int(math.ceil(side / n))
+        tiled = np.tile(field, (reps, reps) + (1,) * (field.ndim - 2)) if reps > 1 else field
+        return tiled[:side, :side]
+    step = side / limit
+    sub = min(4, int(math.ceil(step)))
+    total = np.zeros((limit, limit) + field.shape[2:], np.float64)
+    for a in range(sub):
+        rows = np.floor((np.arange(limit) + (a + 0.5) / sub) * step).astype(np.int64) % n
+        picked = field[rows]
+        for b in range(sub):
+            cols = np.floor((np.arange(limit) + (b + 0.5) / sub) * step).astype(np.int64) % n
+            total += picked[:, cols]
+    return total / (sub * sub)
 
 
 def _parameters(recipe, fit_lengths):
@@ -263,10 +286,9 @@ def _fit_colors(recipe, reference, width, rounds=3):
 
 
 def _crop(field, recipe, width, n, side):
-    reps = int(math.ceil(side / n))
-    tiled = np.tile(field, (reps, reps)) if reps > 1 else field
-    image = Image.fromarray(np.float32(tiled[:side, :side]), mode="F")
-    if side != ANALYSIS:
+    tiled = _repeat(field, n, side, 2 * ANALYSIS)
+    image = Image.fromarray(np.float32(tiled), mode="F")
+    if tiled.shape[0] != ANALYSIS:
         image = image.resize((ANALYSIS, ANALYSIS), Image.BOX)
     return np.asarray(image, np.float64)
 
@@ -277,16 +299,19 @@ def _hex(linear):
 
 
 def _rotate(image, degrees):
-    """Rotate a square reference and keep the central square that stays filled."""
+    """Rotate a square reference and keep the central square that stays filled.
+
+    Returns the image and the share of the original width that it still shows.
+    """
     degrees = degrees % 180
     turns = round(degrees / 90)
     if abs(degrees - 90 * turns) < 8:
-        return image.rotate(90 * turns, expand=True) if turns % 2 else image
+        return (image.rotate(90 * turns, expand=True) if turns % 2 else image), 1.0
     rotated = image.rotate(degrees, resample=Image.BICUBIC)
     side = image.size[0]
     inner = int(side / (abs(math.cos(math.radians(degrees))) + abs(math.sin(math.radians(degrees)))))
     offset = (side - inner) // 2
-    return rotated.crop((offset, offset, offset + inner, offset + inner))
+    return rotated.crop((offset, offset, offset + inner, offset + inner)), inner / side
 
 
 def _evaluate(recipe, width, target):
@@ -300,7 +325,11 @@ def fit(recipe, reference_path, image_width=None, budget=300, seed=0):
     recipe = recipes.validate(copy.deepcopy(recipe))
     original = copy.deepcopy(recipe)
     with Image.open(reference_path) as opened:
+        full = opened.size[0]
         photo = _square(opened.convert("RGB"))
+    # --image-width is the width of the whole photograph; the square crop shows less of it.
+    if image_width is not None:
+        image_width = image_width * photo.size[0] / full
     kind = recipe["structure"]
     rng = np.random.default_rng(seed)
     evaluations = 0
@@ -328,7 +357,11 @@ def fit(recipe, reference_path, image_width=None, budget=300, seed=0):
         if rotation > 90:
             rotation -= 180
         if abs(rotation) >= 3:
-            photo = _rotate(photo, rotation)
+            photo, kept = _rotate(photo, rotation)
+            if kept != 1.0:
+                width *= kept
+                own_features = features(view(recipe, width)[0])
+                evaluations += 1
             reference = _array(photo)
             ref_features = features(reference)
         else:
@@ -482,7 +515,7 @@ def markdown(report, recipe_name):
         lines.append(f"| {key} | {report['before'][key]:.3f} | {report['after'][key]:.3f} |")
     lines += ["", f"Improvement: {report['improvement']}x in {report['evaluations']} variants, {report['seconds']} s.",
               f"Compared window: {report['image_width_m']:g} m "
-              + ("(given)." if report["image_width_given"] else "(estimated from the recipe's sizes).")]
+              + ("(from the given image width, after cropping)." if report["image_width_given"] else "(estimated from the recipe's sizes).")]
     if report["rotate_material_deg"]:
         lines.append(f"Turn the material by {report['rotate_material_deg']:+g}° on the object (for example in its UV "
                      "mapping) to match the direction of the reference.")

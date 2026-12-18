@@ -334,6 +334,12 @@ def _weave(g, p, colors):
             up = (i // 2 + j // 2) % 2 == 0
         return np.where(up, 1.0, -1.0).astype(np.float32)
 
+    # When a pixel spans a good part of one thread, point samples would land on
+    # threads or gaps by chance and alias. Fade the profiles towards their
+    # average over a thread period instead (band-limiting the weave).
+    footprint = count / g.n
+    smooth = float(np.clip((footprint - 0.25) / 0.5, 0, 1))
+
     def thread(across, along, own, other_sign):
         index = np.floor(across).astype(np.int64) % count
         width = (1 - p["gap"]) * 0.5 * thick[own][index]
@@ -345,6 +351,9 @@ def _weave(g, p, colors):
         a = other_sign(index, j0)
         b = other_sign(index, j0 + 1)
         lift = a + (b - a) * (1 - np.cos(np.pi * t)) / 2
+        if smooth:
+            profile = (1 - smooth) * profile + smooth * (np.pi / 2) * width
+            lift = (1 - smooth) * lift
         return profile * (0.55 + 0.45 * lift), profile, shade[own][index]
 
     warp, warp_profile, warp_shade = thread(u, v, 0, lambda i, j: over(i, j))
@@ -445,7 +454,7 @@ def generate(recipe, size, extras=None, minimum=MIN_SIZE):
     else:
         height, tone, rough, override = {"wood": _wood, "stone": _stone, "metal": _metal, "panel": _panel}[kind](g, p)
     metal = np.full((size, size), recipe["metallic"], np.float32)
-    if "scratches" in recipe:
+    if recipe.get("scratches") and recipe["scratches"]["amount"] > 0:
         lines = _scratches(g, recipe["scratches"])
         height = height - 0.5 * lines
         tone = tone - 0.15 * lines
