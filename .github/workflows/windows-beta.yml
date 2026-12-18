@@ -11,6 +11,7 @@ on:
       - 'tests/blender_edge_control.py'
       - 'tests/blender_dented_backrest.py'
       - 'tests/blender_packed_material.py'
+      - 'tests/blender_material_recipe.py'
       - 'tests/reflection_sweep.py'
       - 'tests/blender_assembly_fit.py'
       - 'tests/blender_print_export.py'
@@ -78,7 +79,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           py -3.11 -m venv "$env:RUNNER_TEMP/beta-env"
-          & "$env:RUNNER_TEMP/beta-env/Scripts/python.exe" -m pip install Pillow playwright
+          & "$env:RUNNER_TEMP/beta-env/Scripts/python.exe" -m pip install Pillow playwright numpy scipy
           $archive = "$env:RUNNER_TEMP/blender.zip"
           curl.exe --fail --location --retry 3 --output $archive https://download.blender.org/release/Blender4.5/blender-4.5.3-windows-x64.zip
           if ((Get-FileHash $archive).Hash -ne '6b657c8bdd3a7b65b07b9e1ae17eb4be7dd4aa23121da7f3d3354fc2551330a7') { throw 'Blender checksum mismatch' }

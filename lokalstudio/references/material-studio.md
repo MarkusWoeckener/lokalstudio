@@ -48,6 +48,74 @@ python "$skill/scripts/look.py" apply work/arch.blend work/stein-orm.blend --obj
 
 Tangent-space normals default to OpenGL (+Y). Use `--normal-convention directx` for −Y maps with either packing. `--tiling` sets repeats per UV unit. Match the UV unwrap to the photograph’s physical scale. Shadows already present in a photograph may appear doubled under another light.
 
+## Create a material from a recipe
+
+When no catalog material fits, describe the surface in a short recipe and let the skill generate it. One height structure drives color, relief, roughness and cavity shading, so the maps agree with each other. The command needs NumPy and SciPy (`python -m pip install numpy scipy`); Blender is only needed for the `.blend` file.
+
+```powershell
+python "$skill/scripts/run_tool.py" material-recipe list
+python "$skill/scripts/run_tool.py" material-recipe new oak work/walnut.json
+python "$skill/scripts/run_tool.py" material-recipe check work/walnut.json
+python "$skill/scripts/run_tool.py" material-recipe build work/walnut.json work/walnut --size 2048
+```
+
+`list` names the starter recipes: `oak` (wood), `linen` (weave), `granite` (stone) and `worn_brass` (metal with scratches, wear and patina). `new` copies one to edit. `check` prints the recipe with every default filled in. An invalid value names its field and allowed range, for example `wood.ring_spacing: 0.2 is outside the allowed range 0.0005 to 0.05 m`. `build` writes a new folder with:
+
+- `NAME-color.png` (sRGB), `NAME-orm.png` (red ambient occlusion, green roughness, blue metallic), `NAME-normal.png` (OpenGL, +Y) and a 16-bit `NAME-height.png`. All maps tile.
+- `material.json`: the tile size in meters, the height range in meters, the map names and the full recipe.
+- `material.blend`: the material, marked as an asset with packed maps, on a plane of one tile. Skip it with `--maps-only`.
+- `preview.png`: 2 × 2 tiles under a raking light. Check the pattern and the tile edges here before you render.
+
+The same recipe and seed give the same maps. `--seed` gives a variant. Every size from 256 to 4096 pixels shows the same pattern; larger sizes add fine detail. A 2048-pixel map takes one to two seconds, so try a recipe at `--size 512` first.
+
+### Use the material
+
+One texture repeat covers one tile in the material's UV space. If your UVs are in meters, repeat the tile `1 / tile_size` times per UV unit: the build prints this number. Apply the maps to named objects with the [PBR texture workflow](#use-surface-photographs-and-pbr-textures):
+
+```powershell
+python "$skill/scripts/look.py" apply work/table.blend work/table-walnut.blend --object "Top*" --albedo work/walnut/walnut-color.png --orm-map work/walnut/walnut-orm.png --normal-map work/walnut/walnut-normal.png --tiling 2.5
+```
+
+Or append the material from `material.blend` (**File → Append → Material**) and set the scale of its *Tiles per UV unit* mapping node. It exports to glTF without changes. In a three.js page, `await loadRecipeMaterial("walnut/", {metersPerUv: 1})` from `web/materials.js` returns the matching `MeshStandardMaterial`.
+
+### Write a recipe
+
+```json
+{
+  "name": "denim",
+  "structure": "weave",
+  "tile_size": 0.05,
+  "relief_depth": 0.0003,
+  "colors": ["2F4A6E", "1D2F4A"],
+  "roughness": [0.75, 0.95],
+  "weave": {"thread_spacing": 0.0006, "pattern": "twill", "weft_color": "D9D4C7"},
+  "wear": {"amount": 0.3}
+}
+```
+
+1. Choose the structure closest to the surface: `wood` (growth rings, fibers, pores), `weave` (threads), `stone` (mineral grains, mottling, veins, pits) or `metal` (brushing, mottling).
+2. Take the dimensions from the project's sources and give them in meters: ring spacing, thread spacing, grain size. Choose a tile size that holds several of the largest features; one tile repeats across the surface.
+3. Give one to four `colors` from light to dark, sampled from a reference under neutral light, and the `roughness` as `[low, high]`. Darker structure (latewood, mica, gaps between threads) takes the darker colors and the higher roughness.
+4. Add surface layers if the object shows them: `scratches`, `wear` (polished high points), `dirt` (in cavities), `patina` (crusts in cavities, non-metallic) and `coating` (paint that wears off the high points).
+5. Build at 512 pixels, compare `preview.png` with the reference, adjust and build the final size.
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `name` | lowercase letters, digits, `-`, `_` | required |
+| `structure` | `wood`, `weave`, `stone`, `metal` | required |
+| `tile_size` | 0.01 to 10 m | required |
+| `relief_depth` | 0 to 0.02 m, the height of the structure | 0.0005 |
+| `colors` | 1 to 4 hex colors, light to dark | required |
+| `roughness` | 0 to 1, a number or `[low, high]` | required |
+| `metallic`, `seed` | 0 to 1; whole number | 0; 0 |
+| `wood` | `ring_spacing` 0.0005–0.05 m, `ring_contrast`, `figure`, `pores`, `fiber` 0–1, `pore_size` 0.0001–0.005 m | 0.004, 0.6, 0.4, 0.4, 0.5, 0.0006 |
+| `weave` | `thread_spacing` 0.0002–0.02 m, `pattern` `plain`/`twill`/`basket`, `weft_color`, `gap` 0–0.6, `fuzz`, `irregularity` 0–1 | 0.001, plain, none, 0.12, 0.3, 0.3 |
+| `stone` | `grain_size` 0.0001–0.02 m, `mottling_size` 0.005–5 m, `speckles`, `veins`, `pits` 0–1, `vein_spacing` 0.005–2 m | 0.001, 0.1, 0.4, 0, 0.2, 0.08 |
+| `metal` | `brushing`, `mottling` 0–1, `brush_angle` 0–180° | 0.5, 0.3, 0 |
+| `scratches` | `amount` 0–1, `length` 0.001–1 m, `width` 0.00005–0.002 m, `angle` 0–180° (omit for mixed directions) | 0.3, 0.03, 0.0002 |
+| `wear`, `dirt`, `patina` | `amount` 0–1; `dirt.color`; `patina.color`, `patina.roughness` | 0.3; 3A3128; 4E7A62, 0.8 |
+| `coating` | `color` (required), `coverage`, `roughness` 0–1 | 0.85, 0.45 |
+
 ## Compare lighting
 
 ```powershell
