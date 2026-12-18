@@ -54,6 +54,11 @@ on:
       - 'lokalstudio/scripts/render_provenance.py'
       - 'lokalstudio/web/**'
 
+# A newer push to the same pull request makes the older run obsolete, so stop it.
+concurrency:
+  group: windows-zip-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
