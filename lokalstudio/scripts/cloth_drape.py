@@ -1,6 +1,7 @@
 """Drape the evaluated garment at the project's current pose in a metre-scale solver scene."""
 
 import math
+import time
 from collections import defaultdict
 
 import bpy
@@ -9,6 +10,15 @@ from mathutils import Vector
 
 from assembly_fit import intrusion_check
 from mesh_distance import coords, surface, world_triangles
+
+
+# Solver steps per frame, collision iterations and the settling rule for each quality.
+# Standard keeps the settings the command used before qualities existed.
+QUALITIES = {
+    "preview": dict(steps=5, collision=2, still_mm=1.0, still_frames=4, max_frames=160),
+    "standard": dict(steps=8, collision=4, still_mm=0.5, still_frames=8, max_frames=240),
+    "final": dict(steps=16, collision=6, still_mm=0.25, still_frames=12, max_frames=360),
+}
 
 
 def proxy(scene, name, points, faces):
@@ -20,7 +30,7 @@ def proxy(scene, name, points, faces):
     return obj
 
 
-def settle(scene, cloth, collider, pins_by_weight, stiffness):
+def settle(scene, cloth, collider, pins_by_weight, stiffness, preset):
     collider.modifiers.new("Body contact", "COLLISION")
     collider.collision.thickness_outer = 0.003
     group = cloth.vertex_groups.new(name="Pins")
@@ -28,17 +38,17 @@ def settle(scene, cloth, collider, pins_by_weight, stiffness):
         group.add(indices, weight, "REPLACE")
     mod = cloth.modifiers.new("Fabric", "CLOTH")
     mod.settings.vertex_group_mass = group.name
-    mod.settings.quality = 8
+    mod.settings.quality = preset["steps"]
     mod.settings.bending_model = "ANGULAR"
     mod.settings.bending_stiffness = stiffness
     mod.settings.air_damping = 3
-    mod.collision_settings.collision_quality = 4
+    mod.collision_settings.collision_quality = preset["collision"]
     mod.collision_settings.distance_min = 0.003
     mod.collision_settings.use_self_collision = True
     mod.collision_settings.self_distance_min = 0.004
     scene.render.fps = 24
     scene.gravity = (0, 0, -9.81)
-    scene.frame_end = mod.point_cache.frame_end = 240
+    scene.frame_end = mod.point_cache.frame_end = preset["max_frames"]
     graph = bpy.context.evaluated_depsgraph_get()
     quiet_frames = 0
     previous = None
@@ -49,11 +59,11 @@ def settle(scene, cloth, collider, pins_by_weight, stiffness):
             raise ValueError("The cloth solver produced invalid positions. Check the cut and initial fit.")
         if previous is not None:
             motion = float(np.linalg.norm(current - previous, axis=1).max())
-            quiet_frames = quiet_frames + 1 if motion <= 0.0005 else 0
-            if quiet_frames >= 8:
+            quiet_frames = quiet_frames + 1 if motion <= preset["still_mm"] / 1000 else 0
+            if quiet_frames >= preset["still_frames"]:
                 break
         previous = current
-    return current, frame, quiet_frames >= 8, motion
+    return current, frame, quiet_frames >= preset["still_frames"], motion
 
 
 def collision_body(body, graph, scale):
@@ -63,7 +73,21 @@ def collision_body(body, graph, scale):
     return points, faces, surface(evaluated, points, closed=True, tris=faces)
 
 
+def edge_stretch(rest, settled, polygons):
+    """Largest relative lengthening of a cut edge, in percent of its rest length."""
+    edges = {tuple(sorted((poly[i], poly[i - 1]))) for poly in polygons for i in range(len(poly))}
+    pairs = np.array(sorted(edges))
+    before = np.linalg.norm(rest[pairs[:, 0]] - rest[pairs[:, 1]], axis=1)
+    after = np.linalg.norm(settled[pairs[:, 0]] - settled[pairs[:, 1]], axis=1)
+    used = before > 0
+    return float((after[used] / before[used] - 1).max()) * 100
+
+
 def drape(plan, dest):
+    started = time.perf_counter()
+    quality = plan.get("quality", "standard")
+    if quality not in QUALITIES:
+        raise ValueError("Use quality preview, standard or final.")
     scene = bpy.context.scene
     view_layer = bpy.context.view_layer
     if bpy.context.mode != "OBJECT":
@@ -102,7 +126,9 @@ def drape(plan, dest):
     collider = proxy(solver, "Collider", body_points, body_faces)
     cloth = proxy(solver, "Cut", start, polygons)
     bpy.context.window.scene = solver
-    settled, frames, quiet, motion = settle(solver, cloth, collider, pins_by_weight, stiffness)
+    solve_started = time.perf_counter()
+    settled, frames, quiet, motion = settle(solver, cloth, collider, pins_by_weight, stiffness, QUALITIES[quality])
+    solve_seconds = time.perf_counter() - solve_started
     bpy.context.window.scene = scene
     bpy.context.window.view_layer = view_layer
     bpy.data.scenes.remove(solver)
@@ -129,8 +155,14 @@ def drape(plan, dest):
         [[Vector(final[i]) for i in tri] for tri in faces], body_tree,
         [[Vector(body_points[i]) for i in tri] for tri in body_faces], cloth_tree.overlap(body_tree), 0.001)
     drift_mm = float(np.linalg.norm(final[anchors] - start[anchors], axis=1).max()) * 1000 if anchors else None
+    gap_mm = min(body_tree.find_nearest(point)[3] for point in final.tolist()) * 1000
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "model.blend"), compress=True)
-    return dict(bestanden=quiet and clear and (drift_mm is None or drift_mm <= 0.1), settled=quiet, frames=frames,
+    checks = quiet and clear and (drift_mm is None or drift_mm <= 0.1)
+    # A preview only guides the next cut; the finished garment needs a standard or final run.
+    return dict(bestanden=checks and quality != "preview", quality=quality, preview=quality == "preview",
+                checks_passed=checks, seconds=round(time.perf_counter() - started, 2),
+                simulation_seconds=round(solve_seconds, 2), settled=quiet, frames=frames,
                 vertices=len(start), pins=sum(map(len, pins_by_weight.values())), full_weight_pins=len(anchors),
                 bending_stiffness=stiffness, last_step_mm=motion * 1000, max_pin_drift_mm=drift_mm,
+                max_stretch_percent=edge_stretch(start, final, polygons), min_body_gap_mm=gap_mm,
                 observed_penetration_mm=depth * 1000, penetration_within_1mm=clear)
