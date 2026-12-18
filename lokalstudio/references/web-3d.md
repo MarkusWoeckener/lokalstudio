@@ -42,7 +42,7 @@ blender --background --factory-startup --python-exit-code 1 --python "$skill/web
 blender --background --disable-autoexec meine-szene.blend --python-exit-code 1 --python "$skill/web/bake_light.py" -- work/wand.png --object Wand --size 512 --samples 64
 ```
 
-Replace `blender` with your local Blender executable if necessary. The receiver needs an active, non-overlapping UV map. The helper saves only the new PNG. In your web material, assign the receiver UVs to the lightmap channel. Bake again if the lighting or static geometry changes.
+Replace `blender` with your local Blender executable if necessary. The receiver needs an active, non-overlapping UV map. The helper saves only the new PNG. In your web material, assign the receiver UVs to the lightmap channel. Bake again if the lighting or static geometry changes. Light bakes use a supported graphics card from about a million pixel samples, for example 256 × 256 pixels with 16 samples.
 
 ## Import a Blender asset into Godot
 

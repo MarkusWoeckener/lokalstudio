@@ -3,6 +3,9 @@ from pathlib import Path
 from statistics import mean
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from render_device import RenderDevice
+
 d, scale, trials, samples, check = sys.argv[-5:]
 out = Path(d)
 s = bpy.context.scene
@@ -20,11 +23,16 @@ starts = sorted(
 )
 
 
+# The forecast covers the whole film, so decide the device for all of its frames.
+device = RenderDevice(images=s.frame_end - s.frame_start + 1)
+s.render.use_persistent_data = True
+
+
 def render(n):
     t = time.perf_counter()
     s.frame_set(n)
     s.render.filepath = str(out / "sample.png")
-    bpy.ops.render.render(write_still=True)
+    device.render(s)
     return time.perf_counter() - t
 
 
@@ -46,6 +54,7 @@ for start, end in zip(starts, [*starts[1:], s.frame_end + 1]):
 report = dict(
     frames=s.frame_end - s.frame_start + 1,
     engine=s.render.engine,
+    device=device.report,
     skala=int(scale),
     aufwaermen_s=warm,
     prognose_s=prediction,

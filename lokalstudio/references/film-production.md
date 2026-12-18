@@ -20,6 +20,12 @@ python "$skill/scripts/studio.py" render work/arch.blend work/bilder
 
 `--scale` is a percentage of the scene’s saved resolution. `--samples` overrides Cycles sampling for this run. Omit them to use the saved quality settings. Give each command a new destination so that an interrupted run cannot be mistaken for a finished sequence. External textures or linked libraries used by your scene must be accessible locally.
 
+### Graphics card or processor
+
+Cycles jobs use a graphics card automatically when Blender supports it and it saves time. Before the first use, a small test image checks the card. This takes about 15 seconds, or several minutes if the driver compiles its kernels. The result is stored in `~/.cache/lokalstudio/render-device.json` until the card, the driver or the Blender version changes. Small jobs, unsupported cards and failed tests use the processor. If the card fails during a job, for example for lack of memory, the job continues on the processor.
+
+`frames.json` lists every device and the reason for its choice under `devices`. Use `--device cpu` for images that must match an earlier processor render exactly, and `--device gpu` to use the card for small jobs too. For commands without this option, set `LOKALSTUDIO_DEVICE` to `cpu` or `gpu`. If Blender itself crashes in such a command, repeat it with `cpu`. EEVEE chooses its own device.
+
 ### Choose the sample count
 
 Leave denoising on and keep the sample count low. Blender enables denoising in new scenes, and `frames.json` records it per frame as `denoising`.

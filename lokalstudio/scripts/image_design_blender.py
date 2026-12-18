@@ -11,6 +11,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from animation_channels_blender import clear_channels
+from render_device import RenderDevice
 from scene_names import find
 
 
@@ -176,5 +177,5 @@ s.render.image_settings.file_format = "PNG"
 s.render.filepath = "//preview.png"
 bpy.ops.wm.save_as_mainfile(filepath=str(dest / "draft.blend"), compress=True, relative_remap=False)
 s.render.filepath = str(dest / "preview.png")
-bpy.ops.render.render(write_still=True)
+RenderDevice().render(s)
 file.write_text(json.dumps(config, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")

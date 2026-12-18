@@ -4,12 +4,14 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from render_device import RenderDevice
 from scene_names import matches
 
 dest, depth, frame, scale, *pats = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(dest)
 depth = float(depth)
 s = bpy.context.scene
+device = RenderDevice(images=2)
 s.frame_set(int(frame))
 cam = s.camera
 if not cam or cam.data.type != "PERSP":
@@ -30,7 +32,7 @@ s.render.image_settings.file_format = "OPEN_EXR"
 s.render.image_settings.color_mode = "RGBA"
 s.render.film_transparent = True
 s.render.filepath = str(out / "volumen.exr")
-bpy.ops.render.render(write_still=True)
+device.render(s)
 img = bpy.data.images.load(s.render.filepath)
 img.pack()
 for o, v in old.items():
@@ -69,7 +71,7 @@ s.render.image_settings.file_format = "PNG"
 s.render.filepath = "//preview.png"
 bpy.ops.wm.save_as_mainfile(filepath=str(out / "set.blend"), compress=True)
 s.render.filepath = str(out / "preview.png")
-bpy.ops.render.render(write_still=True)
+device.render(s)
 (out / "map.json").write_text(
     json.dumps(
         dict(
@@ -78,6 +80,7 @@ bpy.ops.render.render(write_still=True)
             bild=int(frame),
             ersetzt=sorted(o.name for o in selected),
             aufloesung=list(img.size),
+            device=device.report,
         )
     ),
     encoding="utf8",

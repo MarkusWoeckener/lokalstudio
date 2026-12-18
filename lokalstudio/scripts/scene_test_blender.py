@@ -4,12 +4,14 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_fields import plan_fields
+from render_device import RenderDevice
 from scene_names import matches
 
 p, out = map(Path, sys.argv[-2:])
 cfg = plan_fields(json.loads(p.read_text("utf-8-sig")), 'lighting')
 s = bpy.context.scene
 report = []
+device = RenderDevice(images=len(cfg.get("varianten", [])) + 1)
 original = {o.name: o.hide_render for o in s.objects}
 ee = s.eevee
 base_vol = ee.volumetric_samples
@@ -48,7 +50,7 @@ def draw(name, disabled, settings):
     ee.volumetric_end = settings.get("volumen_bis_m", base_range[1])
     s.render.filepath = str(out / (name + ".png"))
     start = time.perf_counter()
-    bpy.ops.render.render(write_still=True)
+    device.render(s)
     report.append(
         dict(
             name=name,
@@ -56,6 +58,7 @@ def draw(name, disabled, settings):
             aus=sorted(disabled),
             sekunden=round(time.perf_counter() - start, 4),
             engine=s.render.engine,
+            device=device.report if s.render.engine == "CYCLES" else None,
             bild=s.frame_current,
         )
     )

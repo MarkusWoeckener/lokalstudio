@@ -4,6 +4,12 @@ from pathlib import Path
 import sys
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+try:
+    from render_device import RenderDevice
+except ImportError:  # A project copy of web/ has no scripts folder beside it.
+    RenderDevice = None
+
 
 def demo_receiver():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -51,7 +57,14 @@ def bake(obj, output, size, samples, passes, denoise=False):
         texture = material.node_tree.nodes.new("ShaderNodeTexImage")
         texture.image = image
         material.node_tree.nodes.active = texture
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, margin=2)
+
+    def operation():
+        return bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, margin=2)
+
+    if RenderDevice:
+        RenderDevice().run(scene, operation, size * size * samples)
+    else:
+        operation()
     if denoise:
         import numpy as np
         pixels=np.empty(size*size*4,dtype=np.float32)

@@ -17,6 +17,7 @@ TOOLS = {
     "image-review": "image_review",
     "material-atlas": "material_atlas",
     "material-families": "material_families",
+    "material-recipe": "material_recipe",
     "model-builder": "model_builder",
     "model-plan": "model_plan",
     "photo-camera": "photo_camera",

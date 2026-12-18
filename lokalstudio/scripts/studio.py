@@ -4,6 +4,7 @@ import hashlib
 import html
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from blender_launch import blender, program, threads
 
 
 HERE = Path(__file__).resolve().parent
+DEVICES = ("auto", "cpu", "gpu")
 CUT_REPORT_SCHEMA = "lokalstudio.cut.v1"
 CUT_SOURCES_TAG = "lokalstudio_cut_sources_sha256"
 
@@ -41,8 +43,24 @@ def run_blender(script, arguments, blend=None):
     cmd = [blender(), "--background", "--factory-startup", "--disable-autoexec", "--threads", str(threads())]
     if blend:
         cmd.append(str(Path(blend).resolve(strict=True)))
-    subprocess.run([*cmd, "--python-exit-code", "1", "--python", str(HERE / script),
-                    "--", *map(str, arguments)], check=True)
+    try:
+        subprocess.run([*cmd, "--python-exit-code", "1", "--python", str(HERE / script),
+                        "--", *map(str, arguments)], check=True)
+    except subprocess.CalledProcessError as error:
+        if crashed(error.returncode) and os.environ.get("LOKALSTUDIO_DEVICE", "").lower() != "cpu":
+            print("Blender crashed. If it was rendering on a graphics card, repeat the command with "
+                  "LOKALSTUDIO_DEVICE=cpu.", file=sys.stderr)
+        raise
+
+
+def crashed(code):
+    """Blender ends with 1 for a script error and 2 for invalid arguments."""
+    return code not in (0, 1, 2)
+
+
+def processor_after_crash(code):
+    """Environment for repeating a crashed render. A graphics driver can end Blender without an error."""
+    return dict(LOKALSTUDIO_DEVICE="cpu", LOKALSTUDIO_DEVICE_REASON=f"Blender crashed with code {code}.")
 
 
 def render(args):
@@ -55,7 +73,15 @@ def render(args):
             value = getattr(args, name)
             if value is not None:
                 opts.extend(["--" + name, value])
-        run_blender("render_frames.py", [staged, *opts], args.blend)
+        try:
+            run_blender("render_frames.py", [staged, *opts], args.blend)
+        except subprocess.CalledProcessError as error:
+            if not crashed(error.returncode) or os.environ.get("LOKALSTUDIO_DEVICE", "").lower() == "cpu":
+                raise
+            os.environ.update(processor_after_crash(error.returncode))
+            shutil.rmtree(staged)
+            staged.mkdir()
+            run_blender("render_frames.py", [staged, *opts], args.blend)
         staged.rename(dest)
 
 
@@ -303,12 +329,14 @@ def main():
     frames.add_argument("--end", type=int)
     frames.add_argument("--scale", type=int, help="Resolution as a percentage")
     frames.add_argument("--samples", type=int, help="Cycles samples per pixel")
+    frames.add_argument("--device", choices=DEVICES, help="Render device (default: auto)")
     views = sub.add_parser("views", help="Render a still from named scene cameras, optionally for a single collection")
     views.add_argument("blend")
     views.add_argument("output")
     views.add_argument("--camera", action="append", required=True, help="Exact camera name (repeatable)")
     views.add_argument("--collection", help="Collection including its subcollections")
     views.add_argument("--scale", type=int, choices=range(1, 101), metavar="1–100", default=100)
+    views.add_argument("--device", choices=DEVICES, help="Render device (default: auto)")
     asset = sub.add_parser("asset", help="Measure and check a model, optionally exporting a GLB and four views")
     asset.add_argument("blend")
     asset.add_argument("output")
@@ -333,6 +361,8 @@ def main():
     cut.add_argument("plan")
     cut.add_argument("output")
     args = parser.parse_args()
+    if getattr(args, "device", None):
+        os.environ["LOKALSTUDIO_DEVICE"] = args.device
     if args.command == "example":
         run_blender("build_arch.py", [new_path(args.output), "--roughness", args.roughness, "--mist", args.mist])
     elif args.command == "render":

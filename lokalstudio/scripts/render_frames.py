@@ -1,4 +1,4 @@
-"""Run inside a headless Blender process started by studio.py."""
+"""Run inside a headless Blender process started by studio.py or render_job.py."""
 import argparse
 import json
 import struct
@@ -10,13 +10,16 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from render_provenance import RenderProof, sequence_report
 
+READY = "LOKALSTUDIO-FRAME-READY "
 
 parser = argparse.ArgumentParser()
-parser.add_argument("output", type=Path)
+parser.add_argument("output", type=Path, nargs="?")
 parser.add_argument("--start", type=int)
 parser.add_argument("--end", type=int)
 parser.add_argument("--scale", type=int)
 parser.add_argument("--samples", type=int)
+parser.add_argument("--serve", type=int, metavar="FRAMES",
+                    help="Keep the scene loaded and read one JSON frame request per input line")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 scene = bpy.context.scene
 start = scene.frame_start if args.start is None else args.start
@@ -31,11 +34,14 @@ if args.samples is not None:
     scene.cycles.samples = args.samples
 scene.render.image_settings.file_format = "PNG"
 scene.render.use_file_extension = True
-evidence=[]
-proof = RenderProof()
-for frame in range(start, end + 1):
+# Keep unchanged geometry and textures in memory between frames.
+scene.render.use_persistent_data = True
+proof = RenderProof(images=args.serve or end - start + 1)
+
+
+def render(frame, folder):
     scene.frame_set(frame)
-    scene.render.filepath = str(args.output / f"frame-{frame:06}.png")
+    scene.render.filepath = str(folder / f"frame-{frame:06}.png")
     record = proof.still(scene)
     with Path(scene.render.filepath).open("rb") as image:
         header = image.read(24)
@@ -49,7 +55,21 @@ for frame in range(start, end + 1):
         bildgroesse=[width,height],
         farbansicht=scene.view_settings.view_transform, look=scene.view_settings.look,
         belichtung=scene.view_settings.exposure, gamma=scene.view_settings.gamma)
-    evidence.append(record)
-manifest = sequence_report(proof.source["source"], evidence, scene.render.fps / scene.render.fps_base,
-                           bpy.app.version_string)
-(args.output / "frames.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return record
+
+
+def write_report(folder, evidence):
+    manifest = sequence_report(proof.source["source"], evidence, scene.render.fps / scene.render.fps_base,
+                               bpy.app.version_string)
+    (folder / "frames.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
+if args.serve:
+    for line in sys.stdin:
+        request = json.loads(line)
+        folder = Path(request["folder"])
+        scene.render.threads_mode, scene.render.threads = "FIXED", request["threads"]
+        write_report(folder, [render(request["frame"], folder)])
+        print(f"\n{READY}{request['frame']}", flush=True)
+else:
+    write_report(args.output, [render(frame, args.output) for frame in range(start, end + 1)])
