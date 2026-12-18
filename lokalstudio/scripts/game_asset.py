@@ -245,8 +245,9 @@ def markdown(report, rows, failures):
             for image in row["images"] if image["subject"] == "no normal map"]
     lines += ["", "Difference to source: mean RGB difference (0–255) per view, in the order of the views below. "
               "The same mesh without its normal map differs by " + ", ".join(str(d) for d in flat)
-              + "; a smaller figure with the map shows how much relief the bake restores.",
-              "", "## Same-camera comparison", "",
+              + "; a smaller figure with the map shows how much relief the bake restores."]
+    lines += packing_lines(report)
+    lines += ["", "## Same-camera comparison", "",
               "Columns: source, each texture size, and the game mesh without its normal map. Rows: "
               + ", ".join(row["view"] for row in report["views"]) + ".", "",
               "![Source and game asset under the same cameras and light](comparison.png)", ""]
@@ -283,6 +284,27 @@ def regeneration_lines(report):
     return lines
 
 
+def uv_packing(asset_file):
+    """Packing mode, island shape, time and occupied atlas fraction from a bake report."""
+    atlas = json.loads(asset_file.read_text("utf-8"))["uv_atlas"]
+    return {"layout": atlas["selected"], **atlas["packing"]}
+
+
+def packing_lines(report):
+    packing = report.get("uv_packing")
+    if not packing:
+        return []
+    lines = ["", "## UV atlas", "", "| Size | Packing | Island shape | Packing time | Occupied | Layout |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    for size, p in packing.items():
+        shape = p["shape"] + (" (fallback)" if p["fallback"] else "")
+        lines.append(f"| {size} px | {p['requested']} | {shape} | {p['seconds']:.2f} s | "
+                     f"{p['occupied_fraction']:.1%} | {p['layout'].replace('_', ' ')} |")
+    lines += ["", "Fast packing places island bounding boxes; `--packing tight` places convex hulls, which can "
+              "fill the atlas more fully but takes far longer on dense meshes."]
+    return lines
+
+
 def kb(size):
     return f"{size / 1024:.1f} KiB"
 
@@ -316,6 +338,8 @@ def main():
     parser.add_argument("--size", type=int, choices=SIZES, action="append",
                         help="Texture size; repeat for several sizes from one bake setup (default 512).")
     parser.add_argument("--pixels-per-meter", type=float, help="Required atlas texel density.")
+    parser.add_argument("--packing", choices=("fast", "tight"), default="fast",
+                        help="UV island packing: fast bounding boxes (default) or slower, tighter convex hulls.")
     parser.add_argument("--ray-distance", type=float,
                         help="Normal-map projection length in meters (default: three times the measured deviation).")
     a = parser.parse_args()
@@ -377,7 +401,7 @@ def main():
         baked = not prepared["intrusions"]
         for size in sizes if baked else ():
             bake = [setup, prepared["game_object"], stage / str(size), "--size", size,
-                    "--detail-source", prepared["source_object"], "--ray-distance", ray]
+                    "--detail-source", prepared["source_object"], "--ray-distance", ray, "--packing", a.packing]
             if a.pixels_per_meter is not None:
                 bake += ["--pixels-per-meter", a.pixels_per_meter]
             run_blender("bake_asset.py", bake, setup)
@@ -413,6 +437,7 @@ def main():
             "textures": {str(size): {f.name: f.stat().st_size for f in sorted((stage / str(size)).iterdir())
                                      if f.suffix in (".png", ".glb")} for size in sizes},
             "views": result["views"],
+            "uv_packing": {str(size): uv_packing(stage / str(size) / "asset.json") for size in sizes},
         }
         if baked:
             contact_sheet(stage, report["views"])
