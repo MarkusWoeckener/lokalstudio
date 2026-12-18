@@ -59,7 +59,7 @@ python "$skill/scripts/run_tool.py" material-recipe check work/walnut.json
 python "$skill/scripts/run_tool.py" material-recipe build work/walnut.json work/walnut --size 2048
 ```
 
-`list` names the starter recipes: `oak` (wood), `linen` (weave), `granite` (stone) and `worn_brass` (metal with scratches, wear and patina). `new` copies one to edit. `check` prints the recipe with every default filled in. An invalid value names its field and allowed range, for example `wood.ring_spacing: 0.2 is outside the allowed range 0.0005 to 0.05 m`. `build` writes a new folder with:
+`list` names the bundled recipes: the 18 shared-library materials built from recipes, such as `oak`, `walnut`, `linen`, `wool`, `basalt`, `brass`, `bronze` and `glowing_seam`, plus `granite` and `worn_brass` (metal with scratches, wear and patina). `new` copies one to edit. `check` prints the recipe with every default filled in. An invalid value names its field and allowed range, for example `wood.ring_spacing: 0.2 is outside the allowed range 0.0005 to 0.05 m`. `build` writes a new folder with:
 
 - `NAME-color.png` (sRGB), `NAME-orm.png` (red ambient occlusion, green roughness, blue metallic), `NAME-normal.png` (OpenGL, +Y) and a 16-bit `NAME-height.png`. All maps tile.
 - `material.json`: the tile size in meters, the height range in meters, the map names and the full recipe.
@@ -111,7 +111,7 @@ The output folder holds `recipe.json` (the adjusted recipe), `report.md` and `re
 }
 ```
 
-1. Choose the structure closest to the surface: `wood` (growth rings, fibers, pores), `weave` (threads), `stone` (mineral grains, mottling, veins, pits) or `metal` (brushing, mottling).
+1. Choose the structure closest to the surface: `wood` (growth rings, fibers, pores), `weave` (threads), `stone` (mineral grains, mottling, veins, pits), `metal` (brushing, mottling) or `panel` (a grid of joints or grooves, optionally glowing). Start from the bundled recipe nearest to it.
 2. Take the dimensions from the project's sources and give them in meters: ring spacing, thread spacing, grain size. Choose a tile size that holds several of the largest features; one tile repeats across the surface.
 3. Give one to four `colors` from light to dark, sampled from a reference under neutral light, and the `roughness` as `[low, high]`. Darker structure (latewood, mica, gaps between threads) takes the darker colors and the higher roughness.
 4. Add surface layers if the object shows them: `scratches`, `wear` (polished high points), `dirt` (in cavities), `patina` (crusts in cavities, non-metallic) and `coating` (paint that wears off the high points).
@@ -120,16 +120,18 @@ The output folder holds `recipe.json` (the adjusted recipe), `report.md` and `re
 | Field | Values | Default |
 | --- | --- | --- |
 | `name` | lowercase letters, digits, `-`, `_` | required |
-| `structure` | `wood`, `weave`, `stone`, `metal` | required |
+| `structure` | `wood`, `weave`, `stone`, `metal`, `panel` | required |
 | `tile_size` | 0.01 to 10 m | required |
 | `relief_depth` | 0 to 0.02 m, the height of the structure | 0.0005 |
 | `colors` | 1 to 4 hex colors, light to dark | required |
 | `roughness` | 0 to 1, a number or `[low, high]` | required |
 | `metallic`, `seed` | 0 to 1; whole number | 0; 0 |
+| `emission` | 0 to 50, strength of an emission map (the panel's glow, otherwise the whole surface) | 0 |
 | `wood` | `ring_spacing` 0.0005–0.05 m, `ring_contrast`, `figure`, `pores`, `fiber` 0–1, `pore_size` 0.0001–0.005 m | 0.004, 0.6, 0.4, 0.4, 0.5, 0.0006 |
 | `weave` | `thread_spacing` 0.0002–0.02 m, `pattern` `plain`/`twill`/`basket`, `weft_color`, `gap` 0–0.6, `fuzz`, `irregularity` 0–1 | 0.001, plain, none, 0.12, 0.3, 0.3 |
 | `stone` | `grain_size` 0.0001–0.02 m, `mottling_size` 0.005–5 m, `speckles`, `veins`, `pits` 0–1, `vein_spacing` 0.005–2 m | 0.001, 0.1, 0.4, 0, 0.2, 0.08 |
 | `metal` | `brushing`, `mottling` 0–1, `brush_angle` 0–180° | 0.5, 0.3, 0 |
+| `panel` | `panel_size` 0.01–5 m, `aspect` 0.25–4 (height / width), `groove_width` 0.0005–0.05 m, `grain` 0–1, `glow` `none`/`grooves`/`windows`, `window_fraction` 0.1–0.9, `glow_color` | 0.5, 1, 0.006, 0.3, none, 0.5, first color |
 | `scratches` | `amount` 0–1, `length` 0.001–1 m, `width` 0.00005–0.002 m, `angle` 0–180° (omit for mixed directions) | 0.3, 0.03, 0.0002 |
 | `wear`, `dirt`, `patina` | `amount` 0–1; `dirt.color`; `patina.color`, `patina.roughness` | 0.3; 3A3128; 4E7A62, 0.8 |
 | `coating` | `color` (required), `coverage`, `roughness` 0–1 | 0.85, 0.45 |

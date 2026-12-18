@@ -28,7 +28,7 @@ class RecipeValidationTest(unittest.TestCase):
     def test_starter_recipes_cover_wood_weave_stone_and_worn_metal(self):
         self.assertLessEqual({"oak", "linen", "granite", "worn_brass"}, set(recipes.templates()))
         kinds = {starter(name)["structure"] for name in recipes.templates()}
-        self.assertEqual(kinds, {"wood", "weave", "stone", "metal"})
+        self.assertLessEqual({"wood", "weave", "stone", "metal", "panel"}, kinds)
         brass = starter("worn_brass")
         self.assertIn("scratches", brass)
         self.assertIn("wear", brass)

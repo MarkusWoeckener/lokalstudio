@@ -8,7 +8,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from material_library import ASSETS, MAPS, canonical, catalog
 
-FIELDS = {"color", "pattern", "metallic", "roughness", "clearcoat", "needs_uv", "blender_asset", "ior",
+FIELDS = {"color", "pattern", "recipe", "metallic", "roughness", "clearcoat", "needs_uv", "blender_asset", "ior",
           "transmission", "emission", "aliases"}
 
 
@@ -47,3 +47,40 @@ class MaterialLibraryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RecipeLibraryTest(unittest.TestCase):
+    """The catalog materials without a native Blender asset come from material recipes."""
+
+    def setUp(self):
+        self.palette = catalog()
+
+    def test_every_generated_material_has_its_recipe_and_large_maps(self):
+        import material_recipe
+        from PIL import Image
+
+        generated = {name: spec for name, spec in self.palette.items() if not spec.get("blender_asset")}
+        self.assertEqual(len(generated), 18)
+        for name, spec in generated.items():
+            with self.subTest(material=name):
+                self.assertEqual(spec.get("recipe"), name)
+                recipe = material_recipe.load(material_recipe.TEMPLATES / f"{name}.json")
+                self.assertEqual(recipe["name"], name)
+                self.assertEqual(bool(recipe["emission"]), bool(spec.get("emission")))
+                for kind in ("color", "orm", "normal"):
+                    with Image.open(MAPS / f"{name}-{kind}.png") as image:
+                        self.assertGreaterEqual(min(image.size), 1024)
+
+    def test_shipped_maps_match_their_recipes(self):
+        import tempfile
+        import numpy as np
+        from PIL import Image
+        from material_families_maps import generate
+
+        subset = {name: self.palette[name] for name in ("oak", "glowing_seam")}
+        with tempfile.TemporaryDirectory() as tmp:
+            generate(subset, Path(tmp))
+            for path in sorted(Path(tmp).iterdir()):
+                with self.subTest(map=path.name), Image.open(path) as fresh, Image.open(MAPS / path.name) as shipped:
+                    difference = np.abs(np.asarray(fresh, float) - np.asarray(shipped, float)).mean()
+                    self.assertLess(difference, 1.0)

@@ -40,6 +40,9 @@ links.new(channels.outputs["Blue"], shader.inputs["Metallic"])
 normal = nodes.new("ShaderNodeNormalMap")
 links.new(texture("normal").outputs["Color"], normal.inputs["Color"])
 links.new(normal.outputs["Normal"], shader.inputs["Normal"])
+if spec.get("emission") and "emission" in spec["maps"]:
+    links.new(texture("emission").outputs["Color"], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = spec["emission"]
 material.asset_mark()
 material.asset_data.description = f"One tile covers {spec['tile_size_m']:g} m. Made by Lokalstudio from a recipe."
 

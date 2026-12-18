@@ -1,0 +1,25 @@
+{
+  "name": "walnut",
+  "structure": "wood",
+  "tile_size": 0.4,
+  "relief_depth": 0.0003,
+  "colors": [
+    "7A5A40",
+    "61432F",
+    "3A2618"
+  ],
+  "roughness": [
+    0.38,
+    0.55
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "wood": {
+    "ring_spacing": 0.003,
+    "ring_contrast": 0.5,
+    "figure": 0.6,
+    "pores": 0.5,
+    "pore_size": 0.0004,
+    "fiber": 0.6
+  }
+}

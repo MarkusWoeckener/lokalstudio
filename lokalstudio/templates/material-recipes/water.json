@@ -1,0 +1,25 @@
+{
+  "name": "water",
+  "structure": "stone",
+  "tile_size": 0.5,
+  "relief_depth": 0.002,
+  "colors": [
+    "8CC8D0",
+    "7FBDC5",
+    "6AA8B0"
+  ],
+  "roughness": [
+    0.06,
+    0.14
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "stone": {
+    "grain_size": 0.01,
+    "mottling_size": 0.25,
+    "speckles": 0,
+    "veins": 0,
+    "vein_spacing": 0.08,
+    "pits": 0
+  }
+}

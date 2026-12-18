@@ -1,0 +1,25 @@
+{
+  "name": "limestone",
+  "structure": "stone",
+  "tile_size": 0.3,
+  "relief_depth": 0.0004,
+  "colors": [
+    "D4C7A9",
+    "C6B797",
+    "A89878"
+  ],
+  "roughness": [
+    0.8,
+    0.95
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "stone": {
+    "grain_size": 0.0015,
+    "mottling_size": 0.15,
+    "speckles": 0.2,
+    "veins": 0,
+    "vein_spacing": 0.08,
+    "pits": 0.3
+  }
+}

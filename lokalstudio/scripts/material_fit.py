@@ -37,6 +37,7 @@ STRUCTURE = {
     "stone": [("grain_size", 0.0002, 0.02, True), ("mottling_size", 0.01, 2.0, True), ("speckles", 0.0, 1.0, False),
               ("veins", 0.0, 1.0, False), ("vein_spacing", 0.01, 1.0, True), ("pits", 0.0, 1.0, False)],
     "metal": [("brushing", 0.0, 1.0, False), ("brush_angle", 0.0, 180.0, False), ("mottling", 0.0, 1.0, False)],
+    "panel": [("panel_size", 0.02, 2.0, True), ("groove_width", 0.0005, 0.03, True), ("grain", 0.0, 1.0, False)],
 }
 LAYER_FIELDS = {"scratches": "amount", "wear": "amount", "dirt": "amount", "patina": "amount", "coating": "coverage"}
 UNSEEN = {

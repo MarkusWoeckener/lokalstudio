@@ -1,0 +1,25 @@
+{
+  "name": "basalt",
+  "structure": "stone",
+  "tile_size": 0.3,
+  "relief_depth": 0.0004,
+  "colors": [
+    "6A6E74",
+    "575B61",
+    "3C4045"
+  ],
+  "roughness": [
+    0.7,
+    0.88
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "stone": {
+    "grain_size": 0.0008,
+    "mottling_size": 0.1,
+    "speckles": 0.3,
+    "veins": 0,
+    "vein_spacing": 0.08,
+    "pits": 0.5
+  }
+}

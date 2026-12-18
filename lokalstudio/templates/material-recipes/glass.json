@@ -1,0 +1,20 @@
+{
+  "name": "glass",
+  "structure": "metal",
+  "tile_size": 0.2,
+  "relief_depth": 2e-05,
+  "colors": [
+    "D2ECEF"
+  ],
+  "roughness": [
+    0.06,
+    0.09
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "metal": {
+    "brushing": 0,
+    "brush_angle": 0,
+    "mottling": 0.1
+  }
+}
