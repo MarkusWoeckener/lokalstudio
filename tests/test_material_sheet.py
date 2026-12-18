@@ -22,6 +22,10 @@ bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, location=(0, 0, 0.5))
 bpy.context.object.name = "Vase"
 bpy.ops.mesh.primitive_plane_add(size=4)
 bpy.context.object.name = "Floor"
+bpy.ops.mesh.primitive_cube_add(location=(3, 0, 0.5))
+block = bpy.context.object
+block.name = "Block"
+block.data.uv_layers.remove(block.data.uv_layers[0])
 bpy.ops.object.light_add(type="SUN", rotation=(0.7, 0.2, 0.4))
 scene.render.engine = "CYCLES"
 scene.render.resolution_x, scene.render.resolution_y = 1600, 1200
@@ -53,11 +57,20 @@ class VariantTest(unittest.TestCase):
         self.assertEqual(tiles[0]["label"], "worn")
         self.assertEqual(tiles[1]["settings"], {"material": "oak"})
 
+    def test_vary_expands_texture_variants(self):
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / "color.png"
+            image.write_bytes(b"png")
+            tiles = ms.build_variants(options(variant=[f"brick:albedo={image}"], vary="tiling=1,4"))
+        self.assertEqual([t["label"] for t in tiles], ["brick-1", "brick-4"])
+        self.assertEqual(tiles[1]["settings"]["tiling"], 4.0)
+
     def test_invalid_variants_name_the_problem(self):
         for kwargs, text in ((dict(variant=["material=bronze,wear=2"]), "wear"),
                              (dict(variant=["material=unobtainium"]), "unknown material"),
                              (dict(variant=["colour=red"]), "key=value"),
                              (dict(vary="wear=0.1"), "--vary needs"),
+                             (dict(material="oak", vary="tiling=1,2"), "albedo"),
                              (dict(variant=["a:material=oak", "a:material=bronze"]), "twice"),
                              (dict(variant=["material=oak,tiling=2"]), "albedo"),
                              (dict(materials=["oak"], vary="wear=0.1,0.5"), "wear only")):
@@ -118,6 +131,23 @@ class SheetTest(unittest.TestCase):
                                  "Z", str(self.tmp / "scene.blend"), str(self.tmp / "none.blend")],
                                 capture_output=True, text=True)
         self.assertIn("Labels: A, B, C", result.stderr)
+
+        # The sheet added its own camera, so the rig cannot be placed in the camera-less source.
+        lit = self.tmp / "lit"
+        subprocess.run([sys.executable, str(SCRIPTS / "material_sheet.py"), "render", str(self.tmp / "scene.blend"),
+                        str(lit), "--object", "Vase", "--material", "oak", "--size", "32", "--samples", "1",
+                        "--rig", "soft"], check=True, capture_output=True)
+        result = subprocess.run([sys.executable, str(SCRIPTS / "material_sheet.py"), "apply", str(lit / "sheet.json"),
+                                 "A", str(self.tmp / "scene.blend"), str(self.tmp / "lit.blend"), "--with-light"],
+                                capture_output=True, text=True)
+        self.assertIn("Add a camera", result.stderr)
+        self.assertFalse((self.tmp / "lit.blend").exists())
+
+    def test_library_materials_that_need_uvs_are_checked(self):
+        result = subprocess.run([sys.executable, str(SCRIPTS / "material_sheet.py"), "render",
+                                 str(self.tmp / "scene.blend"), str(self.tmp / "uv"), "--object", "Block",
+                                 "--variant", "material=eye", "--size", "32"], capture_output=True, text=True)
+        self.assertIn("need a UV layout", result.stderr)
 
 
 if __name__ == "__main__":

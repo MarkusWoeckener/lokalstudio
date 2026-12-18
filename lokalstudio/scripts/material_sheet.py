@@ -108,21 +108,19 @@ def build_variants(args):
         variants.append((label and label.strip(), parse_assignments(rest, f"--variant {i + 1}"),
                          f"--variant {i + 1}", base))
     materials = args.materials or ([args.material] if args.material else [])
-    if args.vary and not materials:
-        raise ValueError("--vary needs --material or --materials.")
-    vary_key, values = None, [None]
-    if args.vary:
-        vary_key, sep, text = args.vary.partition("=")
-        vary_key = vary_key.strip().replace("-", "_")
-        if not sep or SETTINGS.get(vary_key) is not float:
-            raise ValueError("--vary takes a numeric setting and values, for example wear=0.2,0.5,0.8.")
-        values = [v.strip() for v in text.split(",") if v.strip()]
     for material in materials:
-        for value in values:
-            settings = {"material": material}
-            if vary_key:
-                settings[vary_key] = value
-            variants.append((None, settings, f"material {material}", base))
+        variants.append((None, {"material": material}, f"material {material}", base))
+    if args.vary:
+        # Every variant, from a material list, --variant or a file, gets one tile per value.
+        key, sep, text = args.vary.partition("=")
+        key = key.strip().replace("-", "_")
+        values = [v.strip() for v in text.split(",") if v.strip()]
+        if not sep or SETTINGS.get(key) is not float or not values:
+            raise ValueError("--vary takes a numeric setting and values, for example wear=0.2,0.5,0.8.")
+        if not variants:
+            raise ValueError("--vary needs --material, --materials, --variant or --variants.")
+        variants = [(label and f"{label}-{value}", {**settings, key: value}, f"{where}, {key}={value}", folder)
+                    for label, settings, where, folder in variants for value in values]
     if not variants:
         raise ValueError("Give variants with --variants, --variant, --material or --materials.")
     tiles, seen = [], set()
@@ -210,6 +208,9 @@ def apply(args):
     for key, value in tile["settings"].items():
         command += ["--" + key.replace("_", "-"), str(value)]
     if args.with_light:
+        if sheet.get("rig") and sheet.get("camera_added"):
+            raise ValueError("The sheet's rig was placed around a camera that the source scene does not have. "
+                             "Add a camera to the scene, or apply without --with-light.")
         if sheet.get("rig"):
             command += ["--rig", sheet["rig"]]
         if sheet.get("exposure") is not None:
@@ -253,8 +254,14 @@ def render_job(path):
     targets = [o for o in scene.objects if o.type == "MESH" and any(matches(o.name, p) for p in job["objects"])]
     if not targets:
         raise ValueError("No mesh matches " + ", ".join(job["objects"]))
-    if any("albedo" in t["settings"] for t in job["tiles"]) and any(not o.data.uv_layers.active for o in targets):
-        raise ValueError("Image texture variants need a UV layout on each selected mesh.")
+    from look import native_materials
+
+    textured = [t["label"] for t in job["tiles"] if "albedo" in t["settings"]
+                or native_materials().get(t["settings"].get("material"), {}).get("needs_uv")]
+    if textured and any(not o.data.uv_layers.active for o in targets):
+        raise ValueError("Variants " + ", ".join(textured) + " use image textures and need a UV layout "
+                         "on each selected mesh.")
+    job["camera_added"] = not scene.camera
     if not scene.camera:
         frame_camera(scene, targets)
     if job["rig"]:
@@ -315,7 +322,8 @@ def main():
                    help="One variant as [label:]key=value,..., for example 'worn:material=bronze,wear=0.8'")
     r.add_argument("--material", help="Base material for --vary")
     r.add_argument("--materials", nargs="+", help="Several library materials, one tile each (or one row with --vary)")
-    r.add_argument("--vary", help="Numeric setting and values, for example wear=0.2,0.5,0.8 or tiling=1,2,4")
+    r.add_argument("--vary", help="Numeric setting and values for every variant, for example wear=0.2,0.5,0.8 "
+                                  "or tiling=1,2,4 with an albedo --variant")
     r.add_argument("--size", type=int, default=360, help="Longest tile side in pixels (default 360)")
     r.add_argument("--samples", type=int, default=16, help="Cycles samples per tile, denoised (default 16)")
     r.add_argument("--rig", choices=RIGS, metavar="{soft,raking,rim}",
