@@ -292,8 +292,8 @@ def build_atlas(obj, size=512, pixels_per_meter=None, *, replace_layer=None, pac
                     break
     try:
         for shape, method in itertools.product(shapes, ("minimum_stretch", "smart_project")):
-            if best_coords is not None and shape != shapes[0]:
-                break  # The fallback shape only runs when the requested one found no valid layout.
+            if best_coords is not None and shape != shapes[0] and method == "minimum_stretch":
+                break  # Enter the fallback shape only when the requested one found no valid layout.
             entry = {"method": method, "pack_shape": shape}
             report["candidates"].append(entry)
             try:
