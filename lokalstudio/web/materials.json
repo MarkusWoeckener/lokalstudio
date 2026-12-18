@@ -2,6 +2,7 @@
   "oak": {
     "color": "A78658",
     "pattern": "wood",
+    "recipe": "oak",
     "metallic": 0,
     "roughness": 0.62,
     "aliases": ["eiche"]
@@ -9,6 +10,7 @@
   "walnut": {
     "color": "61432F",
     "pattern": "wood",
+    "recipe": "walnut",
     "metallic": 0,
     "roughness": 0.46,
     "aliases": ["nussbaum"]
@@ -16,6 +18,7 @@
   "brass": {
     "color": "BD955B",
     "pattern": "metal",
+    "recipe": "brass",
     "metallic": 0.91,
     "roughness": 0.36,
     "aliases": ["messing"]
@@ -23,6 +26,7 @@
   "steel": {
     "color": "AAB6BE",
     "pattern": "metal",
+    "recipe": "steel",
     "metallic": 0.95,
     "roughness": 0.3,
     "aliases": ["stahl"]
@@ -30,12 +34,14 @@
   "bronze": {
     "color": "86562D",
     "pattern": "metal",
+    "recipe": "bronze",
     "metallic": 0.86,
     "roughness": 0.52
   },
   "painted_iron": {
     "color": "384852",
     "pattern": "lacquer",
+    "recipe": "painted_iron",
     "metallic": 0.65,
     "roughness": 0.34,
     "clearcoat": 0.65,
@@ -44,6 +50,7 @@
   "limestone": {
     "color": "C6B797",
     "pattern": "stone",
+    "recipe": "limestone",
     "metallic": 0,
     "roughness": 0.87,
     "aliases": ["kalkstein"]
@@ -51,18 +58,21 @@
   "basalt": {
     "color": "575B61",
     "pattern": "stone",
+    "recipe": "basalt",
     "metallic": 0,
     "roughness": 0.78
   },
   "regolith": {
     "color": "81766C",
     "pattern": "crater",
+    "recipe": "regolith",
     "metallic": 0,
     "roughness": 0.96
   },
   "linen": {
     "color": "C5AE88",
     "pattern": "fabric",
+    "recipe": "linen",
     "metallic": 0,
     "roughness": 0.9,
     "aliases": ["leinen"]
@@ -70,6 +80,7 @@
   "wool": {
     "color": "5D8175",
     "pattern": "fabric",
+    "recipe": "wool",
     "metallic": 0,
     "roughness": 0.95,
     "aliases": ["wolle"]
@@ -77,6 +88,7 @@
   "foliage": {
     "color": "527342",
     "pattern": "leaf",
+    "recipe": "foliage",
     "metallic": 0,
     "roughness": 0.62,
     "aliases": ["laub"]
@@ -84,6 +96,7 @@
   "ceramic": {
     "color": "47717A",
     "pattern": "glaze",
+    "recipe": "ceramic",
     "metallic": 0,
     "roughness": 0.27,
     "clearcoat": 0.9,
@@ -92,6 +105,7 @@
   "glass": {
     "color": "D2ECEF",
     "pattern": "smooth",
+    "recipe": "glass",
     "metallic": 0,
     "roughness": 0.075,
     "transmission": 1,
@@ -101,6 +115,7 @@
   "water": {
     "color": "7FBDC5",
     "pattern": "smooth",
+    "recipe": "water",
     "metallic": 0,
     "roughness": 0.1,
     "transmission": 0.85,
@@ -110,6 +125,7 @@
   "glowing_seam": {
     "color": "E7B073",
     "pattern": "seam",
+    "recipe": "glowing_seam",
     "metallic": 0.42,
     "roughness": 0.42,
     "emission": 2.4,
@@ -118,6 +134,7 @@
   "window_band": {
     "color": "ADBDC8",
     "pattern": "window",
+    "recipe": "window_band",
     "metallic": 0.64,
     "roughness": 0.36,
     "emission": 1.6,
@@ -126,6 +143,7 @@
   "engraving": {
     "color": "B79B78",
     "pattern": "engraving",
+    "recipe": "engraving",
     "metallic": 0.72,
     "roughness": 0.5,
     "aliases": ["gravur"]

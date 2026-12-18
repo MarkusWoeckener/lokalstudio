@@ -1,0 +1,25 @@
+{
+  "name": "ceramic",
+  "structure": "stone",
+  "tile_size": 0.2,
+  "relief_depth": 5e-05,
+  "colors": [
+    "5A8790",
+    "47717A",
+    "2E4D54"
+  ],
+  "roughness": [
+    0.2,
+    0.32
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "stone": {
+    "grain_size": 0.0005,
+    "mottling_size": 0.05,
+    "speckles": 0.15,
+    "veins": 0,
+    "vein_spacing": 0.08,
+    "pits": 0.05
+  }
+}

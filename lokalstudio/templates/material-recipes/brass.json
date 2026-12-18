@@ -1,0 +1,30 @@
+{
+  "name": "brass",
+  "structure": "metal",
+  "tile_size": 0.2,
+  "relief_depth": 8e-05,
+  "colors": [
+    "C9A467",
+    "BD955B",
+    "9C7A45"
+  ],
+  "roughness": [
+    0.28,
+    0.42
+  ],
+  "metallic": 0.91,
+  "seed": 1,
+  "metal": {
+    "brushing": 0.4,
+    "brush_angle": 0,
+    "mottling": 0.3
+  },
+  "scratches": {
+    "amount": 0.2,
+    "length": 0.03,
+    "width": 0.00015
+  },
+  "wear": {
+    "amount": 0.3
+  }
+}

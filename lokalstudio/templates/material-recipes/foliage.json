@@ -1,0 +1,25 @@
+{
+  "name": "foliage",
+  "structure": "stone",
+  "tile_size": 0.1,
+  "relief_depth": 0.0002,
+  "colors": [
+    "3F5B32",
+    "527342",
+    "86A66C"
+  ],
+  "roughness": [
+    0.5,
+    0.7
+  ],
+  "metallic": 0,
+  "seed": 1,
+  "stone": {
+    "grain_size": 0.0008,
+    "mottling_size": 0.05,
+    "speckles": 0,
+    "veins": 1,
+    "vein_spacing": 0.02,
+    "pits": 0
+  }
+}
