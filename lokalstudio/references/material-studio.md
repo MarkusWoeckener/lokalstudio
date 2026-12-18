@@ -146,6 +146,15 @@ python "$skill/scripts/look.py" apply work/arch.blend work/wall.blend --object "
 
 Check the edge step before and after in the output and look at `preview.png`. Mark a gray card or white area with `--neutral` to set the color balance; add `--neutral-value` when its reflectance is known. Without one, the report marks the absolute color as uncertain. The correction keeps the light level at the reference. `--max-correction` (stops, default 1) and `--flatten` (0 to 1) limit how much large color variation is removed; the report warns when much of the crop reaches the limit. `--relief estimate` derives a relief from brightness and labels it as an estimate. Prefer `--height-map` with a tileable height map, for example from a material recipe. Roughness is a constant (`--roughness`).
 
+## Compare material variants on one sheet
+
+```powershell
+python "$skill/scripts/material_sheet.py" render work/vase.blend work/vase-materials --object "Vase*" --materials bronze painted_iron --vary wear=0.2,0.5,0.8
+python "$skill/scripts/material_sheet.py" apply work/vase-materials/sheet.json E work/vase.blend work/vase-chosen.blend
+```
+
+One Blender run renders every variant with the scene's camera, lights and exposure and writes `sheet.png` with a label under each tile, plus `sheet.json`, which maps each label to its settings. Without a scene camera it adds a three-quarter view. `--rig` and `--exposure` set the same studio light or exposure for all tiles. Give variants as `--materials` (one tile each), repeatable `--variant "worn:material=bronze,wear=0.9"` or a JSON list with `--variants`. `--vary` repeats every variant for each value: `wear=…` for bronze and painted iron, `tiling=…` for image variants such as `--variant "brick:albedo=bricks/color.png"`. A variant takes the `look.py apply` settings `material`, `wear`, `albedo`, `roughness_map`, `metal_map`, `orm_map`, `normal_map`, `normal_convention` and `tiling`. `--size` (default 360 px) and `--samples` (default 16, denoised) keep previews quick. `apply` assigns the chosen tile to a copy of the project with `look.py apply`; `--with-light` also copies the sheet's rig and exposure; a rig needs a camera in the project scene.
+
 ## Compare lighting
 
 ```powershell
