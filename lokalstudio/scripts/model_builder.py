@@ -57,6 +57,11 @@ def main():
     drape = sub.add_parser("drape", help="Settle a pinned garment against a posed body under gravity.")
     drape.add_argument("szene", metavar="scene", type=Path)
     drape.add_argument("plan", type=Path, help="JSON with body, garment, pin_group and bending_stiffness.")
+    drape.add_argument(
+        "--quality", choices=("preview", "standard", "final"),
+        help="Solver quality. A preview takes a third to a half of the standard time but never passes the acceptance check. "
+             "Defaults to the plan's quality, else standard.",
+    )
     poses = sub.add_parser("body-poses", help="Rig a standing sculpt and check its standing and seated poses.")
     poses.add_argument("szene", metavar="scene", type=Path)
     poses.add_argument("plan", type=Path, help="Project landmarks, joint radii and deformation tolerances.")
@@ -100,6 +105,8 @@ def main():
             plan = plan_fields(plan_fields(source, "build_record"), a.cmd)
             if a.cmd == "querschnitte":
                 plan["zwischenansichten"] = a.zwischenansichten
+            if a.cmd == "drape" and a.quality:
+                plan["quality"] = a.quality
         plan["eingaben"] = {
             k: {"datei": str(path.resolve()), "sha256": digest(path)} for k, path in inputs.items()
         }

@@ -49,6 +49,16 @@ def exercise(project, python, skill, graded=False):
                    env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path}, check=True)
     report = json.loads((dest / "findings.json").read_text("utf8"))
     assert report["bestanden"] and report["full_weight_pins"] == len(pins), report
+    assert report["quality"] == "standard" and not report["preview"] and report["settled"], report
+    assert report["seconds"] >= report["simulation_seconds"] > 0, report
+    assert 0 <= report["max_stretch_percent"] < 20 and report["min_body_gap_mm"] >= 0, report
+    # A preview that settles cleanly still cannot pass as the finished garment.
+    preview = subprocess.run([python, str(skill / "scripts/model_builder.py"), "drape", str(source), str(plan),
+                              str(project / "preview"), "--quality", "preview"],
+                             env={**os.environ, "LOKALSTUDIO_BLENDER": bpy.app.binary_path})
+    sketch = json.loads((project / "preview" / "findings.json").read_text("utf8"))
+    assert preview.returncode == 2 and sketch["preview"] and not sketch["bestanden"], sketch
+    assert sketch["quality"] == "preview" and sketch["checks_passed"], sketch
     assert report["max_pin_drift_mm"] <= 0.1, report
     bpy.ops.wm.open_mainfile(filepath=str(dest / "model.blend"))
     assert bpy.context.scene.frame_current == 37

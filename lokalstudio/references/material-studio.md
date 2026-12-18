@@ -115,6 +115,16 @@ Or append the material from `material.blend` (**File → Append → Material**) 
 | `scratches` | `amount` 0–1, `length` 0.001–1 m, `width` 0.00005–0.002 m, `angle` 0–180° (omit for mixed directions) | 0.3, 0.03, 0.0002 |
 | `wear`, `dirt`, `patina` | `amount` 0–1; `dirt.color`; `patina.color`, `patina.roughness` | 0.3; 3A3128; 4E7A62, 0.8 |
 | `coating` | `color` (required), `coverage`, `roughness` 0–1 | 0.85, 0.45 |
+## Turn a surface photograph into a seamless material
+
+```powershell
+python "$skill/scripts/material_photo.py" fotos/wall.jpg work/wall-material --width 0.6 --crop 400,300,1800,1800 --neutral 2300,1500,120,120 --neutral-value 0.18
+python "$skill/scripts/look.py" apply work/arch.blend work/wall.blend --object "Wedge*" --photo work/wall-material/material.json
+```
+
+`--width` is the real width of the crop in meters. The command removes smooth lighting gradients, blends the borders so the tile repeats and writes `color.png`, `material.json`, `preview.png` (the crop next to 2 x 2 tiles) and `material.blend`. The material projects the tile at its real size from object coordinates, so apply the object scale and no UV map is needed. Faces along the object's X axis use the tile height for both directions.
+
+Check the edge step before and after in the output and look at `preview.png`. Mark a gray card or white area with `--neutral` to set the color balance; add `--neutral-value` when its reflectance is known. Without one, the report marks the absolute color as uncertain. The correction keeps the light level at the reference. `--max-correction` (stops, default 1) and `--flatten` (0 to 1) limit how much large color variation is removed; the report warns when much of the crop reaches the limit. `--relief estimate` derives a relief from brightness and labels it as an estimate. Prefer `--height-map` with a tileable height map, for example from a material recipe. Roughness is a constant (`--roughness`).
 
 ## Compare lighting
 
