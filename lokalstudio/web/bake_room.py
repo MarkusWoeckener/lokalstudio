@@ -79,6 +79,13 @@ def main():
     tasks=[m["name"]+"-"+source for m in json.loads(layout)["meshes"] if m["receiver"] for source in ("day","lamp")]
     index,total=map(int,args.partition.split("/"))
     if not 1<=index<=total:p.error("Specify the partition as 1/N through N/N.")
+    tasks=tasks[index-1::total]
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+    try:
+        from blender_launch import threads
+        share=threads(max(1,min(args.workers,len(tasks))))
+    except ImportError:  # A project copy of web/ has no scripts folder beside it.
+        share=1
     def run(job):
         target=args.output/(job+".png")
         receipt=target.with_suffix(".json")
@@ -87,7 +94,7 @@ def main():
             if entry=={"signature":signature,"sha256":digest(target.read_bytes())}:return job,"reused"
         with tempfile.TemporaryDirectory(dir=args.output) as tmp:
             out=Path(tmp)/(job+".png")
-            cmd=[args.blender,"--background","--factory-startup","--threads","1","--python-exit-code","1",
+            cmd=[args.blender,"--background","--factory-startup","--threads",str(share),"--python-exit-code","1",
                  "--python",str(Path(__file__).resolve()),"--",str(args.layout.resolve()),str(out.resolve()),
                  "--size",str(args.size),"--samples",str(args.samples),"--job",job]
             proc=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -97,7 +104,7 @@ def main():
             os.replace(out,target);os.replace(stamp,receipt)
         return job,"baked"
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        print(json.dumps(dict(pool.map(run,tasks[index-1::total]))))
+        print(json.dumps(dict(pool.map(run,tasks))))
 
 
 if __name__=="__main__":

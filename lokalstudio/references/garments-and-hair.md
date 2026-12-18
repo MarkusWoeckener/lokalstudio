@@ -50,7 +50,17 @@ Position a single-layer garment around a closed body with outward-facing normals
 
 Run `python "$skill/scripts/run_tool.py" model-builder drape cut.blend soft.json result` with a new output folder. The names select objects in the active view layer. Choose a local garment object. Blender simulates its evaluated mesh against the body's current pose. Increasing angular bending stiffness makes the fabric resist folding. The [skirt example](examples/skirt-drape/README.md) includes the cut, two stiffness settings and both editable results.
 
-Open `result/model.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `findings.json` reports the frame count, residual motion and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
+Open `result/model.blend`, select the garment and enter Edit Mode to adjust the settled vertices. In this scene copy, the garment's evaluated shape and modifiers have been baked into the mesh. `findings.json` reports the quality, the total and solver time in seconds, whether the cloth settled, the frame count, residual motion, the largest edge stretch against the cut (`max_stretch_percent`), the smallest distance from a garment vertex to the body (`min_body_gap_mm`) and body penetration. The 0.1 mm drift limit applies to full-weight anchors. With no full-weight anchors, `max_pin_drift_mm` is `null`. Exit code 2 keeps the candidate for inspection when settling, pin drift or penetration misses tolerance.
+
+### Choose the drape quality
+
+Add `--quality preview`, `--quality final` or a `"quality"` entry in the plan. The option overrides the plan. Without either the command uses `standard`.
+
+- **`preview`** uses fewer solver steps and a looser settling rule. Use it to compare cuts, pin groups or bending stiffness and to check the silhouette before a longer run. It reports `"preview": true` and `checks_passed`, but `bestanden` stays `false` and the exit code is 2, so a preview never counts as the finished garment. Its stretch values run higher than the final cloth.
+- **`standard`** is the default for most finished garments.
+- **`final`** doubles the solver steps, adds collision iterations and waits longer for the cloth to settle. Use it for the delivered garment, close-ups and stills, or when the standard result shows stretch or settles poorly.
+
+On the [skirt example](examples/skirt-drape/README.md) in Blender 5.3.1 the soft skirt took 3.1 s in preview, 10.2 s in standard and 27 s in final. The firm skirt took 2.0, 4.0 and 10.5 s. Compared with a run at four times the standard steps, the firm skirt deviated by 0.4 mm on average in final and 1.1 mm in standard. Previews lay on average 3.5 mm (firm) and 7.6 mm (soft) from the final shape. Soft fabric forms different folds at each quality, so judge its folds only in the final run.
 
 ## Grow a hairstyle from guide strands
 

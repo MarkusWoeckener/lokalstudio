@@ -36,7 +36,7 @@ The exporter runs Chrome or Edge without a visible window, using software WebGL 
 The metal axle reflects a locally generated studio environment. PBR material roughness controls the sharpness of the reflection. Moving objects do not reflect one another. The waterwheel floor also uses `floor-indirect.png`, baked in Blender Cycles. It contains the indirect diffuse light contribution from the stationary bearings. You can adjust direct lighting in three.js. The viewer omits the example lightmap for imported models. [three.js material properties](https://threejs.org/docs/pages/MeshStandardMaterial.html) · [Cycles baking](https://docs.blender.org/manual/en/latest/render/cycles/baking.html)
 
 ```powershell
-blender --background --factory-startup --threads 3 --python-exit-code 1 --python "$skill/web/bake_light.py" -- work/boden.png
+blender --background --factory-startup --python-exit-code 1 --python "$skill/web/bake_light.py" -- work/boden.png
 blender --background --disable-autoexec meine-szene.blend --python-exit-code 1 --python "$skill/web/bake_light.py" -- work/wand.png --object Wand --size 512 --samples 64
 ```
 

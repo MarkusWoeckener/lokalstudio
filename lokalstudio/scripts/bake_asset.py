@@ -51,7 +51,7 @@ def cage_geometry(scene, name, target, detail, graph):
 
 
 def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, ray_distance=None,
-         cage_name=None):
+         cage_name=None, packing="fast"):
     import bpy
     import numpy as np
     from mathutils import Matrix
@@ -129,7 +129,7 @@ def bake(source_name, folder, size, pixels_per_meter=None, detail_source=None, r
         groups = {}
         for tree, out, shader in slots:
             bind_source_uv(tree, source_uv.name, groups)
-    uv_report = build_atlas(obj, size, pixels_per_meter)
+    uv_report = build_atlas(obj, size, pixels_per_meter, packing=packing)
     # An edited cage quad may tessellate on the opposite diagonal.
     triangulate_for_tangents(mesh, include_quads=cage_data is not None)
     atlas = mesh.uv_layers[uv_report["layer"]]
@@ -303,10 +303,12 @@ def main():
     parser.add_argument("--detail-source", help="Separate mesh supplying relief for the tangent normal map.")
     parser.add_argument("--ray-distance", type=float, help="Projection length in Blender units. Default origin: half this distance outside a unit-scale target.")
     parser.add_argument("--cage", help="Aligned copy of the target with locally edited ray origins.")
+    parser.add_argument("--packing", choices=("fast", "tight"), default="fast",
+                        help="UV island packing: fast bounding boxes (default) or slower, tighter convex hulls.")
     inside = "--" in sys.argv and "bpy" in sys.modules
     a = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if inside else None)
     if inside:
-        bake(a.object, a.output, a.size, a.pixels_per_meter, a.detail_source, a.ray_distance, a.cage)
+        bake(a.object, a.output, a.size, a.pixels_per_meter, a.detail_source, a.ray_distance, a.cage, a.packing)
         return
     from studio import new_path, run_blender
 
@@ -314,7 +316,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix="atlas-") as tmp:
         staged = Path(tmp) / "asset"
         staged.mkdir()
-        args = [a.blend, a.object, staged, "--size", a.size]
+        args = [a.blend, a.object, staged, "--size", a.size, "--packing", a.packing]
         if a.pixels_per_meter is not None:
             args.extend(["--pixels-per-meter", a.pixels_per_meter])
         if a.detail_source is not None:

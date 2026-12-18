@@ -14,7 +14,8 @@ import time
 import uuid
 from PIL import Image
 from render_provenance import sequence_report
-from studio import HERE, blender, legacy_name, new_path, run_blender
+from blender_launch import blender, threads
+from studio import HERE, legacy_name, new_path, run_blender
 
 
 def sha(path):
@@ -126,6 +127,8 @@ def work(db, job, config, a):
                 "update frames set token=?,deadline=?,worker=?,attempts=attempts+1 where n=?",
                 (token, time.time() + 120, a.name, n),
             )
+            # Every live lease is one Blender process on this machine, including this one.
+            active = db.execute("select count(*) from frames where deadline>?", (time.time(),)).fetchone()[0]
         try:
             start = time.perf_counter()
             with tempfile.TemporaryDirectory(dir=job) as tmp:
@@ -135,7 +138,7 @@ def work(db, job, config, a):
                     "--factory-startup",
                     "--disable-autoexec",
                     "-t",
-                    "4",
+                    str(threads(active)),
                     str(scene_file(job)),
                     "--python-exit-code",
                     "1",

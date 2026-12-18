@@ -370,6 +370,10 @@ def main():
     source.add_argument(
         "--albedo", type=Path, help="Local color image for a UV material"
     )
+    source.add_argument(
+        "--photo", type=Path,
+        help="material.json written by material_photo.py; keeps the photo's real-world tile size",
+    )
     apply.add_argument("--roughness-map", type=Path)
     apply.add_argument("--metal-map", type=Path)
     apply.add_argument("--orm-map", type=Path, help="Packed data map: green = roughness, blue = metallic")
@@ -402,7 +406,7 @@ def main():
         p.error("Choose a new .blend file for output.")
     if a.mode == "apply":
         if not 0 <= a.wear <= 1 or not (
-            a.material or a.albedo or a.rig or a.environment or a.exposure is not None
+            a.material or a.albedo or a.photo or a.rig or a.environment or a.exposure is not None
         ):
             p.error(
                 "Select a material, image texture, lighting or exposure. Use a layer fraction between 0 and 1."
@@ -442,11 +446,16 @@ def main():
         ]
         if not targets:
             p.error("No matching mesh found.")
-        if a.material or a.albedo:
+        if a.material or a.albedo or a.photo:
             needs_uv = a.albedo or native_materials().get(a.material, {}).get("needs_uv")
             if needs_uv and any(not o.data.uv_layers.active for o in targets):
                 p.error("Each selected mesh needs a UV layout for image textures.")
-            mat = texture_material(a) if a.albedo else make_material(a.material, a.wear)
+            if a.photo:
+                from material_photo import build_material
+
+                mat = build_material(a.photo)
+            else:
+                mat = texture_material(a) if a.albedo else make_material(a.material, a.wear)
             for o in targets:
                 if o.data.users > 1:
                     o.data = o.data.copy()
