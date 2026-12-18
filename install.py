@@ -1,4 +1,4 @@
-"""Install the unpacked Lokalstudio skill on Windows."""
+"""Install the unpacked Lokalstudio skill on Windows, macOS or Linux."""
 import argparse
 import hashlib
 import json

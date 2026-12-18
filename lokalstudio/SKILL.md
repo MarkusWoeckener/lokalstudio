@@ -21,7 +21,7 @@ For an explicitly requested live edit, check the connected session before the fi
 
 Set `$skill` to the installed skill folder printed by the installer and run commands from the project folder. Use the existing project folder for its input files or a fresh folder for a practice example, and create `work/` there if needed. Relative paths, including `work/`, refer to that project unless a guide specifies a different base. `$skill` points to bundled tools and templates. Use your Python 3.11 or newer invocation wherever a guide uses `python`.
 
-The guides write commands in PowerShell syntax. In another shell, keep the arguments and translate variables, `&` calls and backtick line continuations.
+The guides write commands in PowerShell syntax. In another shell, keep the arguments and translate variables, `&` calls and backtick line continuations. For example, use `skill="$HOME/.agents/skills/lokalstudio"` and `python3 "$skill/scripts/studio.py" --help` in bash or zsh. [Workflows limited to Windows](references/runtime-requirements.md#operating-systems)
 
 ## Select a workflow
 

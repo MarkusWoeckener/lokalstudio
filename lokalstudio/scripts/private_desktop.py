@@ -2,6 +2,7 @@
 import ctypes
 from ctypes import wintypes
 import subprocess
+import sys
 import uuid
 
 
@@ -23,6 +24,8 @@ class ProcessInfo(ctypes.Structure):
 
 def run(executable, arguments, directory):
     """Never switch to the desktop. If its creation fails, never start the application."""
+    if sys.platform != "win32":
+        raise OSError("This workflow needs the private desktop of Windows.")
     user = ctypes.WinDLL("user32", use_last_error=True)
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     create_desktop = user.CreateDesktopW

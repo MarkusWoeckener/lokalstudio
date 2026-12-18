@@ -93,7 +93,9 @@ with TemporaryDirectory() as folder:
         assert len(json.loads(cache.read_text())) == 1
 
     # The real cards of this machine, through the same path as a normal job.
-    with mock.patch.object(render_device, "CACHE", cache), mock.patch.dict(os.environ, LOKALSTUDIO_DEVICE="gpu"):
+    # LOKALSTUDIO_DEVICE=cpu leaves the cards out where a virtual one only runs into the time limit.
+    real = "cpu" if os.environ.get("LOKALSTUDIO_DEVICE") == "cpu" else "gpu"
+    with mock.patch.object(render_device, "CACHE", cache), mock.patch.dict(os.environ, LOKALSTUDIO_DEVICE=real):
         scene.render.filepath = str(Path(folder) / "image.png")
         device = RenderDevice()
         device.render(scene)

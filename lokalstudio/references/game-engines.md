@@ -6,7 +6,7 @@ Two characters pass a gold ball. The left hand reaches the ball at frame 13 and 
 
 ## Create test projects
 
-On Windows you need a working local Unity Editor with Windows Build Support or an Unreal Editor with Movie Render Queue, plus FFmpeg and Python 3. The grooved prop also requires Blender. Choose new project directories and a new FBX output path. Each engine command creates a separate project, image sequence, soundtrack and finished MP4.
+This workflow runs only on Windows. You need a working local Unity Editor with Windows Build Support or an Unreal Editor with Movie Render Queue, plus FFmpeg and Python 3. The grooved prop also requires Blender. Choose new project directories and a new FBX output path. Each engine command creates a separate project, image sequence, soundtrack and finished MP4.
 
 ```powershell
 $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source

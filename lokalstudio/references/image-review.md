@@ -83,7 +83,7 @@ python -B "$skill/scripts/photo_contour.py" source/front.png source/neck.json di
 
 Read `direction/neck/measurements.json` in your project.
 
-On Windows, CPU-based image review runs llama.cpp and Qwen3-VL-2B-Instruct locally. On another machine, run `python "$skill/scripts/run_tool.py" vision-setup --destination PATH` once to install the pinned runtime and both model components with SHA-256 verification. Select the new path with `LOKALSTUDIO_VISION` or `--runtime`. Inference then runs offline. The model weights total about 1.55 GB. [Model and license](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
+The bundled image reviewer needs Windows x64. It runs llama.cpp and Qwen3-VL-2B-Instruct locally on the CPU. On another Windows machine, run `python "$skill/scripts/run_tool.py" vision-setup --destination PATH` once to install the pinned runtime and both model components with SHA-256 verification. Select the new path with `LOKALSTUDIO_VISION` or `--runtime`. Inference then runs offline. The model weights total about 1.55 GB. [Model and license](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
 
 ## Automated review roles
 
