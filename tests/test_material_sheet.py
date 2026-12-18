@@ -143,6 +143,14 @@ class SheetTest(unittest.TestCase):
         self.assertIn("Add a camera", result.stderr)
         self.assertFalse((self.tmp / "lit.blend").exists())
 
+    def test_relative_paths_stay_in_the_working_folder(self):
+        result = subprocess.run([sys.executable, str(SCRIPTS / "material_sheet.py"), "render", "scene.blend",
+                                 "work/sheet", "--object", "Vase", "--materials", "oak", "--size", "32",
+                                 "--samples", "1"], cwd=self.tmp, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("tile-A.png", "sheet.png", "sheet.json"):
+            self.assertTrue((self.tmp / "work/sheet" / name).is_file(), name)
+
     def test_library_materials_that_need_uvs_are_checked(self):
         result = subprocess.run([sys.executable, str(SCRIPTS / "material_sheet.py"), "render",
                                  str(self.tmp / "scene.blend"), str(self.tmp / "uv"), "--object", "Block",

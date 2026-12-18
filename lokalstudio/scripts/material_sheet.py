@@ -249,7 +249,8 @@ def render_job(path):
     from scene_names import matches
 
     job = json.loads(Path(path).read_text(encoding="utf-8"))
-    folder = Path(path).parent
+    # Blender resolves a relative render path against the drive root, not the working folder.
+    folder = Path(path).resolve().parent
     scene = bpy.context.scene
     targets = [o for o in scene.objects if o.type == "MESH" and any(matches(o.name, p) for p in job["objects"])]
     if not targets:
